@@ -1,6 +1,7 @@
 package video.typetype.tv.ui.remote
 
 import android.app.Activity
+import android.media.AudioManager
 import android.view.KeyEvent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -21,8 +22,6 @@ private const val STATE_REFRESH_MILLIS = 5_000L
 private const val PLAYING_REFRESH_MILLIS = 2_000L
 private const val JUMP_MILLIS = 1_500L
 
-// Keeps this TV reachable from the phones of the account: it applies their commands and tells them what shows. Keys
-// are replayed into the activity as if they came from the remote in the hand, so focus and Back behave as usual.
 @Composable
 fun RemoteControlHost(
     link: RemoteControlLink,
@@ -44,7 +43,13 @@ fun RemoteControlHost(
                 is RemoteCommand.Seek -> playback.current?.seekTo(command.positionMs)
                 is RemoteCommand.Skip -> playback.current?.skip(command.deltaMs)
                 is RemoteCommand.Open -> routes.open(command.url)
-                is RemoteCommand.Press -> if (command.key == RemoteKey.Home) routes.home() else activity?.press(command.key)
+                is RemoteCommand.Press -> when (command.key) {
+                    RemoteKey.Home -> routes.home()
+                    RemoteKey.VolumeUp -> activity?.adjustVolume(AudioManager.ADJUST_RAISE)
+                    RemoteKey.VolumeDown -> activity?.adjustVolume(AudioManager.ADJUST_LOWER)
+                    RemoteKey.Mute -> activity?.adjustVolume(AudioManager.ADJUST_TOGGLE_MUTE)
+                    else -> activity?.press(command.key)
+                }
                 is RemoteCommand.Type -> routes.search(command.text)
                 is RemoteCommand.Rename -> identity.rename(command.name)
             }
@@ -64,7 +69,6 @@ fun RemoteControlHost(
                 durationMs = player?.durationMs ?: 0L,
                 playing = player?.playing ?: false,
             )
-            // A seek or a skip is a change too: the position is not where the last state let the phone expect it.
             val expected = last?.let { it.positionMs + if (it.playing) now - sentAt else 0L } ?: 0L
             val jumped = abs(state.positionMs - expected) > JUMP_MILLIS
             val changed = jumped || state.copy(positionMs = 0) != last?.copy(positionMs = 0)
@@ -87,8 +91,13 @@ private fun Activity.press(key: RemoteKey) {
         RemoteKey.Right -> KeyEvent.KEYCODE_DPAD_RIGHT
         RemoteKey.Ok -> KeyEvent.KEYCODE_DPAD_CENTER
         RemoteKey.Back -> KeyEvent.KEYCODE_BACK
-        RemoteKey.Home -> return
+        RemoteKey.Home, RemoteKey.VolumeUp, RemoteKey.VolumeDown, RemoteKey.Mute -> return
     }
     dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
     dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+}
+
+private fun Activity.adjustVolume(direction: Int) {
+    val audio = getSystemService(AudioManager::class.java) ?: return
+    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
 }

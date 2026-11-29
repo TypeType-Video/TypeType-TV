@@ -382,7 +382,16 @@
     <string name="settings_group_remote">Phone remote</string>
     <string name="settings_remote_name">Name of this TV</string>
     <string name="settings_remote_how">How to use it</string>
-    <string name="settings_remote_how_value">Open Remote in the TypeType app on a phone signed in to this account. Rename this TV from there.</string>
+    <string name="settings_remote_how_summary">Control this TV from a phone</string>
+    <string name="settings_remote_how_steps">1. Install TypeType for Android 1.14.0-beta.4 or newer on your phone.\n2. Sign in on the same server, with the same account as this TV.\n3. Tap the TV button in the TypeType phone app, then pick %1$s.</string>
+    <string name="settings_remote_status">Connection</string>
+    <string name="settings_remote_status_off">Sign in with an account to use it</string>
+    <string name="settings_remote_status_connecting">Connecting to your server</string>
+    <string name="settings_remote_status_connected">Ready</string>
+    <string name="settings_remote_status_unsupported">Server too old, needs 1.21.0-rc.2</string>
+    <string name="settings_remote_status_refused">Refused by your server</string>
+    <string name="settings_guide_close">OK</string>
+    <string name="settings_text_save">Save</string>
     <string name="settings_screensaver_style_summary">What moves across the screen while it waits.</string>
     <string name="settings_screensaver_style_clock">Clock</string>
     <string name="settings_screensaver_style_mascot">Tyme</string>

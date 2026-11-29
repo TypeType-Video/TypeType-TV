@@ -69,6 +69,8 @@ class RemoteControlLinkTest {
         assertEquals(RemoteCommand.Type("lofi"), RemoteControlLink.decode("""{"kind":"text","text":"lofi"}"""))
         assertEquals(RemoteCommand.Rename("Chambre"), RemoteControlLink.decode("""{"kind":"rename","name":" Chambre "}"""))
         assertEquals(RemoteCommand.Wake, RemoteControlLink.decode("""{"kind":"wake"}"""))
+        assertEquals(RemoteCommand.Press(RemoteKey.VolumeUp), RemoteControlLink.decode("""{"kind":"key","key":"volume_up"}"""))
+        assertEquals(RemoteCommand.Press(RemoteKey.Mute), RemoteControlLink.decode("""{"kind":"key","key":"mute"}"""))
         assertNull(RemoteControlLink.decode("""{"kind":"key","key":"power"}"""))
         assertNull(RemoteControlLink.decode("""{"kind":"open","url":"javascript:alert(1)"}"""))
         assertNull(RemoteControlLink.decode("""{"kind":"seek"}"""))

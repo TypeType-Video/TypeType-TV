@@ -1,8 +1,12 @@
 package video.typetype.tv.data.device
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import video.typetype.tv.data.SettingItem
+import video.typetype.tv.data.remote.TextProvider
+import video.typetype.tv.resources.R
 
 class RemoteIdentityTest {
     private class MemoryStore : DeviceStore {
@@ -22,6 +26,9 @@ class RemoteIdentityTest {
     }
 
     private val store = MemoryStore()
+    private val texts = object : TextProvider {
+        override fun text(id: Int) = ""
+    }
 
     @Test
     fun theIdIsMadeOnceAndKept() {
@@ -46,5 +53,15 @@ class RemoteIdentityTest {
         assertEquals("Shield", identity.name.value)
         identity.rename("x".repeat(60))
         assertEquals(40, identity.name.value.length)
+    }
+
+    @Test
+    fun theNameIsASettingTheTvCanChange() {
+        val identity = RemoteIdentity(store) { "Shield" }
+        val item = identity.addTo(emptyList(), texts).single().items.first()
+        assertEquals(SettingItem.Text("remote-name", R.string.settings_remote_name, "Shield", 40), item)
+        assertTrue(identity.update("remote-name", " Salon "))
+        assertEquals("Salon", identity.name.value)
+        assertFalse(identity.update("screensaver-after", "5"))
     }
 }
