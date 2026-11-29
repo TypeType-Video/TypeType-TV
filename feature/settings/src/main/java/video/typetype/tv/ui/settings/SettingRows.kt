@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.focusRequester
@@ -52,6 +54,8 @@ fun SettingRow(
     onAction: (String) -> Unit,
     onChange: (SettingChange) -> Unit,
     onChoose: (ChoiceRequest) -> Unit = {},
+    onEdit: (TextRequest) -> Unit = {},
+    onRead: (GuideRequest) -> Unit = {},
 ) {
     when (item) {
         is SettingItem.Toggle -> ToggleRow(item, session, onChange)
@@ -59,6 +63,8 @@ fun SettingRow(
         is SettingItem.Info -> InfoRow(item)
         is SettingItem.Action -> ActionRow(item, onAction)
         is SettingItem.Blocked -> BlockedRow(item, onAction)
+        is SettingItem.Text -> TextRow(item, session, onEdit)
+        is SettingItem.Guide -> GuideRow(item, onRead)
     }
 }
 
@@ -111,6 +117,46 @@ private fun ChoiceRow(item: SettingItem.Choice, session: SettingsSession, onChoo
             TextLabel(value, Type.Button.copy(color = Palette.TextHigh), maxLines = 1)
             Glyph(Icons.Rounded.UnfoldMore, Palette.TextLow, 20)
         }
+    }
+}
+
+class TextRequest(val item: SettingItem.Text, val restoreFocus: () -> Unit)
+
+@Composable
+private fun TextRow(item: SettingItem.Text, session: SettingsSession, onEdit: (TextRequest) -> Unit) {
+    val value = session.text(item)
+    val focus = remember { FocusRequester() }
+    InteractiveRow(
+        onClick = { onEdit(TextRequest(item) { focus.requestFocus() }) },
+        modifier = Modifier.focusRequester(focus).semantics {
+            role = Role.Button
+            stateDescription = value
+        },
+    ) {
+        RowIcon(item)
+        TextLabel(stringResource(item.titleRes), Type.Title, Modifier.weight(1f), maxLines = 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextLabel(value, Type.Button.copy(color = Palette.TextHigh), maxLines = 1)
+            Glyph(Icons.Rounded.Edit, Palette.TextLow, 20)
+        }
+    }
+}
+
+class GuideRequest(val item: SettingItem.Guide, val restoreFocus: () -> Unit)
+
+@Composable
+private fun GuideRow(item: SettingItem.Guide, onRead: (GuideRequest) -> Unit) {
+    val focus = remember { FocusRequester() }
+    InteractiveRow(
+        onClick = { onRead(GuideRequest(item) { focus.requestFocus() }) },
+        modifier = Modifier.focusRequester(focus).semantics { role = Role.Button },
+    ) {
+        RowIcon(item)
+        Column(Modifier.weight(1f)) {
+            TextLabel(stringResource(item.titleRes), Type.Title, maxLines = 1)
+            TextLabel(stringResource(item.summaryRes), Type.Meta, maxLines = 2)
+        }
+        Glyph(Icons.Rounded.ChevronRight, Palette.TextLow, 22)
     }
 }
 

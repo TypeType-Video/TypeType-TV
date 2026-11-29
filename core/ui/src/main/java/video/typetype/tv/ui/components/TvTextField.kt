@@ -1,4 +1,4 @@
-package video.typetype.tv.ui.auth
+package video.typetype.tv.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import video.typetype.tv.theme.Palette
 import video.typetype.tv.theme.Shapes
 import video.typetype.tv.theme.Type
-import video.typetype.tv.ui.components.TextLabel
 
 @Composable
 fun TvTextField(

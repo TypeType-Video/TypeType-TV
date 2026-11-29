@@ -31,8 +31,8 @@ class ScreensaverSettingsTest {
     private val settings = ScreensaverSettings(store)
 
     @Test
-    fun theMascotStartsAfterFiveMinutesWithoutDarkening() {
-        assertEquals(Screensaver(5, ScreensaverStyle.Mascot, 0), settings.current.value)
+    fun theClockStartsAfterFiveMinutesWithoutDarkening() {
+        assertEquals(Screensaver(5, ScreensaverStyle.Clock, 0), settings.current.value)
         assertTrue(settings.current.value.enabled)
     }
 

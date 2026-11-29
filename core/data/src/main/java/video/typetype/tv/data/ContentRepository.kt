@@ -3,7 +3,7 @@ package video.typetype.tv.data
 import kotlinx.coroutines.flow.Flow
 
 interface ContentRepository : VideoActivityRepository, PresenceSink, SubscriptionsRepository {
-    suspend fun home(services: Set<ContentSource> = ContentSource.extractors.toSet()): HomeContent
+    suspend fun home(services: Set<ContentSource> = ContentSource.extractors.toSet(), refresh: Boolean = false): HomeContent
 
     // One of the rows HomeContent.later names, or null when it has nothing for these services.
     suspend fun homeShelf(id: String, services: Set<ContentSource>): Shelf? = null

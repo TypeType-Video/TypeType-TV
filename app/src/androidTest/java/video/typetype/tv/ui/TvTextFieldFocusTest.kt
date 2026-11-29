@@ -10,7 +10,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import org.junit.Rule
 import org.junit.Test
-import video.typetype.tv.ui.auth.TvTextField
+import video.typetype.tv.ui.components.TvTextField
 
 class TvTextFieldFocusTest {
     @get:Rule

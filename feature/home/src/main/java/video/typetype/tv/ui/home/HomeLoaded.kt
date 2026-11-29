@@ -194,7 +194,14 @@ internal fun HomeLoaded(
         }
         // Only at the top of the home: down in the rows the button would sit over them.
         FadeVisibility(focusedCard == null, Modifier.align(Alignment.TopEnd)) {
-            HomeServicesMenu(chosen = chosen, onToggle = onToggle, entry = session.servicesEntry, below = playRequester)
+            HomeServicesMenu(
+                chosen = chosen,
+                onToggle = onToggle,
+                entry = session.servicesEntry,
+                below = playRequester,
+                refreshing = session.reloading,
+                onRefresh = session::refresh,
+            )
         }
     }
 }
