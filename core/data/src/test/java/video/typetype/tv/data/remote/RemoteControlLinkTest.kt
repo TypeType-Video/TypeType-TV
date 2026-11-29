@@ -14,6 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import video.typetype.tv.data.RemoteCommand
 import video.typetype.tv.data.RemoteKey
+import video.typetype.tv.data.RemoteLinkStatus
 import video.typetype.tv.data.RemoteScreen
 import video.typetype.tv.data.RemoteTvState
 import video.typetype.tv.data.RemoteVideo
@@ -60,6 +61,21 @@ class RemoteControlLinkTest {
         server.enqueue(stream(command("""{"kind":"play"}""")))
         assertEquals(listOf(RemoteCommand.Play), link.commands("tv-1234567890") { "Salon" }.take(1).toList())
         assertEquals(listOf(60_000L), pauses)
+    }
+
+    @Test
+    fun theStatusSaysWhetherTheServerHasTheRemote() = runBlocking {
+        assertEquals(RemoteLinkStatus.Off, link.status.value)
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse().setResponseCode(409))
+        server.enqueue(stream("event: hello\ndata: {}\n\n" + command("""{"kind":"play"}""")))
+        val seen = mutableListOf<RemoteLinkStatus>()
+        link = RemoteControlLink(RemoteControlApi(ApiClient(server.url("/api/"), OkHttpClient(), retry = RetryPolicy.NONE))) {
+            seen += link.status.value
+        }
+        link.commands("tv-1234567890") { "Salon" }.take(1).collect { seen += link.status.value }
+        assertEquals(listOf(RemoteLinkStatus.Unsupported, RemoteLinkStatus.Refused, RemoteLinkStatus.Connected), seen)
+        assertEquals(RemoteLinkStatus.Off, link.status.value)
     }
 
     @Test

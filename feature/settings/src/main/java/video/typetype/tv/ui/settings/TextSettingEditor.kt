@@ -41,6 +41,7 @@ import video.typetype.tv.ui.util.requestFocusWhenReady
 internal fun TextSettingEditor(item: SettingItem.Text, current: String, onSave: (String) -> Unit, onClose: () -> Unit) {
     var text by remember(item.id) { mutableStateOf(current) }
     val field = remember { FocusRequester() }
+    val saveButton = remember { FocusRequester() }
     LaunchedEffect(item.id) { field.requestFocusWhenReady() }
     val save = {
         val clean = text.trim()
@@ -61,7 +62,7 @@ internal fun TextSettingEditor(item: SettingItem.Text, current: String, onSave: 
                 value = text,
                 onValueChange = { text = it.take(item.maxLength) },
                 label = stringResource(item.titleRes),
-                modifier = Modifier.focusRequester(field),
+                modifier = Modifier.focusRequester(field).focusProperties { down = saveButton },
                 imeAction = ImeAction.Done,
                 onImeAction = save,
             )
@@ -72,6 +73,7 @@ internal fun TextSettingEditor(item: SettingItem.Text, current: String, onSave: 
                     icon = Icons.Rounded.Check,
                     onClick = save,
                     emphasized = true,
+                    modifier = Modifier.focusRequester(saveButton),
                 )
                 PillButton(label = stringResource(R.string.confirm_cancel), icon = Icons.Rounded.Close, onClick = onClose)
             }
