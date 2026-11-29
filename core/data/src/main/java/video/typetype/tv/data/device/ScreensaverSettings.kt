@@ -8,11 +8,11 @@ import video.typetype.tv.data.SettingsGroup
 import video.typetype.tv.data.remote.TextProvider
 import video.typetype.tv.resources.R
 
-enum class ScreensaverStyle(val wire: String) { Mascot("tyme"), Thumbnails("thumbnails"), Logo("logo") }
+enum class ScreensaverStyle(val wire: String) { Clock("clock"), Mascot("tyme"), Thumbnails("thumbnails"), Logo("logo") }
 
 data class Screensaver(
     val afterMinutes: Int = DEFAULT_MINUTES,
-    val style: ScreensaverStyle = ScreensaverStyle.Mascot,
+    val style: ScreensaverStyle = ScreensaverStyle.Clock,
     val dimPercent: Int = 0,
 ) {
     val enabled: Boolean get() = afterMinutes > 0
@@ -65,6 +65,7 @@ class ScreensaverSettings(private val store: DeviceStore) : DeviceSection {
                     id = STYLE,
                     titleRes = R.string.settings_screensaver_style,
                     options = listOf(
+                        R.string.settings_screensaver_style_clock,
                         R.string.settings_screensaver_style_mascot,
                         R.string.settings_screensaver_style_thumbnails,
                         R.string.settings_screensaver_style_logo,
@@ -95,8 +96,8 @@ class ScreensaverSettings(private val store: DeviceStore) : DeviceSection {
     private fun read() = Screensaver(
         afterMinutes = store.text(AFTER, Screensaver.DEFAULT_MINUTES.toString()).toIntOrNull()?.takeIf { it in MINUTES }
             ?: Screensaver.DEFAULT_MINUTES,
-        style = store.text(STYLE, ScreensaverStyle.Mascot.wire).let { wire ->
-            ScreensaverStyle.entries.firstOrNull { it.wire == wire } ?: ScreensaverStyle.Mascot
+        style = store.text(STYLE, ScreensaverStyle.Clock.wire).let { wire ->
+            ScreensaverStyle.entries.firstOrNull { it.wire == wire } ?: ScreensaverStyle.Clock
         },
         dimPercent = store.text(DIM, "0").toIntOrNull()?.takeIf { it in DIMS } ?: 0,
     )

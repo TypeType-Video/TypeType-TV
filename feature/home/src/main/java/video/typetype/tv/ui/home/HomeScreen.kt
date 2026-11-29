@@ -37,17 +37,19 @@ fun HomeScreen(
     var failure by remember { mutableStateOf<UiMessage?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     val chosen by services.current.collectAsState()
-    LaunchedEffect(attempt, chosen) {
-        if (session.content != null && session.services == chosen) return@LaunchedEffect
+    LaunchedEffect(attempt, chosen, session.refreshes) {
+        if (session.isCurrent(chosen)) return@LaunchedEffect
         val replacing = session.content != null
+        val refreshing = replacing && session.services == chosen
+        val wanted = session.refreshes
         if (replacing) {
             session.reloading = true
-            delay(SERVICES_SETTLE_MILLIS)
+            if (!refreshing) delay(SERVICES_SETTLE_MILLIS)
         }
         failure = null
         try {
-            val loaded = tryLoad({ if (!replacing) failure = it }) { repository.home(chosen) }
-            if (loaded != null) session.show(loaded, chosen)
+            val loaded = tryLoad({ if (!replacing) failure = it }) { repository.home(chosen, refresh = refreshing) }
+            if (loaded != null) session.show(loaded, chosen, wanted)
         } finally {
             session.reloading = false
         }

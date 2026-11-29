@@ -1,0 +1,38 @@
+package video.typetype.tv.data
+
+// What a phone of the same account can ask the TV through the instance (the phone remote).
+sealed interface RemoteCommand {
+    data object Play : RemoteCommand
+    data object Pause : RemoteCommand
+    data object Wake : RemoteCommand
+    data class Seek(val positionMs: Long) : RemoteCommand
+    data class Skip(val deltaMs: Long) : RemoteCommand
+    data class Open(val url: String) : RemoteCommand
+    data class Press(val key: RemoteKey) : RemoteCommand
+    data class Type(val text: String) : RemoteCommand
+    data class Rename(val name: String) : RemoteCommand
+}
+
+enum class RemoteKey(val wire: String) { Up("up"), Down("down"), Left("left"), Right("right"), Ok("ok"), Back("back"), Home("home") }
+
+// The screen the phone adapts its buttons to.
+enum class RemoteScreen(val wire: String) {
+    Home("home"),
+    Browse("browse"),
+    Search("search"),
+    Detail("detail"),
+    Player("player"),
+    Settings("settings"),
+    Screensaver("screensaver"),
+}
+
+data class RemoteVideo(val url: String, val title: String, val channel: String, val thumbnailUrl: String?)
+
+data class RemoteTvState(
+    val name: String,
+    val screen: RemoteScreen,
+    val video: RemoteVideo? = null,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val playing: Boolean = false,
+)

@@ -37,6 +37,8 @@ fun ScreensaverHost(
     settings: Screensaver,
     artwork: suspend () -> List<ScreensaverArt>,
     startRequests: Int = 0,
+    wakeRequests: Int = 0,
+    onShowing: (Boolean) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val gate = remember { ScreensaverGate() }
@@ -58,6 +60,14 @@ fun ScreensaverHost(
     LaunchedEffect(startRequests) {
         if (startRequests > 0) showing = true
     }
+    // The phone remote's wake button: like a key, it only wakes the screen.
+    LaunchedEffect(wakeRequests) {
+        if (wakeRequests > 0 && showing) {
+            showing = false
+            lastKey = System.nanoTime()
+        }
+    }
+    LaunchedEffect(showing) { onShowing(showing) }
     LaunchedEffect(showing, settings.style) {
         if (showing && settings.style == ScreensaverStyle.Thumbnails && art.isEmpty()) art = try {
             artwork()

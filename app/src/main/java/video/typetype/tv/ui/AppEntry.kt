@@ -2,42 +2,43 @@
 
 package video.typetype.tv.ui
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.foundation.focusGroup
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import android.os.Build
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import video.typetype.tv.ui.util.LocalIntroPlaying
-import video.typetype.tv.ui.util.tryLoad
-import video.typetype.tv.data.AccountBadge
-import video.typetype.tv.data.AccountInitials
-import video.typetype.tv.data.InstanceUrls
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.CoroutineScope
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import video.typetype.tv.AppContainer
+import video.typetype.tv.data.AccountBadge
+import video.typetype.tv.data.AccountInitials
+import video.typetype.tv.data.InstanceUrls
+import video.typetype.tv.data.device.Intro
 import video.typetype.tv.data.device.ScreensaverSettings
 import video.typetype.tv.data.device.UpdateSettings
 import video.typetype.tv.data.session.SessionState
@@ -45,11 +46,14 @@ import video.typetype.tv.ui.auth.LoginScreen
 import video.typetype.tv.ui.auth.ReconnectScreen
 import video.typetype.tv.ui.auth.SetupScreen
 import video.typetype.tv.ui.components.InkBackground
-import video.typetype.tv.data.device.Intro
+import video.typetype.tv.ui.remote.LocalRemotePlayback
+import video.typetype.tv.ui.remote.RemoteControlHost
+import video.typetype.tv.ui.remote.RemotePlaybackSlot
+import video.typetype.tv.ui.remote.RemoteRoutes
 import video.typetype.tv.ui.splash.StartupChime
 import video.typetype.tv.ui.splash.StartupSplash
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.draw.drawWithContent
+import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.tryLoad
 
 @OptIn(UnstableApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -158,8 +162,23 @@ private fun AppState(container: AppContainer, state: SessionState, scope: Corout
             }
             val screensaver by container.screensaver.current.collectAsState()
             var screensaverRequests by remember { mutableIntStateOf(0) }
-            ScreensaverHost(screensaver, artwork = { repository.screensaverArt() }, startRequests = screensaverRequests) {
-                AppRoot(
+            var wakeRequests by remember { mutableIntStateOf(0) }
+            var screensaverShowing by remember { mutableStateOf(false) }
+            val remoteRoutes = remember(current.profile.id) { RemoteRoutes() }
+            val remotePlayback = remember(current.profile.id) { RemotePlaybackSlot() }
+            if (!guest) {
+                RemoteControlHost(services.remote, container.remoteIdentity, remoteRoutes, remotePlayback, screensaverShowing) {
+                    wakeRequests++
+                }
+            }
+            ScreensaverHost(
+                screensaver,
+                artwork = { repository.screensaverArt() },
+                startRequests = screensaverRequests,
+                wakeRequests = wakeRequests,
+                onShowing = { screensaverShowing = it },
+            ) {
+                CompositionLocalProvider(LocalRemotePlayback provides remotePlayback) { AppRoot(
                     repository = repository,
                     playback = playback,
                     connectivity = container.connectivity,
@@ -184,7 +203,8 @@ private fun AppState(container: AppContainer, state: SessionState, scope: Corout
                     performance = performance,
                     updates = container.updates,
                     homeServices = container.homeServices,
-                )
+                    remoteRoutes = remoteRoutes,
+                ) }
             }
         }
     }

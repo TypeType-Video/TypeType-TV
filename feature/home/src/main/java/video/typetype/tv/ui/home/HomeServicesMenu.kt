@@ -69,6 +69,8 @@ fun HomeServicesMenu(
     onToggle: (ContentSource) -> Boolean,
     entry: FocusRequester,
     below: FocusRequester,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -96,14 +98,21 @@ fun HomeServicesMenu(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ServicesButton(
-            chosen = chosen,
-            open = open,
-            onClick = { open = !open },
-            modifier = Modifier
-                .focusRequester(entry)
-                .focusProperties { down = if (open) first else below },
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HomeRefreshButton(
+                refreshing = refreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.focusProperties { down = below },
+            )
+            ServicesButton(
+                chosen = chosen,
+                open = open,
+                onClick = { open = !open },
+                modifier = Modifier
+                    .focusRequester(entry)
+                    .focusProperties { down = if (open) first else below },
+            )
+        }
         if (open) {
             Column(
                 modifier = Modifier

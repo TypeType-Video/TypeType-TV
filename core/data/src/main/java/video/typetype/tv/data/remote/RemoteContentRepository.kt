@@ -79,7 +79,7 @@ class RemoteContentRepository(
     private val subscriptions = RemoteSubscriptions(api, library, filter, branding, clock)
     private val activity = RemoteVideoActivity(library, api, userSettings) { homeFeed.clear() }
 
-    override suspend fun home(services: Set<ContentSource>): HomeContent = homeFeed.home(services)
+    override suspend fun home(services: Set<ContentSource>, refresh: Boolean): HomeContent = homeFeed.home(services, refresh)
 
     override suspend fun homeShelf(id: String, services: Set<ContentSource>): Shelf? = homeFeed.shelf(id, services)
 

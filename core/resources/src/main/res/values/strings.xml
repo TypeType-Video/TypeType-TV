@@ -264,6 +264,9 @@
     <string name="shelf_recommended_niconico">Recommended on NicoNico</string>
     <string name="home_services_button">Services</string>
     <string name="home_services_menu">Services on the home: %1$s</string>
+    <string name="home_refresh">Refresh</string>
+    <string name="home_refresh_description">Refresh the home</string>
+    <string name="home_refreshing">Refreshing</string>
     <string name="home_services_open">List open</string>
     <string name="home_services_closed">List closed</string>
     <string name="home_service_toggle">%1$s on the home</string>
@@ -376,7 +379,12 @@
     <string name="settings_screensaver_never">Never</string>
     <string name="settings_screensaver_minutes">%1$d minutes</string>
     <string name="settings_screensaver_style">Style</string>
+    <string name="settings_group_remote">Phone remote</string>
+    <string name="settings_remote_name">Name of this TV</string>
+    <string name="settings_remote_how">How to use it</string>
+    <string name="settings_remote_how_value">Open Remote in the TypeType app on a phone signed in to this account. Rename this TV from there.</string>
     <string name="settings_screensaver_style_summary">What moves across the screen while it waits.</string>
+    <string name="settings_screensaver_style_clock">Clock</string>
     <string name="settings_screensaver_style_mascot">Tyme</string>
     <string name="settings_screensaver_style_thumbnails">Thumbnails</string>
     <string name="settings_screensaver_style_logo">Logo</string>
