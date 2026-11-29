@@ -117,13 +117,15 @@ fun SettingsScreen(
     val firstRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstRequester.requestFocusWhenReady() }
     var choosing by remember { mutableStateOf<ChoiceRequest?>(null) }
+    var editing by remember { mutableStateOf<TextRequest?>(null) }
+    var reading by remember { mutableStateOf<GuideRequest?>(null) }
     // The picker keeps the focus while it is shown, so the row gets it back only once the picker is gone.
-    var returning by remember { mutableStateOf<ChoiceRequest?>(null) }
-    LaunchedEffect(choosing, returning) {
-        val request = returning ?: return@LaunchedEffect
-        if (choosing != null) return@LaunchedEffect
+    var returning by remember { mutableStateOf<(() -> Unit)?>(null) }
+    LaunchedEffect(choosing, editing, reading, returning) {
+        val restore = returning ?: return@LaunchedEffect
+        if (choosing != null || editing != null || reading != null) return@LaunchedEffect
         withFrameNanos { }
-        request.restoreFocus()
+        restore()
         returning = null
     }
     Box(modifier.fillMaxSize()) {
@@ -165,7 +167,15 @@ fun SettingsScreen(
                 modifier = Modifier.weight(1f).fillMaxHeight().trapFocusDown(),
                 label = "settings-panel",
             ) { index ->
-                GroupPanel(groups[index], session, handleAction, onChange) { choosing = it }
+                GroupPanel(
+                    group = groups[index],
+                    session = session,
+                    onAction = handleAction,
+                    onChange = onChange,
+                    onChoose = { choosing = it },
+                    onEdit = { editing = it },
+                    onRead = { reading = it },
+                )
             }
         }
         repository.twitchAccount?.takeIf { linkingTwitch }?.let { link ->
@@ -187,12 +197,36 @@ fun SettingsScreen(
                     val previous = session.choiceIndex(item)
                     session.setChoice(item, index)
                     if (index != previous) onChange(SettingChange(item.id, item.wireValues[index]) { session.setChoice(item, previous) })
-                    returning = request
+                    returning = request.restoreFocus
                     choosing = null
                 },
                 onClose = {
-                    returning = request
+                    returning = request.restoreFocus
                     choosing = null
+                },
+            )
+        }
+        reading?.let { request ->
+            GuideDialog(request.item) {
+                returning = request.restoreFocus
+                reading = null
+            }
+        }
+        editing?.let { request ->
+            val item = request.item
+            TextSettingEditor(
+                item = item,
+                current = session.text(item),
+                onSave = { value ->
+                    val previous = session.text(item)
+                    session.setText(item, value)
+                    if (value != previous) onChange(SettingChange(item.id, value) { session.setText(item, previous) })
+                    returning = request.restoreFocus
+                    editing = null
+                },
+                onClose = {
+                    returning = request.restoreFocus
+                    editing = null
                 },
             )
         }
@@ -207,6 +241,8 @@ private fun GroupPanel(
     onAction: (String) -> Unit,
     onChange: (SettingChange) -> Unit,
     onChoose: (ChoiceRequest) -> Unit,
+    onEdit: (TextRequest) -> Unit,
+    onRead: (GuideRequest) -> Unit,
 ) {
     // Coming from the rail lands on the first row while it is in view, not on the row level with the group's name.
     val list = rememberLazyListState()
@@ -224,7 +260,7 @@ private fun GroupPanel(
         ) {
             itemsIndexed(group.items, key = { _, item -> item.id }) { index, item ->
                 Box(if (index == 0) Modifier.focusRequester(firstRow) else Modifier) {
-                    SettingRow(item, session, onAction, onChange, onChoose)
+                    SettingRow(item, session, onAction, onChange, onChoose, onEdit, onRead)
                 }
             }
         }

@@ -2,10 +2,15 @@ package video.typetype.tv.data.remote
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.serialization.SerializationException
 import video.typetype.tv.data.RemoteCommand
 import video.typetype.tv.data.RemoteKey
+import video.typetype.tv.data.RemoteLinkStatus
 import video.typetype.tv.data.RemoteTvState
 import video.typetype.tv.data.api.RemoteControlApi
 import video.typetype.tv.data.api.RemoteControlRefused
@@ -16,42 +21,48 @@ import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiJson
 import java.io.IOException
 
-// The TV's side of the phone remote: the command stream stays open while it is collected and comes back after a drop
-// with backoff; a refusal (another account's limit of TVs, an old server without the remote) waits the longest step.
 class RemoteControlLink(
     private val api: RemoteControlApi,
+    private val linkStatus: MutableStateFlow<RemoteLinkStatus> = MutableStateFlow(RemoteLinkStatus.Off),
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
+    val status: StateFlow<RemoteLinkStatus> = linkStatus.asStateFlow()
+
     fun commands(deviceId: String, name: () -> String): Flow<RemoteCommand> = flow {
         var failures = 0
         while (true) {
+            if (linkStatus.value == RemoteLinkStatus.Off) linkStatus.value = RemoteLinkStatus.Connecting
             try {
                 api.commands(deviceId, name()).collect { event ->
                     when (event.name) {
-                        HELLO -> failures = 0
+                        HELLO -> {
+                            failures = 0
+                            linkStatus.value = RemoteLinkStatus.Connected
+                        }
                         COMMAND -> decode(event.data)?.let { emit(it) }
                     }
                 }
-            } catch (_: RemoteControlRefused) {
+            } catch (refused: RemoteControlRefused) {
                 failures = BACKOFF_MILLIS.lastIndex
+                linkStatus.value = if (refused.status == NOT_FOUND) RemoteLinkStatus.Unsupported else RemoteLinkStatus.Refused
             } catch (_: IOException) {
-                // A dropped stream: reconnect below.
+                linkStatus.value = RemoteLinkStatus.Connecting
             }
             pause(BACKOFF_MILLIS[failures.coerceAtMost(BACKOFF_MILLIS.lastIndex)])
             failures++
         }
-    }
+    }.onCompletion { linkStatus.value = RemoteLinkStatus.Off }
 
     suspend fun publish(deviceId: String, state: RemoteTvState) {
         try {
             api.publish(state.toDto(deviceId))
         } catch (_: ApiException) {
-            // The stream is not open yet or the server dropped it: the next state goes out after the reconnection.
         }
     }
 
     companion object {
         private const val HELLO = "hello"
+        private const val NOT_FOUND = 404
         private const val COMMAND = "command"
         private val BACKOFF_MILLIS = longArrayOf(1_000L, 2_000L, 5_000L, 10_000L, 30_000L, 60_000L)
 

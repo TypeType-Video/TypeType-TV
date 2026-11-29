@@ -10,8 +10,6 @@ import video.typetype.tv.navigation.MockNavigator
 import video.typetype.tv.navigation.Route
 import video.typetype.tv.ui.search.SearchSession
 
-// The phone remote's view of the screens: which one shows (the phone adapts its buttons to it) and the moves it can
-// ask for besides keys. Bound by the app root, which owns the navigation.
 class RemoteRoutes {
     private var navigator by mutableStateOf<MockNavigator?>(null)
     private var search: SearchSession? = null

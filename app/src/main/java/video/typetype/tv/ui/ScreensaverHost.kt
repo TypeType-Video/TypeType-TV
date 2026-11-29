@@ -60,7 +60,6 @@ fun ScreensaverHost(
     LaunchedEffect(startRequests) {
         if (startRequests > 0) showing = true
     }
-    // The phone remote's wake button: like a key, it only wakes the screen.
     LaunchedEffect(wakeRequests) {
         if (wakeRequests > 0 && showing) {
             showing = false

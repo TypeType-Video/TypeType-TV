@@ -9,6 +9,7 @@ import video.typetype.tv.data.SettingItem
 class SettingsSession {
     var selectedGroup by mutableIntStateOf(0)
     private val values = mutableStateMapOf<String, Int>()
+    private val texts = mutableStateMapOf<String, String>()
 
     fun isOn(item: SettingItem.Toggle): Boolean =
         (values[item.id] ?: if (item.defaultValue) 1 else 0) == 1
@@ -26,4 +27,10 @@ class SettingsSession {
     }
 
     fun choiceIndex(item: SettingItem.Choice): Int = values[item.id] ?: item.defaultIndex
+
+    fun text(item: SettingItem.Text): String = texts[item.id] ?: item.value
+
+    fun setText(item: SettingItem.Text, value: String) {
+        texts[item.id] = value
+    }
 }
