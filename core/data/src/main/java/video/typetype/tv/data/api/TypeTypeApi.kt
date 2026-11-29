@@ -37,6 +37,7 @@ import video.typetype.tv.data.net.FailureCategory
 class TypeTypeApi(private val client: ApiClient) {
     val liveChat = LiveChatApi(client)
     val twitch = TwitchApi(client)
+    val remote = RemoteControlApi(client)
 
     suspend fun me(): UserProfileDto = client.get("auth/me", UserProfileDto.serializer())
 

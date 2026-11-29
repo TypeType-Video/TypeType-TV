@@ -17,9 +17,9 @@ internal class HomeFeed(
     private val homes = TtlCache<String, HomeContent>(TTL_MILLIS, CHOICES, clock)
     private val shelves = TtlCache<String, Shelf>(TTL_MILLIS, SHELVES, clock)
 
-    suspend fun home(services: Set<ContentSource>): HomeContent {
+    suspend fun home(services: Set<ContentSource>, refresh: Boolean = false): HomeContent {
         val key = key(services)
-        homes.fresh(key)?.let { return it }
+        if (!refresh) homes.fresh(key)?.let { return it }
         return try {
             watch.watch { loader.load(services) }.also { homes.put(key, it) }
         } catch (failure: ApiException) {

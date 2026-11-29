@@ -87,6 +87,7 @@ fun PlayerContent(
     }
     val state = rememberPlayerUiState(player, handle.isRecording)
     val session = remember(player) { PlayerSession(player, state, startWithControls) }
+    RemotePlaybackEffect(player, state, session, video)
     val captionIndex = choices.captionIndex
     val speedIndex = choices.speedIndex
     var commentsOn by remember(handle) { mutableStateOf(!preferences.hideComments) }
