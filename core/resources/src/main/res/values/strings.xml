@@ -379,6 +379,10 @@
     <string name="settings_screensaver_never">Never</string>
     <string name="settings_screensaver_minutes">%1$d minutes</string>
     <string name="settings_screensaver_style">Style</string>
+    <string name="settings_group_remote">Phone remote</string>
+    <string name="settings_remote_name">Name of this TV</string>
+    <string name="settings_remote_how">How to use it</string>
+    <string name="settings_remote_how_value">Open Remote in the TypeType app on a phone signed in to this account. Rename this TV from there.</string>
     <string name="settings_screensaver_style_summary">What moves across the screen while it waits.</string>
     <string name="settings_screensaver_style_clock">Clock</string>
     <string name="settings_screensaver_style_mascot">Tyme</string>
