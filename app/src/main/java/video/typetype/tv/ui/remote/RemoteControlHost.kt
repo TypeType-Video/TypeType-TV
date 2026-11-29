@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import video.typetype.tv.data.RemoteCommand
 import video.typetype.tv.data.RemoteKey
@@ -18,6 +19,7 @@ import video.typetype.tv.data.remote.RemoteControlLink
 private const val STATE_CHECK_MILLIS = 500L
 private const val STATE_REFRESH_MILLIS = 5_000L
 private const val PLAYING_REFRESH_MILLIS = 2_000L
+private const val JUMP_MILLIS = 1_500L
 
 // Keeps this TV reachable from the phones of the account: it applies their commands and tells them what shows. Keys
 // are replayed into the activity as if they came from the remote in the hand, so focus and Back behave as usual.
@@ -62,7 +64,10 @@ fun RemoteControlHost(
                 durationMs = player?.durationMs ?: 0L,
                 playing = player?.playing ?: false,
             )
-            val changed = state.copy(positionMs = 0) != last?.copy(positionMs = 0)
+            // A seek or a skip is a change too: the position is not where the last state let the phone expect it.
+            val expected = last?.let { it.positionMs + if (it.playing) now - sentAt else 0L } ?: 0L
+            val jumped = abs(state.positionMs - expected) > JUMP_MILLIS
+            val changed = jumped || state.copy(positionMs = 0) != last?.copy(positionMs = 0)
             val due = now - sentAt >= if (state.playing) PLAYING_REFRESH_MILLIS else STATE_REFRESH_MILLIS
             if (changed || due) {
                 link.publish(identity.deviceId, state)
