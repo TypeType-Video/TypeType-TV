@@ -57,6 +57,8 @@ import video.typetype.tv.ui.playlist.PlaylistScreen
 import video.typetype.tv.ui.detail.DetailScreen
 import video.typetype.tv.ui.library.LibraryScreen
 import video.typetype.tv.ui.player.PlayerScreen
+import video.typetype.tv.ui.remote.BindRemoteRoutes
+import video.typetype.tv.ui.remote.RemoteRoutes
 import video.typetype.tv.ui.search.SearchScreen
 import video.typetype.tv.ui.subscriptions.SubscriptionsScreen
 import video.typetype.tv.ui.settings.SettingsScreen
@@ -90,10 +92,12 @@ fun AppRoot(
     performance: Performance = Performance(),
     updates: UpdateController,
     homeServices: HomeServices,
+    remoteRoutes: RemoteRoutes? = null,
 ) {
     val navigator = remember { MockNavigator() }
     val updateState by updates.state.collectAsState()
     val sessions = remember(repository) { TabSessions(repository) }
+    remoteRoutes?.let { BindRemoteRoutes(it, navigator, sessions.search) }
     var lastTab by remember { mutableStateOf(TopTab.Home) }
     val activeTab = navigator.current.topTab()
     LaunchedEffect(activeTab) {
