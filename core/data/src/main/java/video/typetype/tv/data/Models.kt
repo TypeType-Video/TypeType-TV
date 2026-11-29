@@ -130,6 +130,20 @@ sealed interface SettingItem {
         @StringRes val titleRes: Int,
         @StringRes val summaryRes: Int,
     ) : SettingItem
+
+    data class Guide(
+        override val id: String,
+        @StringRes val titleRes: Int,
+        @StringRes val summaryRes: Int,
+        val text: String,
+    ) : SettingItem
+
+    data class Text(
+        override val id: String,
+        @StringRes val titleRes: Int,
+        val value: String,
+        val maxLength: Int,
+    ) : SettingItem
 }
 
 data class BlockedChannel(

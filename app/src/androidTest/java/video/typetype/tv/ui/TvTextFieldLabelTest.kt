@@ -7,7 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Rule
 import org.junit.Test
-import video.typetype.tv.ui.auth.TvTextField
+import video.typetype.tv.ui.components.TvTextField
 
 class TvTextFieldLabelTest {
     @get:Rule

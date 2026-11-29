@@ -1,6 +1,7 @@
 package video.typetype.tv.ui.home
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
@@ -22,13 +23,24 @@ class HomeSession {
     var reloading by mutableStateOf(false)
     val later = LaterRows()
 
+    var refreshes by mutableIntStateOf(0)
+        private set
+    private var shownRefresh = 0
+
+    fun refresh() {
+        refreshes++
+    }
+
+    fun isCurrent(chosen: Set<ContentSource>): Boolean = content != null && services == chosen && shownRefresh == refreshes
+
     // Kept with the session so paged and retried rows survive opening a video and coming back.
     private var recommended: Pair<HomeContent, RecommendedShelves>? = null
 
-    fun show(loaded: HomeContent, chosen: Set<ContentSource>) {
-        if (services != null && services != chosen) anchor = null
+    fun show(loaded: HomeContent, chosen: Set<ContentSource>, refresh: Int) {
+        if ((services != null && services != chosen) || refresh != shownRefresh) anchor = null
         content = loaded
         services = chosen
+        shownRefresh = refresh
         later.clear()
     }
 

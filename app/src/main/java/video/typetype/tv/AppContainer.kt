@@ -2,6 +2,8 @@ package video.typetype.tv
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.Build
+import android.provider.Settings
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +14,7 @@ import video.typetype.tv.data.PresenceReport
 import video.typetype.tv.data.device.CodecSettings
 import video.typetype.tv.data.device.PerformanceSettings
 import video.typetype.tv.data.device.PreferencesDeviceStore
+import video.typetype.tv.data.device.RemoteIdentity
 import video.typetype.tv.data.device.HomeServices
 import video.typetype.tv.data.device.ScreensaverSettings
 import video.typetype.tv.data.device.UpdateSettings
@@ -23,6 +26,7 @@ import video.typetype.tv.data.net.LazySecretStore
 import video.typetype.tv.data.net.TinkSecretStore
 import video.typetype.tv.data.remote.AndroidTextProvider
 import video.typetype.tv.data.remote.RemoteContentRepository
+import video.typetype.tv.data.remote.RemoteControlLink
 import video.typetype.tv.data.remote.RemotePresence
 import video.typetype.tv.data.remote.RemoteSettings
 import video.typetype.tv.data.remote.RemoteTwitchRepository
@@ -61,6 +65,11 @@ class AppContainer(context: Context) {
     private val codecSettings by lazy { CodecSettings(PreferencesDeviceStore(appContext)) }
     val screensaver by lazy { ScreensaverSettings(PreferencesDeviceStore(appContext)) }
     val homeServices by lazy { HomeServices(PreferencesDeviceStore(appContext)) }
+    val remoteIdentity by lazy {
+        RemoteIdentity(PreferencesDeviceStore(appContext)) {
+            Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
+        }
+    }
 
     fun warmUp() {
         Thread({ secrets.warmUp() }, "secrets-warmup").start()
@@ -70,7 +79,11 @@ class AppContainer(context: Context) {
     fun services(backend: Backend, profile: UserProfileDto): SignedInServices {
         val userSettings = RemoteUserSettings(backend.api)
         val access = StreamAccess(backend.instance.guestAllowed, userSettings::allowListOnly)
-        return SignedInServices(repository(backend, profile, userSettings, access), playback(backend, access))
+        return SignedInServices(
+            repository(backend, profile, userSettings, access),
+            playback(backend, access),
+            RemoteControlLink(backend.api.remote, remoteIdentity.status),
+        )
     }
 
     private fun repository(
@@ -99,7 +112,7 @@ class AppContainer(context: Context) {
         watch = backend.watch,
         userSettings = userSettings,
         access = access,
-        deviceSections = listOf(performance, screensaver, updateSettings, codecSettings),
+        deviceSections = listOf(performance, screensaver, remoteIdentity, updateSettings, codecSettings),
         recommenderOffered = backend.instance.recommender.let { it.installed && it.enabled },
         twitch = RemoteTwitchRepository(backend.api.twitch, backend.apiBase, backend.instance.twitch.enabled),
     )
@@ -140,4 +153,4 @@ class AppContainer(context: Context) {
     val decoderFailures by lazy { DecoderFailures(PreferencesDeviceStore(appContext, PreferencesDeviceStore.DECODERS)) }
 }
 
-class SignedInServices(val repository: ContentRepository, val playback: PlaybackProvider)
+class SignedInServices(val repository: ContentRepository, val playback: PlaybackProvider, val remote: RemoteControlLink)
