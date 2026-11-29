@@ -15,7 +15,6 @@ import java.io.IOException
 class RemoteControlRefused(val status: Int) : IOException("Remote control refused with $status")
 
 class RemoteControlApi(private val client: ApiClient) {
-    // The stream the TV keeps open: the instance lists it to the phones of the account while it lives.
     fun commands(deviceId: String, name: String): Flow<SseEvent> = flow {
         val request = Request.Builder()
             .url(client.url("remote/tv/commands", mapOf("deviceId" to deviceId, "name" to name)))

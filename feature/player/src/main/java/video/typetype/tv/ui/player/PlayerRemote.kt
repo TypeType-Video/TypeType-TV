@@ -8,7 +8,6 @@ import video.typetype.tv.data.Video
 import video.typetype.tv.ui.remote.LocalRemotePlayback
 import video.typetype.tv.ui.remote.RemotePlayback
 
-// Lets the phone remote drive this player while it shows: the same actions as the remote's keys.
 @Composable
 internal fun RemotePlaybackEffect(player: Player, state: PlayerUiState, session: PlayerSession, video: Video?) {
     val slot = LocalRemotePlayback.current ?: return
