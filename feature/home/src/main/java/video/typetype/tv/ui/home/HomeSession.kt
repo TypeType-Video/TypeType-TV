@@ -23,7 +23,6 @@ class HomeSession {
     var reloading by mutableStateOf(false)
     val later = LaterRows()
 
-    // Presses on Refresh; the home on screen was loaded for `shownRefresh` of them.
     var refreshes by mutableIntStateOf(0)
         private set
     private var shownRefresh = 0

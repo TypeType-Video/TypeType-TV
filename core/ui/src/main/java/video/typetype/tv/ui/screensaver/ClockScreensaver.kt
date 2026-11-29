@@ -62,9 +62,6 @@ private val Glow = Color(0xFF2A1416)
 private val TimeStyle = TextStyle(fontWeight = FontWeight.Light, fontSize = 132.sp, lineHeight = 140.sp, color = Palette.TextHigh)
 private val DateStyle = TextStyle(fontWeight = FontWeight.Normal, fontSize = 30.sp, lineHeight = 38.sp, color = Palette.TextMid)
 
-// The time and date in large type with a faint warm glow behind them, and Tyme in a corner. The block drifts slowly and
-// Tyme changes pose and corner every minute, so nothing stays lit in one place; the drift moves in a few steps a second
-// because each step redraws the whole screen on boxes that cannot redraw only what moved.
 @Composable
 internal fun ClockScreensaver() {
     val now = rememberMinute()

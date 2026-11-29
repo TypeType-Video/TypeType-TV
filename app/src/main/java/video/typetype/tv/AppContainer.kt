@@ -82,7 +82,7 @@ class AppContainer(context: Context) {
         return SignedInServices(
             repository(backend, profile, userSettings, access),
             playback(backend, access),
-            RemoteControlLink(backend.api.remote),
+            RemoteControlLink(backend.api.remote, remoteIdentity.status),
         )
     }
 

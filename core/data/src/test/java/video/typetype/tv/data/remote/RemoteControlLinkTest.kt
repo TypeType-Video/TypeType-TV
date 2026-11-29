@@ -14,6 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import video.typetype.tv.data.RemoteCommand
 import video.typetype.tv.data.RemoteKey
+import video.typetype.tv.data.RemoteLinkStatus
 import video.typetype.tv.data.RemoteScreen
 import video.typetype.tv.data.RemoteTvState
 import video.typetype.tv.data.RemoteVideo
@@ -63,12 +64,29 @@ class RemoteControlLinkTest {
     }
 
     @Test
+    fun theStatusSaysWhetherTheServerHasTheRemote() = runBlocking {
+        assertEquals(RemoteLinkStatus.Off, link.status.value)
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse().setResponseCode(409))
+        server.enqueue(stream("event: hello\ndata: {}\n\n" + command("""{"kind":"play"}""")))
+        val seen = mutableListOf<RemoteLinkStatus>()
+        link = RemoteControlLink(RemoteControlApi(ApiClient(server.url("/api/"), OkHttpClient(), retry = RetryPolicy.NONE))) {
+            seen += link.status.value
+        }
+        link.commands("tv-1234567890") { "Salon" }.take(1).collect { seen += link.status.value }
+        assertEquals(listOf(RemoteLinkStatus.Unsupported, RemoteLinkStatus.Refused, RemoteLinkStatus.Connected), seen)
+        assertEquals(RemoteLinkStatus.Off, link.status.value)
+    }
+
+    @Test
     fun onlyKnownCommandsAreKept() {
         assertEquals(RemoteCommand.Seek(42_000), RemoteControlLink.decode("""{"kind":"seek","positionMs":42000}"""))
         assertEquals(RemoteCommand.Open("https://www.youtube.com/watch?v=x"), RemoteControlLink.decode("""{"kind":"open","url":"https://www.youtube.com/watch?v=x"}"""))
         assertEquals(RemoteCommand.Type("lofi"), RemoteControlLink.decode("""{"kind":"text","text":"lofi"}"""))
         assertEquals(RemoteCommand.Rename("Chambre"), RemoteControlLink.decode("""{"kind":"rename","name":" Chambre "}"""))
         assertEquals(RemoteCommand.Wake, RemoteControlLink.decode("""{"kind":"wake"}"""))
+        assertEquals(RemoteCommand.Press(RemoteKey.VolumeUp), RemoteControlLink.decode("""{"kind":"key","key":"volume_up"}"""))
+        assertEquals(RemoteCommand.Press(RemoteKey.Mute), RemoteControlLink.decode("""{"kind":"key","key":"mute"}"""))
         assertNull(RemoteControlLink.decode("""{"kind":"key","key":"power"}"""))
         assertNull(RemoteControlLink.decode("""{"kind":"open","url":"javascript:alert(1)"}"""))
         assertNull(RemoteControlLink.decode("""{"kind":"seek"}"""))

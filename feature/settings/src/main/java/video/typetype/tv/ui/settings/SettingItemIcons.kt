@@ -38,6 +38,9 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VideoLibrary
@@ -98,6 +101,9 @@ internal fun SettingItem.icon(): ImageVector = when {
         "certificate" -> Icons.Rounded.VerifiedUser
         "forget-certificate" -> Icons.Rounded.LockReset
         "change-instance" -> Icons.Rounded.SwapHoriz
+        "remote-name" -> Icons.Rounded.Tv
+        "remote-how" -> Icons.Rounded.PhoneAndroid
+        "remote-status" -> Icons.Rounded.Sensors
         else -> Icons.Rounded.Tune
     }
 }
