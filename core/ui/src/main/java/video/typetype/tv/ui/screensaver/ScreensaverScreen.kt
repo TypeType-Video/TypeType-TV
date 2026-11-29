@@ -59,6 +59,7 @@ fun ScreensaverScreen(settings: Screensaver, artwork: List<ScreensaverArt>, modi
         // Fully darkened, nothing is drawn under the black: the screen stays still and costs nothing.
         if (settings.dimPercent >= FULL_DIM) return@Box
         when (settings.style) {
+            ScreensaverStyle.Clock -> ClockScreensaver()
             ScreensaverStyle.Mascot -> Drifting(MASCOT_HEIGHT, MASCOT_WIDTH) { size -> Mascot(size) }
             ScreensaverStyle.Logo -> Drifting(LOGO_HEIGHT, LOGO_WIDTH) { size -> BrandLogo(markSize = size) }
             ScreensaverStyle.Thumbnails -> Thumbnails(artwork)

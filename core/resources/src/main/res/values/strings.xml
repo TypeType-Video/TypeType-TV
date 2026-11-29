@@ -380,6 +380,7 @@
     <string name="settings_screensaver_minutes">%1$d minutes</string>
     <string name="settings_screensaver_style">Style</string>
     <string name="settings_screensaver_style_summary">What moves across the screen while it waits.</string>
+    <string name="settings_screensaver_style_clock">Clock</string>
     <string name="settings_screensaver_style_mascot">Tyme</string>
     <string name="settings_screensaver_style_thumbnails">Thumbnails</string>
     <string name="settings_screensaver_style_logo">Logo</string>
