@@ -57,8 +57,8 @@ class HtmlTextTest {
     fun theAgeComesFromTheTimestampWhenPresent() {
         val now = 1_800_000_000_000L
         val comment = CommentDto(id = "1", text = "x", publishedTime = "emahoreni angu-8 edlule", publishedAt = now - 3 * 86_400_000L).toComment(now)
-        assertEquals(Formatters.age(now, now - 3 * 86_400_000L), comment?.published)
-        assertEquals("fallback", CommentDto(id = "1", text = "x", publishedTime = "fallback").toComment(now)?.published)
+        assertEquals(now - 3 * 86_400_000L, comment?.publishedAtMillis)
+        assertEquals("fallback", CommentDto(id = "1", text = "x", publishedTime = "fallback").toComment(now)?.publishedText)
     }
 
     @Test

@@ -56,8 +56,6 @@ class RemoteTwitchRepository(
                 title = dto.channel.displayName.ifBlank { login },
                 channel = dto.channel.toChannel(),
                 durationSeconds = 0,
-                views = "",
-                age = "",
                 genre = "",
                 description = "",
                 isLive = true,

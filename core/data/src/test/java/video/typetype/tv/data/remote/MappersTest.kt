@@ -8,6 +8,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.dto.StreamDto
 import video.typetype.tv.data.BulletPosition
 import video.typetype.tv.data.dto.BulletCommentDto
@@ -48,8 +49,8 @@ class MappersTest {
     fun marksLiveStreams() {
         val live = item().copy(streamType = "live_stream").toVideo(now)
         assertTrue(live?.isLive == true)
-        assertEquals("1.3M watching", live?.views)
-        assertEquals("1.3M views", item().toVideo(now)?.views)
+        assertEquals(ViewCount(1_250_000, watchingNow = true), live?.views)
+        assertEquals(ViewCount(1_250_000), item().toVideo(now)?.views)
     }
 
     @Test

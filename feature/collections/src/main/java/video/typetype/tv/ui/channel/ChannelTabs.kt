@@ -57,6 +57,7 @@ import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.components.TvOverlay
 import video.typetype.tv.ui.components.WheelOption
 import video.typetype.tv.ui.util.metaLine
+import video.typetype.tv.ui.util.playlistByline
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 // The sort wheel sits after the tabs, so they open with OK. Videos of YouTube channels can be sorted with the wheel,
@@ -139,7 +140,7 @@ internal fun ChannelPlaylistCard(playlist: PublicPlaylist, onOpen: () -> Unit, m
         Spacer(Modifier.height(10.dp))
         TextLabel(playlist.title, Type.Title, maxLines = 1)
         Spacer(Modifier.height(2.dp))
-        TextLabel(metaLine(playlist.uploader), Type.Meta, maxLines = 1)
+        TextLabel(metaLine(playlistByline(playlist)), Type.Meta, maxLines = 1)
     }
 }
 

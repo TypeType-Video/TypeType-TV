@@ -11,6 +11,7 @@ import video.typetype.tv.data.SponsorSegment
 import video.typetype.tv.data.Storyboard
 import video.typetype.tv.data.SubtitleTrack
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.dto.LibraryVideoDto
 import video.typetype.tv.data.dto.BulletCommentDto
 import video.typetype.tv.data.dto.ChannelPageDto
@@ -34,8 +35,8 @@ internal fun VideoItemDto.toVideo(now: Long, keepShorts: Boolean = false): Video
         title = HtmlText.title(title),
         channel = channelOf(uploaderName, uploaderUrl, uploaderAvatarUrl),
         durationSeconds = duration.coerceAtLeast(0L).toInt(),
-        views = Formatters.audience(viewCount, isLive || streamType == "live_stream"),
-        age = Formatters.age(now, if (uploaded > 0L) uploaded else publishedAt),
+        views = ViewCount(viewCount, watchingNow = isLive || streamType == "live_stream"),
+        publishedAtMillis = if (uploaded > 0L) uploaded else publishedAt,
         genre = "",
         description = HtmlText.plain(shortDescription.orEmpty()),
         isLive = isLive || streamType == "live_stream",
@@ -52,8 +53,8 @@ internal fun LibraryVideoDto.toVideo(now: Long, resume: Boolean, watchedThreshol
         title = HtmlText.title(title),
         channel = channelOf(channelName, channelUrl, channelAvatar),
         durationSeconds = duration.coerceAtLeast(0L).toInt(),
-        views = Formatters.views(viewCount),
-        age = Formatters.age(now, publishedAt),
+        views = ViewCount(viewCount),
+        publishedAtMillis = publishedAt,
         genre = "",
         description = "",
         resumeFraction = if (resume) Formatters.resumeFraction(resumeSeconds, duration, watchedThresholdPercent) else null,
@@ -69,8 +70,8 @@ internal fun StreamDto.toVideo(url: String, now: Long): Video = Video(
         Formatters.compactCount(uploaderSubscriberCount),
     ),
     durationSeconds = duration.coerceAtLeast(0L).toInt(),
-    views = Formatters.audience(viewCount, streamType == "live_stream"),
-    age = Formatters.age(now, uploaded),
+    views = ViewCount(viewCount, watchingNow = streamType == "live_stream"),
+    publishedAtMillis = uploaded,
     genre = category,
     description = HtmlText.plain(description),
     isLive = streamType == "live_stream",
@@ -124,7 +125,8 @@ internal fun CommentDto.toComment(now: Long = System.currentTimeMillis()): Comme
         avatarUrl = authorAvatarUrl.ifBlank { null },
         text = body,
         likes = textualLikeCount.takeIf { it != "0" }.orEmpty(),
-        published = publishedAt?.takeIf { it > 0L }?.let { Formatters.age(now, it) } ?: publishedTime,
+        publishedAtMillis = publishedAt?.takeIf { it > 0L } ?: 0L,
+        publishedText = publishedTime,
         pinned = isPinned,
         hearted = isHeartedByUploader,
         replies = replyCount.coerceAtLeast(0),

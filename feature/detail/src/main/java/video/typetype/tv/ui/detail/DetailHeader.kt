@@ -54,6 +54,7 @@ import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.util.knownDuration
 import video.typetype.tv.ui.util.formatTimeLeft
 import video.typetype.tv.ui.util.metaLine
+import video.typetype.tv.ui.util.statsLine
 
 @Composable
 fun DetailHeader(
@@ -87,7 +88,7 @@ fun DetailHeader(
             if (video.isLive) LiveBadge(stringResource(R.string.badge_live))
             if (video.quality.isNotBlank()) QualityBadge(video.quality)
             TextLabel(
-                metaLine(video.views, video.age, knownDuration(video.durationSeconds)),
+                statsLine(video, knownDuration(video.durationSeconds)),
                 Type.Meta,
             )
         }

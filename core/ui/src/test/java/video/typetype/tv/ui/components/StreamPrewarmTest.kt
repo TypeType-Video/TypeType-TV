@@ -8,6 +8,7 @@ import org.junit.Test
 import video.typetype.tv.data.Channel
 import video.typetype.tv.data.Video
 import java.util.Collections
+import video.typetype.tv.data.ViewCount
 
 class StreamPrewarmTest {
     private val warmed = Collections.synchronizedList(mutableListOf<String>())
@@ -15,7 +16,7 @@ class StreamPrewarmTest {
     private fun CoroutineScope.prewarm() = StreamPrewarm({ warmed += it }, this, dwellMillis = DWELL)
 
     private fun video(id: String, live: Boolean = false) =
-        Video(id, id, Channel("c", "C", "", ""), 60, "", "", "", "", isLive = live)
+        Video(id, id, Channel("c", "C", "", ""), 60, ViewCount.Unknown, 0L, "", "", isLive = live)
 
     @Test
     fun aCardThatKeepsTheFocusIsWarmed() = runBlocking {

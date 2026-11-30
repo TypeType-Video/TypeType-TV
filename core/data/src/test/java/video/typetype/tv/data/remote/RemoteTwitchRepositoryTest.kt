@@ -1,5 +1,6 @@
 package video.typetype.tv.data.remote
 
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -12,6 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import video.typetype.tv.data.TwitchTarget
 import video.typetype.tv.data.TwitchUrls
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.api.TwitchApi
 import video.typetype.tv.data.net.ApiClient
 
@@ -40,8 +42,8 @@ class RemoteTwitchRepositoryTest {
         assertEquals(server.url("/live/hls/master.m3u8?c=space&e=1&s=x&t=live").toString(), playback.playlistUrl)
         assertEquals("https://www.twitch.tv/space", playback.video.id)
         assertTrue(playback.video.isLive)
-        assertEquals("1.1K watching", playback.video.views)
-        assertEquals("1 hour ago", playback.video.age)
+        assertEquals(ViewCount(1084, watchingNow = true), playback.video.views)
+        assertEquals(Instant.parse("2026-11-17T18:00:00Z").toEpochMilli(), playback.video.publishedAtMillis)
     }
 
     @Test
