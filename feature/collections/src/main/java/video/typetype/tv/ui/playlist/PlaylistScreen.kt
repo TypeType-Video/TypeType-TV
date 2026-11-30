@@ -46,6 +46,7 @@ import video.typetype.tv.ui.components.PillButton
 import video.typetype.tv.ui.components.ScreenFailure
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.components.VideoCard
+import video.typetype.tv.ui.util.playlistByline
 import video.typetype.tv.ui.util.requestFocusWhenReady
 import video.typetype.tv.ui.util.metaLine
 
@@ -113,7 +114,7 @@ private fun PlaylistHeader(state: PlaylistState, save: FocusRequester, savable: 
             Spacer(Modifier.height(6.dp))
             TextLabel(
                 metaLine(
-                    page.playlist.uploader,
+                    playlistByline(page.playlist),
                     page.playlist.count.takeIf { it > 0 }?.let { stringResource(R.string.playlist_video_count, it.toString()) },
                 ),
                 Type.Meta,

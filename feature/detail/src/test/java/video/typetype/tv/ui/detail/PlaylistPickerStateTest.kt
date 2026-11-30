@@ -15,7 +15,7 @@ import video.typetype.tv.data.VideoActivityRepository
 import java.io.IOException
 
 class PlaylistPickerStateTest {
-    private val video = Video("v1", "Title", Channel("c", "c", "", ""), durationSeconds = 1, views = "", age = "", genre = "", description = "")
+    private val video = Video("v1", "Title", Channel("c", "c", "", ""), durationSeconds = 1, genre = "", description = "")
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
     private class FailingRepository : VideoActivityRepository by InMemoryVideoActivity() {

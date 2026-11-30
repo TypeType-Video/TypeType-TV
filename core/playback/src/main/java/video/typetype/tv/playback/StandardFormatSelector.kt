@@ -1,5 +1,6 @@
 package video.typetype.tv.playback
 
+import video.typetype.tv.data.VideoTier
 import video.typetype.tv.data.dto.AudioStreamDto
 import video.typetype.tv.data.dto.StreamDto
 import video.typetype.tv.data.dto.VideoStreamDto
@@ -14,7 +15,7 @@ object StandardFormatSelector {
     private val DELIVERY = setOf("progressive", "hls")
 
     fun heightOf(stream: VideoStreamDto): Int =
-        if (stream.height > 0) stream.height else stream.resolution.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+        if (stream.height > 0) VideoTier.of(stream.width, stream.height) else stream.resolution.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
 
     // Bilibili lists AVC, HEVC and AV1 at every height; NicoNico's HLS variants carry no codec and are AVC.
     fun select(stream: StreamDto, maxHeight: Int, support: CodecSupport, preferredMime: String? = null): StandardSelection? {

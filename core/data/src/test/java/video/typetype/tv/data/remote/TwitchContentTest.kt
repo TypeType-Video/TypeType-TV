@@ -17,6 +17,7 @@ import video.typetype.tv.data.TwitchRepository
 import video.typetype.tv.data.TwitchTarget
 import video.typetype.tv.data.TwitchUrls
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 
 class TwitchContentTest {
     private val channel = Channel("c", "Space", "@space", "", url = TwitchUrls.live("space"))
@@ -71,7 +72,7 @@ class TwitchContentTest {
     }
 
     private fun video(id: String, isLive: Boolean = false): Video =
-        Video(id, id, channel, 0, "", "", "", "", isLive = isLive)
+        Video(id, id, channel, 0, ViewCount.Unknown, 0L, "", "", isLive = isLive)
 
     @Test
     fun aPastBroadcastCarriesItsGameChaptersOnlyWhenThereAreSeveral() = runBlocking {
@@ -94,7 +95,7 @@ class TwitchContentTest {
         assertEquals("chess", TwitchUrls.categorySlug(page.playlist.url))
     }
 
-    private fun categoryOf(slug: String, name: String) = TwitchCategory("1", name, slug, null, "10K watching")
+    private fun categoryOf(slug: String, name: String) = TwitchCategory("1", name, slug, null, 10_000L)
 
     private var chapterList: List<Chapter> = emptyList()
 

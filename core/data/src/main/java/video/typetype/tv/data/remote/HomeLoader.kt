@@ -24,16 +24,14 @@ class HomeLoader(
     private val filter: ContentFilter,
     private val branding: DeArrowBranding,
     private val texts: TextProvider,
-    private val clock: () -> Long,
     // From the instance's /instance answer; without the recommender the home makes no recommender request at all.
     private val recommenderOffered: Boolean = false,
 ) {
-    private val later = HomeLaterShelves(api, filter, branding, texts, clock)
+    private val later = HomeLaterShelves(api, filter, branding, texts)
 
     // The first screen only: what the hero and the first rows need. The rows below are named in `later` and asked for
     // one by one as the home scrolls near them (laterShelf).
     suspend fun load(services: Set<ContentSource> = ContentSource.extractors.toSet()): HomeContent = coroutineScope {
-        val now = clock()
         val primary = ContentSource.extractors.firstOrNull { it in services } ?: ContentSource.YouTube
         val inServices = { video: Video -> video.source in services }
         val sources = Sources(
@@ -46,20 +44,20 @@ class HomeLoader(
         val blocked = filter.blocked()
         val core = listOf(sources.recommendations, sources.history, sources.subscriptions).map { it.await() }
         val answer = if (visibility.hideHomeRecommendations) null else sources.recommendations.await().getOrNull()
-        val answered = blocked.filter(answer?.items.orEmpty().mapNotNull { it.toVideo(now) }).filter(inServices)
+        val answered = blocked.filter(answer?.items.orEmpty().mapNotNull { it.toVideo() }).filter(inServices)
         val recommended = answered.take(SHELF_LIMIT)
         // Without recommendations (a guest, or the account hides them) the hero comes from the trending videos.
         val trendingAnswer = if (recommended.isEmpty()) runCatching { api.trending(primary) } else null
         if (core.all { it.isFailure } && trendingAnswer?.isSuccess != true) {
             throw core.first().exceptionOrNull() as? ApiException ?: unavailable()
         }
-        val trending = blocked.filter(trendingAnswer?.getOrNull().orEmpty().mapNotNull { it.toVideo(now) }).take(SHELF_LIMIT)
+        val trending = blocked.filter(trendingAnswer?.getOrNull().orEmpty().mapNotNull { it.toVideo() }).take(SHELF_LIMIT)
         val featuredSource = recommended.ifEmpty { trending }
         val featured = featuredSource.filter { it.description.isNotBlank() }.ifEmpty { featuredSource }.take(FEATURED_COUNT)
         val featuredIds = featured.map { it.id }.toSet()
         val continueWatching = if (visibility.hideContinueWatching) emptyList() else {
             sources.history.await().getOrNull().orEmpty()
-                .mapNotNull { it.toVideo(now, resume = true, visibility.watchedThresholdPercent) }
+                .mapNotNull { it.toVideo(resume = true, visibility.watchedThresholdPercent) }
                 .filter { it.resumeFraction != null }
                 .filter(inServices)
                 .distinctBy { it.id }
@@ -67,12 +65,12 @@ class HomeLoader(
         val plainShelf = shelf("recommended", R.string.shelf_recommended, recommended.filter { it.id !in featuredIds })
         val rows = answer?.takeIf { primary == ContentSource.YouTube }?.let { recommendedPage(it, answered, featuredIds, plainShelf) }
         val top = listOf(
-            shelf("notifications", R.string.shelf_notifications, sources.notifications.videos(now, blocked).filter(inServices)),
+            shelf("notifications", R.string.shelf_notifications, sources.notifications.videos(blocked).filter(inServices)),
             shelf("continue", R.string.shelf_continue, blocked.filter(continueWatching)),
         ).filter { it.videos.isNotEmpty() }
         val trendingShelf = Shelf(HomeLaterShelves.trendingId(primary), texts.text(trendingTitle(primary)), trending)
         val rest = listOfNotNull(plainShelf.takeIf { rows == null }) + listOf(
-            shelf("subscriptions", R.string.shelf_subscriptions, sources.subscriptions.videos(now, blocked).filter(inServices)),
+            shelf("subscriptions", R.string.shelf_subscriptions, sources.subscriptions.videos(blocked).filter(inServices)),
             trendingShelf,
         )
         val shelves = top + rest.filter { it.videos.isNotEmpty() }
@@ -96,7 +94,7 @@ class HomeLoader(
     suspend fun recommendedRows(cursor: String?, services: Set<ContentSource> = ContentSource.extractors.toSet()): RecommendedPage {
         val blocked = filter.blocked()
         val answer = api.homeRecommendations(RECOMMENDATION_LIMIT, cursor)
-        val videos = blocked.filter(answer.items.mapNotNull { it.toVideo(clock()) }).filter { it.source in services }
+        val videos = blocked.filter(answer.items.mapNotNull { it.toVideo() }).filter { it.source in services }
         val limit = if (cursor == null) SHELF_LIMIT else Int.MAX_VALUE
         val shelves = brandShelves(recommendedShelves(answer.rows.orEmpty(), videos, emptySet(), limit))
         return RecommendedPage(shelves, answer.nextCursor.takeIf { answer.hasMore }, pending = cursor == null && shelves.isEmpty())
@@ -151,8 +149,8 @@ class HomeLoader(
 
     private fun <T> CoroutineScope.fetch(block: suspend () -> T): Deferred<Result<T>> = async { runCatching { block() } }
 
-    private suspend fun Deferred<Result<List<VideoItemDto>>>.videos(now: Long, blocked: BlockedSets): List<Video> =
-        blocked.filter(await().getOrNull().orEmpty().mapNotNull { it.toVideo(now) }).take(SHELF_LIMIT)
+    private suspend fun Deferred<Result<List<VideoItemDto>>>.videos(blocked: BlockedSets): List<Video> =
+        blocked.filter(await().getOrNull().orEmpty().mapNotNull { it.toVideo() }).take(SHELF_LIMIT)
 
     private fun shelf(id: String, titleRes: Int, videos: List<Video>) = Shelf(id, texts.text(titleRes), videos.take(SHELF_LIMIT))
 

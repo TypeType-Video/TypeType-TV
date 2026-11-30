@@ -23,7 +23,7 @@ class RemoteVideoActivityPlaylistTest {
     private lateinit var activity: RemoteVideoActivity
     private val requests = mutableListOf<RecordedRequest>()
     private val videoUrl = "https://www.youtube.com/watch?v=abc"
-    private val video = Video(videoUrl, "Title", Channel("c", "Chan", "", "", "https://c.example/1"), durationSeconds = 90, views = "", age = "", genre = "", description = "")
+    private val video = Video(videoUrl, "Title", Channel("c", "Chan", "", "", "https://c.example/1"), durationSeconds = 90, genre = "", description = "")
 
     @Before
     fun start() {

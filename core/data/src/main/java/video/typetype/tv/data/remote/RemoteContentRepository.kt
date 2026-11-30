@@ -74,9 +74,9 @@ class RemoteContentRepository(
     private val firstComments = TtlCache<String, CommentsPage>(STREAM_TTL_MILLIS, COMMENT_ENTRIES, clock)
     private val filter = ContentFilter(api, userSettings, clock)
     private val branding = DeArrowBranding(api, apiBase, userSettings, clock)
-    private val homeFeed = HomeFeed(HomeLoader(api, filter, branding, texts, clock, recommenderOffered), watch, clock)
-    private val playlists = PublicPlaylistSource(api, library, filter, branding, clock)
-    private val subscriptions = RemoteSubscriptions(api, library, filter, branding, clock)
+    private val homeFeed = HomeFeed(HomeLoader(api, filter, branding, texts, recommenderOffered), watch, clock)
+    private val playlists = PublicPlaylistSource(api, library, filter, branding)
+    private val subscriptions = RemoteSubscriptions(api, library, filter, branding)
     private val activity = RemoteVideoActivity(library, api, userSettings) { homeFeed.clear() }
 
     override suspend fun home(services: Set<ContentSource>, refresh: Boolean): HomeContent = homeFeed.home(services, refresh)
@@ -92,7 +92,7 @@ class RemoteContentRepository(
 
     override suspend fun video(id: String): Video? = watch.watch {
         twitchTarget(id)?.let { target -> return@watch twitchContent?.video(target) }
-        branding.apply(listOf(stream(id).toVideo(id, clock()))).single()
+        branding.apply(listOf(stream(id).toVideo(id))).single()
     }
 
     override suspend fun prewarm(videoId: String) {
@@ -103,9 +103,8 @@ class RemoteContentRepository(
     override suspend fun related(id: String): List<Video> {
         if (filter.visibility().hideRelatedVideos) return emptyList()
         twitchTarget(id)?.let { target -> return twitchContent?.related(target, video(id)).orEmpty() }
-        val now = clock()
         val stream = stream(id)
-        val related = branding.apply(filter.allowed(stream.relatedStreams.mapNotNull { it.toVideo(now) }))
+        val related = branding.apply(filter.allowed(stream.relatedStreams.mapNotNull { it.toVideo() }))
         return relatedOrLatest(id, related, stream.uploaderUrl, RELATED_LIMIT) { url ->
             channel(url, null, ChannelTab.Videos, null, null).videos
         }
@@ -150,13 +149,12 @@ class RemoteContentRepository(
     }
 
     override suspend fun library(section: LibrarySection): List<Video> = watch.watch {
-        val now = clock()
         val watched = filter.visibility().watchedThresholdPercent
         val items = when (section) {
-            LibrarySection.History -> api.history(HISTORY_LIMIT).map { it.toVideo(now, resume = true, watched) }
-            LibrarySection.Favorites -> api.favorites().map { it.toVideo(now, resume = false) }
-            LibrarySection.WatchLater -> api.watchLater().map { it.toVideo(now, resume = false) }
-            is LibrarySection.Playlist -> api.playlist(section.id).videos.map { it.toVideo(now, resume = true, watched) }
+            LibrarySection.History -> api.history(HISTORY_LIMIT).map { it.toVideo(resume = true, watched) }
+            LibrarySection.Favorites -> api.favorites().map { it.toVideo(resume = false) }
+            LibrarySection.WatchLater -> api.watchLater().map { it.toVideo(resume = false) }
+            is LibrarySection.Playlist -> api.playlist(section.id).videos.map { it.toVideo(resume = true, watched) }
             is LibrarySection.Saved -> this.playlists.page(section.url, null).videos
             LibrarySection.Downloads -> emptyList()
         }
@@ -221,14 +219,14 @@ class RemoteContentRepository(
         if (ContentSource.of(videoUrl) == ContentSource.NicoNico || twitchTarget(videoUrl) != null || filter.visibility().hideComments) {
             return CommentsPage(emptyList(), null, true)
         }
-        if (page != null) return api.comments(videoUrl, page).toCommentsPage(clock())
+        if (page != null) return api.comments(videoUrl, page).toCommentsPage()
         firstComments.fresh(videoUrl)?.let { return it }
-        return api.comments(videoUrl).toCommentsPage(clock()).also { firstComments.put(videoUrl, it) }
+        return api.comments(videoUrl).toCommentsPage().also { firstComments.put(videoUrl, it) }
     }
 
     override suspend fun commentReplies(videoUrl: String, repliesPage: String): CommentsPage {
         if (filter.visibility().hideComments) return CommentsPage(emptyList(), null, true)
-        return api.commentReplies(videoUrl, repliesPage).toCommentsPage(clock())
+        return api.commentReplies(videoUrl, repliesPage).toCommentsPage()
     }
 
     override suspend fun channel(
@@ -244,7 +242,7 @@ class RemoteContentRepository(
             query != null -> searchUrl(url, query)
             else -> url
         }
-        api.channelPage(target, page, sort?.wire.takeIf { query == null }).toChannelPage(url, clock())
+        api.channelPage(target, page, sort?.wire.takeIf { query == null }).toChannelPage(url)
             .let { it.copy(videos = branding.apply(filter.allowed(it.videos))) }
     }
 

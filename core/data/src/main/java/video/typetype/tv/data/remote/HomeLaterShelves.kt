@@ -13,7 +13,6 @@ internal class HomeLaterShelves(
     private val filter: ContentFilter,
     private val branding: DeArrowBranding,
     private val texts: TextProvider,
-    private val clock: () -> Long,
 ) {
     // The rows for these services, in their place on the home; `shown` are already on the first screen.
     fun ids(services: Set<ContentSource>, primary: ContentSource, hideShorts: Boolean, shown: Set<String>): List<String> {
@@ -32,25 +31,24 @@ internal class HomeLaterShelves(
     }
 
     suspend fun load(id: String, services: Set<ContentSource>): Shelf? {
-        val now = clock()
         val blocked = filter.blocked()
         val videos = when (id) {
-            WATCH_LATER -> api.watchLater().mapNotNull { it.toVideo(now, resume = false) }
-            FAVORITES -> api.favorites().mapNotNull { it.toVideo(now, resume = false) }
-            SHORTS -> api.shorts(SHELF_LIMIT).items.mapNotNull { it.toVideo(now, keepShorts = true) }
-            else -> remote(id, now) ?: return null
+            WATCH_LATER -> api.watchLater().mapNotNull { it.toVideo(resume = false) }
+            FAVORITES -> api.favorites().mapNotNull { it.toVideo(resume = false) }
+            SHORTS -> api.shorts(SHELF_LIMIT).items.mapNotNull { it.toVideo(keepShorts = true) }
+            else -> remote(id) ?: return null
         }
         val kept = blocked.filter(videos).filter { it.source in services }.take(SHELF_LIMIT)
         if (kept.isEmpty()) return null
         return Shelf(id, texts.text(titleRes(id) ?: return null), branding.apply(kept))
     }
 
-    private suspend fun remote(id: String, now: Long): List<Video>? {
+    private suspend fun remote(id: String): List<Video>? {
         ContentSource.extractors.firstOrNull { trendingId(it) == id }?.let { source ->
-            return api.trending(source).mapNotNull { it.toVideo(now) }
+            return api.trending(source).mapNotNull { it.toVideo() }
         }
         OTHER_SOURCES.firstOrNull { recommendedId(it) == id }?.let { source ->
-            return api.homeRecommendations(SHELF_LIMIT, source = source).items.mapNotNull { it.toVideo(now) }
+            return api.homeRecommendations(SHELF_LIMIT, source = source).items.mapNotNull { it.toVideo() }
         }
         return null
     }

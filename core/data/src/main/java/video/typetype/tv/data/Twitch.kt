@@ -53,7 +53,7 @@ data class TwitchCategory(
     val name: String,
     val slug: String,
     val boxArtUrl: String?,
-    val viewers: String,
+    val viewers: Long? = null,
 )
 
 data class TwitchPage<T>(val items: List<T>, val cursor: String?)

@@ -18,17 +18,15 @@ class PublicPlaylistSource(
     private val library: LibraryWriteApi,
     private val filter: ContentFilter,
     private val branding: DeArrowBranding,
-    private val clock: () -> Long,
 ) {
     suspend fun search(query: String, source: ContentSource, kind: SearchKind, page: String? = null): SearchResults {
         val effective = kind.takeIf { it.supports(source) } ?: SearchKind.Videos
         val response = api.search(query, source, effective.filterFor(source), page)
-        val now = clock()
         return when (effective) {
             SearchKind.Playlists -> SearchResults(playlists = response.playlists.mapNotNull { it.toPlaylist() }, nextPage = response.nextpage)
             SearchKind.Channels -> SearchResults(channels = response.channels.mapNotNull { it.toSummary() }, nextPage = response.nextpage)
             else -> SearchResults(
-                videos = branding.apply(filter.allowed(response.items.mapNotNull { it.toVideo(now) })),
+                videos = branding.apply(filter.allowed(response.items.mapNotNull { it.toVideo() })),
                 nextPage = response.nextpage,
             )
         }
@@ -36,9 +34,8 @@ class PublicPlaylistSource(
 
     suspend fun page(url: String, cursor: String?): PublicPlaylistPage {
         val dto = api.publicPlaylist(url, cursor)
-        val now = clock()
         val playlist = dto.playlist.toPlaylist() ?: PublicPlaylist(url, "", "", dto.videos.size.toLong(), null)
-        val videos = branding.apply(filter.allowed(dto.videos.mapNotNull { it.toVideo(now) }))
+        val videos = branding.apply(filter.allowed(dto.videos.mapNotNull { it.toVideo() }))
         return PublicPlaylistPage(playlist, videos, dto.nextpage)
     }
 
@@ -52,9 +49,8 @@ class PublicPlaylistSource(
 
     suspend fun podcastEpisodes(url: String, cursor: String?): PublicPlaylistPage {
         val dto = api.podcastEpisodes(url, cursor)
-        val now = clock()
         val podcast = dto.podcast.toPlaylist() ?: PublicPlaylist(url, "", "", dto.episodes.size.toLong(), null)
-        val videos = branding.apply(filter.allowed(dto.episodes.mapNotNull { it.toVideo(now) }))
+        val videos = branding.apply(filter.allowed(dto.episodes.mapNotNull { it.toVideo() }))
         return PublicPlaylistPage(podcast, videos, dto.nextpage)
     }
 

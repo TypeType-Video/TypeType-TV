@@ -45,6 +45,7 @@ import video.typetype.tv.ui.components.FocusSurface
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.util.LoadMoreNearEnd
 import video.typetype.tv.ui.util.metaLine
+import video.typetype.tv.ui.util.playlistByline
 
 @Composable
 fun PlaylistResults(
@@ -60,7 +61,7 @@ fun PlaylistResults(
         val description = stringResource(
             R.string.card_description,
             playlist.title,
-            listOf(playlist.uploader, count).filter { it.isNotBlank() }.joinToString(", "),
+            listOf(playlistByline(playlist), count).filter { it.isNotBlank() }.joinToString(", "),
         )
         CollectionRow(onClick = { onOpen(playlist) }, description = description, modifier = rowModifier) {
             Box(Modifier.width(152.dp).aspectRatio(16f / 9f).clip(Shapes.Card).background(Palette.Surface)) {
@@ -70,7 +71,7 @@ fun PlaylistResults(
                 TextLabel(playlist.title, Type.Title, maxLines = 2)
                 Spacer(Modifier.height(4.dp))
                 TextLabel(
-                    metaLine(playlist.uploader, count),
+                    metaLine(playlistByline(playlist), count),
                     Type.Meta,
                     maxLines = 1,
                 )

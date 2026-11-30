@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RecommendedPageTest {
-    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, "", "", "", "")
+    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, ViewCount.Unknown, 0L, "", "")
 
     private fun shelf(id: String, vararg videos: String) = Shelf(id, id, videos.map(::video))
 

@@ -1,5 +1,6 @@
 package video.typetype.tv.playback
 
+import video.typetype.tv.data.VideoTier
 import video.typetype.tv.data.dto.VideoStreamDto
 
 // Hardware decoding first, then height, then the codec that suits that decoder, as TypeType-Android ranks
@@ -25,7 +26,7 @@ object VideoRanking {
         streams: List<VideoStreamDto>,
         maxHeight: Int,
         support: CodecSupport,
-        heightOf: (VideoStreamDto) -> Int = { it.height },
+        heightOf: (VideoStreamDto) -> Int = { VideoTier.of(it.width, it.height) },
         preferredMime: String? = null,
     ): VideoStreamDto? {
         val all = playable(streams, support, heightOf)
@@ -42,7 +43,7 @@ object VideoRanking {
         streams: List<VideoStreamDto>,
         maxHeight: Int,
         support: CodecSupport,
-        heightOf: (VideoStreamDto) -> Int = { it.height },
+        heightOf: (VideoStreamDto) -> Int = { VideoTier.of(it.width, it.height) },
         preferredMime: String? = null,
     ): List<Int> {
         val all = playable(streams, support, heightOf)

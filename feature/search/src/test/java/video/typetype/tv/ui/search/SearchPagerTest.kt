@@ -14,6 +14,7 @@ import video.typetype.tv.data.PublicPlaylist
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.SearchResults
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.FailureCategory
@@ -21,7 +22,7 @@ import video.typetype.tv.data.net.FailureCategory
 class SearchPagerTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, "", "", "", "")
+    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, ViewCount.Unknown, 0L, "", "")
 
     private class PagedRepository(val pages: Map<String, SearchResults>, var fail: Boolean = false) :
         ContentRepository by MockContentRepository(0) {
