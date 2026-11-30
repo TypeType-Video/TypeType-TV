@@ -75,7 +75,6 @@ class HomeRecommenderTest {
             filter = ContentFilter(api, settings),
             branding = DeArrowBranding(api, server.url("/api/"), settings),
             texts = texts,
-            clock = { 1_800_000_000_000L },
             recommenderOffered = offered,
         )
     }

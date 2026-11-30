@@ -29,7 +29,7 @@ class MappersTest {
 
     @Test
     fun mapsAFeedItem() {
-        val video = item().toVideo(now)
+        val video = item().toVideo()
         assertNotNull(video)
         assertEquals("https://www.youtube.com/watch?v=abc", video?.id)
         assertEquals(754, video?.durationSeconds)
@@ -39,18 +39,18 @@ class MappersTest {
 
     @Test
     fun dropsShortsAndIncompleteItems() {
-        assertNull(item(short = true).toVideo(now))
-        assertNull(item(url = "https://www.youtube.com/shorts/abc").toVideo(now))
-        assertNull(item(url = "").toVideo(now))
-        assertNull(item(title = "").toVideo(now))
+        assertNull(item(short = true).toVideo())
+        assertNull(item(url = "https://www.youtube.com/shorts/abc").toVideo())
+        assertNull(item(url = "").toVideo())
+        assertNull(item(title = "").toVideo())
     }
 
     @Test
     fun marksLiveStreams() {
-        val live = item().copy(streamType = "live_stream").toVideo(now)
+        val live = item().copy(streamType = "live_stream").toVideo()
         assertTrue(live?.isLive == true)
         assertEquals(ViewCount(1_250_000, watchingNow = true), live?.views)
-        assertEquals(ViewCount(1_250_000), item().toVideo(now)?.views)
+        assertEquals(ViewCount(1_250_000), item().toVideo()?.views)
     }
 
     @Test
@@ -60,7 +60,7 @@ class MappersTest {
             streamSegments = listOf(StreamSegmentDto("Intro", 0), StreamSegmentDto("Main", 80)),
             videoOnlyStreams = listOf(VideoStreamDto(itag = 313, height = 2160), VideoStreamDto(itag = 137, height = 1080)),
         )
-        val video = stream.toVideo("https://www.youtube.com/watch?v=abc", now)
+        val video = stream.toVideo("https://www.youtube.com/watch?v=abc")
         assertEquals("4K", video.quality)
         assertEquals(listOf("Intro", "Main"), video.chapters.map { it.title })
         assertEquals(80, video.chapters[1].startSeconds)
@@ -106,18 +106,18 @@ class MappersTest {
     @Test
     fun shortsAreKeptOnlyWhenAShelfAsksForThem() {
         val short = item(url = "https://youtube.com/shorts/xyz")
-        assertNull(short.toVideo(now))
-        val kept = short.toVideo(now, keepShorts = true)
+        assertNull(short.toVideo())
+        val kept = short.toVideo(keepShorts = true)
         assertNotNull(kept)
         assertTrue(kept?.isShort == true)
-        assertFalse(item().toVideo(now)?.isShort ?: true)
+        assertFalse(item().toVideo()?.isShort ?: true)
     }
 
     @Test
     fun descriptionsAreConvertedFromHtmlToPlainText() {
-        val video = item().copy(shortDescription = "line one<br />line two &amp; more").toVideo(now)
+        val video = item().copy(shortDescription = "line one<br />line two &amp; more").toVideo()
         assertEquals("line one\nline two & more", video?.description)
-        val stream = StreamDto(title = "t", description = "<b>bold</b> text<br>next").toVideo("https://www.youtube.com/watch?v=abc", now)
+        val stream = StreamDto(title = "t", description = "<b>bold</b> text<br>next").toVideo("https://www.youtube.com/watch?v=abc")
         assertEquals("bold text\nnext", stream.description)
     }
 }

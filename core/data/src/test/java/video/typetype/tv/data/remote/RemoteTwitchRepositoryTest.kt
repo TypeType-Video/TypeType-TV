@@ -25,7 +25,7 @@ class RemoteTwitchRepositoryTest {
     fun start() {
         server = MockWebServer().apply { start() }
         val base = server.url("/api/")
-        repository = RemoteTwitchRepository(TwitchApi(ApiClient(base, OkHttpClient())), base, enabled = true, clock = { NOW })
+        repository = RemoteTwitchRepository(TwitchApi(ApiClient(base, OkHttpClient())), base, enabled = true)
     }
 
     @After
@@ -90,8 +90,4 @@ class RemoteTwitchRepositoryTest {
     }
 
     private fun json(body: String) = MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body)
-
-    private companion object {
-        const val NOW = 1_794_942_000_000L
-    }
 }

@@ -28,7 +28,7 @@ internal fun isShortUrl(url: String): Boolean = "/shorts/" in url
 private fun channelOf(name: String, url: String, avatar: String?, subscribers: String = "") =
     Channel(id = url.ifBlank { name }, name = name, handle = "", subscribers = subscribers, url = url, avatarUrl = avatar)
 
-internal fun VideoItemDto.toVideo(now: Long, keepShorts: Boolean = false): Video? {
+internal fun VideoItemDto.toVideo(keepShorts: Boolean = false): Video? {
     if (url.isBlank() || title.isBlank() || (!keepShorts && (isShortFormContent || isShortUrl(url)))) return null
     return Video(
         id = url,
@@ -44,7 +44,7 @@ internal fun VideoItemDto.toVideo(now: Long, keepShorts: Boolean = false): Video
     )
 }
 
-internal fun LibraryVideoDto.toVideo(now: Long, resume: Boolean, watchedThresholdPercent: Int = 0): Video? {
+internal fun LibraryVideoDto.toVideo(resume: Boolean, watchedThresholdPercent: Int = 0): Video? {
     val url = link
     if (url.isBlank() || isShortUrl(url) || title.isBlank()) return null
     val resumeSeconds = if (progress > 0L) progress else watchPosition / 1_000L
@@ -62,7 +62,7 @@ internal fun LibraryVideoDto.toVideo(now: Long, resume: Boolean, watchedThreshol
     )
 }
 
-internal fun StreamDto.toVideo(url: String, now: Long): Video = Video(
+internal fun StreamDto.toVideo(url: String): Video = Video(
     id = url,
     title = HtmlText.title(title),
     channel = channelOf(
@@ -91,7 +91,7 @@ private fun StreamDto.qualityLabel(): String {
     }
 }
 
-internal fun ChannelPageDto.toChannelPage(url: String, now: Long): ChannelPage {
+internal fun ChannelPageDto.toChannelPage(url: String): ChannelPage {
     val channel = Channel(
         id = url,
         name = name,
@@ -105,18 +105,18 @@ internal fun ChannelPageDto.toChannelPage(url: String, now: Long): ChannelPage {
         description = description.trim(),
         bannerUrl = bannerUrl?.takeIf { it.isNotBlank() },
         verified = isVerified,
-        videos = videos.mapNotNull { it.toVideo(now) },
+        videos = videos.mapNotNull { it.toVideo() },
         nextPage = nextpage,
     )
 }
 
-internal fun CommentsPageDto.toCommentsPage(now: Long): CommentsPage = CommentsPage(
-    comments = comments.mapNotNull { it.toComment(now) },
+internal fun CommentsPageDto.toCommentsPage(): CommentsPage = CommentsPage(
+    comments = comments.mapNotNull { it.toComment() },
     nextPage = nextpage,
     disabled = commentsDisabled,
 )
 
-internal fun CommentDto.toComment(now: Long = System.currentTimeMillis()): Comment? {
+internal fun CommentDto.toComment(): Comment? {
     val body = HtmlText.plain(text)
     if (id.isBlank() || body.isEmpty()) return null
     return Comment(

@@ -29,7 +29,7 @@ internal fun TwitchUserDto.toChannel(followers: Long = -1): Channel = Channel(
 internal fun TwitchChannelDto.toChannel(): Channel =
     TwitchUserDto(id, login, displayName, avatarUrl).toChannel(followers)
 
-internal fun TwitchStreamDto.toVideo(now: Long): Video = Video(
+internal fun TwitchStreamDto.toVideo(): Video = Video(
     id = TwitchUrls.live(user.login),
     title = HtmlText.title(title),
     channel = user.toChannel(),
@@ -43,7 +43,7 @@ internal fun TwitchStreamDto.toVideo(now: Long): Video = Video(
     startOverId = archive?.id?.takeIf { it.isNotBlank() }?.let(TwitchUrls::vod),
 )
 
-internal fun TwitchVideoDto.toVideo(now: Long): Video = Video(
+internal fun TwitchVideoDto.toVideo(): Video = Video(
     id = TwitchUrls.vod(id),
     title = HtmlText.title(title),
     channel = owner.toChannel(),
@@ -56,7 +56,7 @@ internal fun TwitchVideoDto.toVideo(now: Long): Video = Video(
     thumbnailUrl = previewUrl.ifBlank { null },
 )
 
-internal fun TwitchClipDto.toVideo(now: Long): Video = Video(
+internal fun TwitchClipDto.toVideo(): Video = Video(
     id = TwitchUrls.clip(slug),
     title = HtmlText.title(title),
     channel = broadcaster.toChannel(),
