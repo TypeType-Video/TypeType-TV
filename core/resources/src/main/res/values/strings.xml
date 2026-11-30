@@ -139,7 +139,7 @@
     <string name="settings_show_comments_summary">Comments under a video.</string>
     <string name="settings_show_shorts">Shorts</string>
     <string name="settings_show_shorts_summary">Short vertical videos in lists and search.</string>
-    <string name="settings_default_quality_summary">The quality a video starts in. Auto picks the best your TV can show.</string>
+    <string name="settings_default_quality_summary">The quality a video starts in. Auto picks the best your TV can show and your connection can keep up with.</string>
     <string name="settings_playback_speed_summary">The speed a video starts at.</string>
     <string name="settings_sponsorblock_summary">What to do with sponsored parts of a video.</string>
     <string name="settings_group_about">About</string>

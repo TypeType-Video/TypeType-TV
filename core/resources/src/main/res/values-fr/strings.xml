@@ -175,7 +175,7 @@
     <string name="settings_show_comments_summary">Les commentaires sous une vidéo.</string>
     <string name="settings_show_shorts">Shorts</string>
     <string name="settings_show_shorts_summary">Les vidéos verticales courtes dans les listes et la recherche.</string>
-    <string name="settings_default_quality_summary">La qualité de départ d\'une vidéo. Auto choisit la meilleure que votre TV peut afficher.</string>
+    <string name="settings_default_quality_summary">La qualité de départ d\'une vidéo. Auto choisit la meilleure que votre TV peut afficher et que votre connexion peut suivre.</string>
     <string name="settings_playback_speed_summary">La vitesse de départ d\'une vidéo.</string>
     <string name="settings_sponsorblock_summary">Que faire des passages sponsorisés d\'une vidéo.</string>
     <string name="settings_group_about">À propos</string>

@@ -41,6 +41,8 @@ import video.typetype.tv.playback.CodecSupport
 import video.typetype.tv.playback.DecoderFailures
 import video.typetype.tv.playback.DeviceCodecSupport
 import video.typetype.tv.playback.LearnedCodecSupport
+import video.typetype.tv.playback.MeasuredSpeed
+import video.typetype.tv.playback.MediaBandwidth
 import video.typetype.tv.playback.mimeType
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.playback.RoutingPlaybackProvider
@@ -128,7 +130,11 @@ class AppContainer(context: Context) {
             access,
             decoderFailures,
             preference = { codecSettings.current.value.mimeType() },
-        ) { connectivity.online.value }
+            online = { connectivity.online.value },
+            speed = bandwidth,
+        )
+
+    private val bandwidth: MeasuredSpeed by lazy { MediaBandwidth(appContext) }
 
     @OptIn(UnstableApi::class)
     @androidx.annotation.OptIn(UnstableApi::class)
