@@ -11,6 +11,7 @@ import video.typetype.tv.data.SponsorSegment
 import video.typetype.tv.data.Storyboard
 import video.typetype.tv.data.SubtitleTrack
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.VideoTier
 import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.dto.LibraryVideoDto
 import video.typetype.tv.data.dto.BulletCommentDto
@@ -81,7 +82,7 @@ internal fun StreamDto.toVideo(url: String): Video = Video(
 )
 
 private fun StreamDto.qualityLabel(): String {
-    val best = videoOnlyStreams.maxOfOrNull { it.height } ?: return ""
+    val best = videoOnlyStreams.maxOfOrNull { VideoTier.of(it.width, it.height) } ?: return ""
     return when {
         best >= 4320 -> "8K"
         best >= 2160 -> "4K"
