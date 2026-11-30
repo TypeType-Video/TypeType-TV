@@ -28,15 +28,17 @@ import video.typetype.tv.theme.Palette
 
 // The TypeType logo: the red mark and the lettered wordmark, read by TalkBack as one name.
 @Composable
-fun BrandLogo(modifier: Modifier = Modifier, markSize: Dp = 30.dp) {
+fun BrandLogo(modifier: Modifier = Modifier, markSize: Dp = 30.dp, wordmark: Boolean = true) {
     val description = stringResource(R.string.logo_description)
     Row(
         modifier.clearAndSetSemantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(painterResource(R.drawable.ic_typetype_mark), contentDescription = null, modifier = Modifier.size(markSize))
-        Spacer(Modifier.width(markSize * 0.36f))
-        Wordmark(capHeight = markSize * 0.5f)
+        if (wordmark) {
+            Spacer(Modifier.width(markSize * 0.36f))
+            Wordmark(capHeight = markSize * 0.5f)
+        }
     }
 }
 
