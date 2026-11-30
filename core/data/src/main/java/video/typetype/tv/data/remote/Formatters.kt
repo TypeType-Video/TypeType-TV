@@ -1,6 +1,7 @@
 package video.typetype.tv.data.remote
 
 import video.typetype.tv.data.WatchedRule
+import kotlin.math.roundToLong
 
 object Formatters {
     fun compactCount(count: Long): String {
@@ -21,8 +22,8 @@ object Formatters {
 
     private fun scaled(count: Long, divisor: Double, suffix: String): String {
         val value = count / divisor
-        val text = if (value >= 100.0) "%.0f".format(value) else "%.1f".format(value).removeSuffix(".0")
-        return text + suffix
+        val whole = value >= 100.0 || (value * 10.0).roundToLong() % 10L == 0L
+        return (if (whole) "%.0f" else "%.1f").format(value) + suffix
     }
 
     private const val MIN_RESUME = 0.02f
