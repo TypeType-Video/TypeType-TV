@@ -49,7 +49,6 @@ class RemoteSubscriptionsTest {
             LibraryWriteApi(client),
             ContentFilter(api, settings),
             DeArrowBranding(api, server.url("/api/"), settings),
-            { 1_800_000_000_000L },
             pause = { pauses += it },
         )
     }

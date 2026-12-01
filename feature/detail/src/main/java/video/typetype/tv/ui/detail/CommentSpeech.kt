@@ -5,6 +5,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.Comment
+import video.typetype.tv.ui.util.commentAge
 
 @Composable
 fun commentLikesLabel(comment: Comment): String? =
@@ -16,7 +17,7 @@ fun commentRepliesLabel(comment: Comment): String? =
 
 @Composable
 fun commentDescription(comment: Comment, repliesAvailable: Boolean = false): String {
-    val header = listOf(comment.author, comment.published).filter { it.isNotBlank() }.joinToString(", ")
+    val header = listOf(comment.author, commentAge(comment)).filter { it.isNotBlank() }.joinToString(", ")
     return listOfNotNull(
         stringResource(R.string.comment_description, header, comment.text),
         commentLikesLabel(comment),

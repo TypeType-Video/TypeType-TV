@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -38,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.decode.BitmapFactoryDecoder
@@ -78,7 +79,7 @@ fun TopNav(
     onUpdate: () -> Unit = {},
     hidden: Set<TopTab> = emptySet(),
 ) {
-    Row(
+    TopNavLayout(
         modifier = modifier
             .fillMaxWidth()
             .drawBehind {
@@ -98,15 +99,13 @@ fun TopNav(
             }
             .padding(start = Dimens.SafeStart, end = Dimens.SafeEnd, top = Dimens.SafeTop)
             .height(Dimens.TopNavHeight),
-        verticalAlignment = Alignment.CenterVertically,
+        logo = { BrandLogo() },
+        mark = { BrandLogo(wordmark = false) },
     ) {
-        BrandLogo()
         val ownEntry = remember { FocusRequester() }
         val selectedRequester = navEntry ?: ownEntry
         Row(
             modifier = Modifier
-                .weight(1f)
-                .wrapContentWidth(Alignment.CenterHorizontally)
                 .focusProperties {
                     enter = { selectedRequester }
                     // Left from the first tab stays on it instead of dropping into the screen below.
@@ -145,6 +144,34 @@ fun TopNav(
                 )
             }
             Avatar(account, animated = LocalPerformance.current.animatedAvatar && LocalRemoteActivity.current.idle)
+        }
+    }
+}
+
+// The tabs between the logo and the trailing buttons, centred in the room left. When the full logo leaves too little
+// room, as the longer French labels do, only its mark stays, so the tabs never run under the logo or the profile.
+@Composable
+private fun TopNavLayout(
+    modifier: Modifier,
+    logo: @Composable () -> Unit,
+    mark: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(logo, mark, content), modifier = modifier) { (logoPart, markPart, bar), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val full = logoPart.first().measure(loose)
+        val compact = markPart.first().measure(loose)
+        val tabs = bar[0].measure(loose.copy(maxWidth = Constraints.Infinity))
+        val trailing = bar[1].measure(loose)
+        val width = constraints.maxWidth
+        val gap = TOP_NAV_GAP.roundToPx()
+        val brand = if (full.width + tabs.width + trailing.width + 2 * gap <= width) full else compact
+        val room = width - brand.width - trailing.width
+        val height = constraints.maxHeight
+        layout(width, height) {
+            brand.place(0, (height - brand.height) / 2)
+            tabs.place(brand.width + (room - tabs.width) / 2, (height - tabs.height) / 2)
+            trailing.place(width - trailing.width, (height - trailing.height) / 2)
         }
     }
 }
@@ -228,6 +255,7 @@ private fun Avatar(account: AccountBadge, animated: Boolean, modifier: Modifier 
 }
 
 private val TOP_NAV_FADE = 28.dp
+private val TOP_NAV_GAP = 16.dp
 private const val TOP_NAV_SCRIM_ALPHA = 0.94f
 
 // The animated and still versions are cached under their own keys; each shows the other while it loads, so

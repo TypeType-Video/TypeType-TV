@@ -9,6 +9,7 @@ data class PublicPlaylist(
     val uploader: String,
     val count: Long,
     val thumbnailUrl: String?,
+    val audience: ViewCount? = null,
 )
 
 data class PublicPlaylistPage(

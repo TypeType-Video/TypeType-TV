@@ -11,6 +11,8 @@ import video.typetype.tv.data.SponsorSegment
 import video.typetype.tv.data.Storyboard
 import video.typetype.tv.data.SubtitleTrack
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.VideoTier
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.dto.LibraryVideoDto
 import video.typetype.tv.data.dto.BulletCommentDto
 import video.typetype.tv.data.dto.ChannelPageDto
@@ -27,15 +29,15 @@ internal fun isShortUrl(url: String): Boolean = "/shorts/" in url
 private fun channelOf(name: String, url: String, avatar: String?, subscribers: String = "") =
     Channel(id = url.ifBlank { name }, name = name, handle = "", subscribers = subscribers, url = url, avatarUrl = avatar)
 
-internal fun VideoItemDto.toVideo(now: Long, keepShorts: Boolean = false): Video? {
+internal fun VideoItemDto.toVideo(keepShorts: Boolean = false): Video? {
     if (url.isBlank() || title.isBlank() || (!keepShorts && (isShortFormContent || isShortUrl(url)))) return null
     return Video(
         id = url,
         title = HtmlText.title(title),
         channel = channelOf(uploaderName, uploaderUrl, uploaderAvatarUrl),
         durationSeconds = duration.coerceAtLeast(0L).toInt(),
-        views = Formatters.audience(viewCount, isLive || streamType == "live_stream"),
-        age = Formatters.age(now, if (uploaded > 0L) uploaded else publishedAt),
+        views = ViewCount(viewCount, watchingNow = isLive || streamType == "live_stream"),
+        publishedAtMillis = if (uploaded > 0L) uploaded else publishedAt,
         genre = "",
         description = HtmlText.plain(shortDescription.orEmpty()),
         isLive = isLive || streamType == "live_stream",
@@ -43,7 +45,7 @@ internal fun VideoItemDto.toVideo(now: Long, keepShorts: Boolean = false): Video
     )
 }
 
-internal fun LibraryVideoDto.toVideo(now: Long, resume: Boolean, watchedThresholdPercent: Int = 0): Video? {
+internal fun LibraryVideoDto.toVideo(resume: Boolean, watchedThresholdPercent: Int = 0): Video? {
     val url = link
     if (url.isBlank() || isShortUrl(url) || title.isBlank()) return null
     val resumeSeconds = if (progress > 0L) progress else watchPosition / 1_000L
@@ -52,8 +54,8 @@ internal fun LibraryVideoDto.toVideo(now: Long, resume: Boolean, watchedThreshol
         title = HtmlText.title(title),
         channel = channelOf(channelName, channelUrl, channelAvatar),
         durationSeconds = duration.coerceAtLeast(0L).toInt(),
-        views = Formatters.views(viewCount),
-        age = Formatters.age(now, publishedAt),
+        views = ViewCount(viewCount),
+        publishedAtMillis = publishedAt,
         genre = "",
         description = "",
         resumeFraction = if (resume) Formatters.resumeFraction(resumeSeconds, duration, watchedThresholdPercent) else null,
@@ -61,7 +63,7 @@ internal fun LibraryVideoDto.toVideo(now: Long, resume: Boolean, watchedThreshol
     )
 }
 
-internal fun StreamDto.toVideo(url: String, now: Long): Video = Video(
+internal fun StreamDto.toVideo(url: String): Video = Video(
     id = url,
     title = HtmlText.title(title),
     channel = channelOf(
@@ -69,8 +71,8 @@ internal fun StreamDto.toVideo(url: String, now: Long): Video = Video(
         Formatters.compactCount(uploaderSubscriberCount),
     ),
     durationSeconds = duration.coerceAtLeast(0L).toInt(),
-    views = Formatters.audience(viewCount, streamType == "live_stream"),
-    age = Formatters.age(now, uploaded),
+    views = ViewCount(viewCount, watchingNow = streamType == "live_stream"),
+    publishedAtMillis = uploaded,
     genre = category,
     description = HtmlText.plain(description),
     isLive = streamType == "live_stream",
@@ -80,7 +82,7 @@ internal fun StreamDto.toVideo(url: String, now: Long): Video = Video(
 )
 
 private fun StreamDto.qualityLabel(): String {
-    val best = videoOnlyStreams.maxOfOrNull { it.height } ?: return ""
+    val best = videoOnlyStreams.maxOfOrNull { VideoTier.of(it.width, it.height) } ?: return ""
     return when {
         best >= 4320 -> "8K"
         best >= 2160 -> "4K"
@@ -90,7 +92,7 @@ private fun StreamDto.qualityLabel(): String {
     }
 }
 
-internal fun ChannelPageDto.toChannelPage(url: String, now: Long): ChannelPage {
+internal fun ChannelPageDto.toChannelPage(url: String): ChannelPage {
     val channel = Channel(
         id = url,
         name = name,
@@ -104,18 +106,18 @@ internal fun ChannelPageDto.toChannelPage(url: String, now: Long): ChannelPage {
         description = description.trim(),
         bannerUrl = bannerUrl?.takeIf { it.isNotBlank() },
         verified = isVerified,
-        videos = videos.mapNotNull { it.toVideo(now) },
+        videos = videos.mapNotNull { it.toVideo() },
         nextPage = nextpage,
     )
 }
 
-internal fun CommentsPageDto.toCommentsPage(now: Long): CommentsPage = CommentsPage(
-    comments = comments.mapNotNull { it.toComment(now) },
+internal fun CommentsPageDto.toCommentsPage(): CommentsPage = CommentsPage(
+    comments = comments.mapNotNull { it.toComment() },
     nextPage = nextpage,
     disabled = commentsDisabled,
 )
 
-internal fun CommentDto.toComment(now: Long = System.currentTimeMillis()): Comment? {
+internal fun CommentDto.toComment(): Comment? {
     val body = HtmlText.plain(text)
     if (id.isBlank() || body.isEmpty()) return null
     return Comment(
@@ -124,7 +126,8 @@ internal fun CommentDto.toComment(now: Long = System.currentTimeMillis()): Comme
         avatarUrl = authorAvatarUrl.ifBlank { null },
         text = body,
         likes = textualLikeCount.takeIf { it != "0" }.orEmpty(),
-        published = publishedAt?.takeIf { it > 0L }?.let { Formatters.age(now, it) } ?: publishedTime,
+        publishedAtMillis = publishedAt?.takeIf { it > 0L } ?: 0L,
+        publishedText = publishedTime,
         pinned = isPinned,
         hearted = isHeartedByUploader,
         replies = replyCount.coerceAtLeast(0),

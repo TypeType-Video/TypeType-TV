@@ -18,9 +18,10 @@ class RoutingPlaybackProvider(
     private val failures: DecoderFailures? = null,
     preference: CodecPreference = CodecPreference { null },
     online: () -> Boolean = { true },
+    speed: MeasuredSpeed = MeasuredSpeed { null },
 ) : PlaybackProvider {
-    private val youtube = SabrPlaybackProvider(backend, codecs, access, online, preference)
-    private val standard = StandardPlaybackProvider(backend, codecs, access, online, preference)
+    private val youtube = SabrPlaybackProvider(backend, codecs, access, online, preference, speed)
+    private val standard = StandardPlaybackProvider(backend, codecs, access, online, preference, speed)
     private val live = HlsPlayerFactory(backend, online)
     private val twitch = TwitchPlaybackProvider(backend, online)
 

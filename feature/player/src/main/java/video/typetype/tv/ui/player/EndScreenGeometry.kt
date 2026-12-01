@@ -35,8 +35,6 @@ internal fun openEndScreen(
             title = element.title,
             channel = Channel(id = "", name = "", handle = "", subscribers = ""),
             durationSeconds = 0,
-            views = "",
-            age = "",
             genre = "",
             description = "",
             thumbnailUrl = element.thumbnailUrl,

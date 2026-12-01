@@ -87,7 +87,6 @@ class HomeServicesLoadTest {
             texts = object : TextProvider {
                 override fun text(id: Int): String = "t$id"
             },
-            clock = { 1_800_000_000_000L },
         )
     }
 

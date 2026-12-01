@@ -24,7 +24,7 @@ class DeArrowBrandingTest {
     private val lookups = mutableListOf<String>()
 
     private fun video(id: String) =
-        Video(id, "Original $id", Channel("c", "c", "", ""), durationSeconds = 1, views = "", age = "", genre = "", description = "", thumbnailUrl = "https://img.example/$id.jpg")
+        Video(id, "Original $id", Channel("c", "c", "", ""), durationSeconds = 1, genre = "", description = "", thumbnailUrl = "https://img.example/$id.jpg")
 
     @Before
     fun start() {

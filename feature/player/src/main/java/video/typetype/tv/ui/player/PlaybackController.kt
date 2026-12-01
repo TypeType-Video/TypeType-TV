@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import video.typetype.tv.data.VideoTier
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PlaybackSetup
@@ -124,7 +125,7 @@ class PlaybackController(
         val format = (error as? ExoPlaybackException)?.rendererFormat ?: failed.player.videoFormat
         val otherCodec = format?.sampleMimeType?.let(provider::decoderFailed) == true
         if (!otherCodec) {
-            val failedHeight = format?.height?.takeIf { it > 0 } ?: qualityCap ?: failed.heights.maxOrNull() ?: return false
+            val failedHeight = format?.let { VideoTier.of(it.width, it.height) }?.takeIf { it > 0 } ?: qualityCap ?: failed.heights.maxOrNull() ?: return false
             qualityCap = QualitySteps.below(failed.heights, failedHeight) ?: return false
         }
         resumeFromMs = failed.player.currentPosition.coerceAtLeast(0L)
@@ -140,7 +141,7 @@ class PlaybackController(
     fun framesStruggling(handle: PlayerHandle) {
         if (chosenQuality || steppedForFrames || handle.isLive || (phase as? PlaybackPhase.Playing)?.handle !== handle) return
         steppedForFrames = true
-        val playing = handle.player.videoFormat?.height?.takeIf { it > 0 } ?: return
+        val playing = handle.player.videoFormat?.let { VideoTier.of(it.width, it.height) }?.takeIf { it > 0 } ?: return
         qualityCap = QualitySteps.below(handle.heights, playing) ?: return
         resumeFromCurrent()
         launch()

@@ -34,8 +34,6 @@ class TwitchShelvesTest {
         title = login,
         channel = Channel(login, login, login, ""),
         durationSeconds = 0,
-        views = "",
-        age = "",
         genre = "",
         description = "",
         isLive = true,
@@ -47,7 +45,7 @@ class TwitchShelvesTest {
         override val enabled = true
         override suspend fun popular(cursor: String?) = page("popular").also { synchronized(asked) { asked += "popular" } }
         override suspend fun categories(cursor: String?) =
-            TwitchPage(listOf(TwitchCategory("1", "Chess", "chess", null, ""), TwitchCategory("2", "Art", "art", null, "")), null)
+            TwitchPage(listOf(TwitchCategory("1", "Chess", "chess", null), TwitchCategory("2", "Art", "art", null)), null)
         override suspend fun categoryLives(slug: String, cursor: String?) =
             (if (slug == "art") page() else page("magnus")).also { synchronized(asked) { asked += "category-$slug" } }
         override suspend fun followedLives(cursor: String?) = page("friend")

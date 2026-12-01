@@ -54,6 +54,7 @@ import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.util.knownDuration
 import video.typetype.tv.ui.util.requestFocusWhenReady
 import video.typetype.tv.ui.util.metaLine
+import video.typetype.tv.ui.util.statsLine
 
 private const val PAGE_FRACTION = 0.7f
 
@@ -64,7 +65,7 @@ fun InfoPanel(video: Video, onClose: () -> Unit) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     var viewport by remember { mutableIntStateOf(0) }
-    val meta = metaLine(video.views, video.age, knownDuration(video.durationSeconds))
+    val meta = statsLine(video, knownDuration(video.durationSeconds))
     val subscribers = video.channel.subscribers.takeIf { it.isNotBlank() }?.let { stringResource(R.string.detail_subscribers, it) }
     val channel = metaLine(video.channel.name, subscribers)
     val paragraphs = DescriptionBlocks.build(video.description).ifEmpty { listOf(stringResource(R.string.info_no_description)) }

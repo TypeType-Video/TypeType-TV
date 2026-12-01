@@ -6,12 +6,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import video.typetype.tv.data.Channel
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.FailureCategory
 
 class RelatedFallbackTest {
-    private fun video(id: String) = Video(id, "Title $id", Channel("c", "C", "", ""), 60, "", "", "", "")
+    private fun video(id: String) = Video(id, "Title $id", Channel("c", "C", "", ""), 60, ViewCount.Unknown, 0L, "", "")
 
     @Test
     fun relatedVideosAreKeptWhenThereAreSome() = runBlocking {

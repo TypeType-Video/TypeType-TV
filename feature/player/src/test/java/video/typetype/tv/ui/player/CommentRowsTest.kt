@@ -9,7 +9,7 @@ import video.typetype.tv.ui.player.panel.CommentRow
 import video.typetype.tv.ui.player.panel.CommentRows
 
 class CommentRowsTest {
-    private fun comment(id: String) = Comment(id, "a$id", null, "t$id", "", "", false, false, 2, "page-$id")
+    private fun comment(id: String) = Comment(id, "a$id", null, "t$id", "", 0L, "", false, false, 2, "page-$id")
 
     private val first = comment("1")
     private val second = comment("2")
