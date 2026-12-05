@@ -46,6 +46,7 @@ import video.typetype.tv.data.TwitchAccountLink
 import video.typetype.tv.data.TwitchRepository
 import video.typetype.tv.data.TwitchTarget
 import video.typetype.tv.data.TwitchUrls
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.device.DeviceSection
 import video.typetype.tv.data.net.ServerWatch
@@ -68,6 +69,7 @@ class RemoteContentRepository(
 ) : ContentRepository {
     private val twitchContent = twitch?.takeIf { it.enabled }?.let(::TwitchContent)
 
+    private val plugins = PluginServices(api)
     private val streams = StreamStore({ url -> access.anonymousFirst { api.streamFor(url, it) } }, clock)
     private val liveChat = LiveChatSource(api.liveChat)
     private val twitchChat = TwitchChatSource(api.twitch, image = { proxiedImage(apiBase, it) })
@@ -118,7 +120,9 @@ class RemoteContentRepository(
     override val searchSources: List<ContentSource>
         get() = if (twitchContent != null) ContentSource.entries else ContentSource.extractors
 
-    override suspend fun search(query: String, source: ContentSource, kind: SearchKind, page: String?): SearchResults = watch.watch {
+    override suspend fun pluginServices() = plugins.searchable()
+
+    override suspend fun search(query: String, source: VideoService, kind: SearchKind, page: String?): SearchResults = watch.watch {
         val twitch = twitchContent.takeIf { source == ContentSource.Twitch }
         twitch?.search(query, kind, page) ?: playlists.search(query, source, kind, page)
     }

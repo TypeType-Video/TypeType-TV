@@ -47,4 +47,11 @@ class SearchKindTest {
         assertEquals(listOf(SearchKind.Channels, SearchKind.Live, SearchKind.Categories), SearchKind.available(ContentSource.Twitch))
         assertFalse(ContentSource.Twitch in ContentSource.extractors)
     }
+
+    @Test
+    fun aPluginServiceSearchesVideosWithoutAFilter() {
+        val plugin = PluginService(1001, "PeerTube")
+        assertEquals(listOf(SearchKind.Videos), SearchKind.available(plugin))
+        assertNull(SearchKind.Videos.filterFor(plugin))
+    }
 }

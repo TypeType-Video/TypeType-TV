@@ -24,11 +24,13 @@ import video.typetype.tv.data.dto.LibraryVideoDto
 import video.typetype.tv.data.dto.PlaylistDto
 import video.typetype.tv.data.dto.SearchHistoryDto
 import video.typetype.tv.data.dto.SearchResultDto
+import video.typetype.tv.data.dto.ServiceDto
 import video.typetype.tv.data.dto.StreamDto
 import video.typetype.tv.data.dto.SubscriptionFeedDto
 import video.typetype.tv.data.dto.UserProfileDto
 import video.typetype.tv.data.dto.VideoItemDto
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.net.ApiClient
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiFailure
@@ -66,9 +68,11 @@ class TypeTypeApi(private val client: ApiClient) {
     suspend fun trending(source: ContentSource = ContentSource.YouTube): List<VideoItemDto> =
         client.get("trending", ListSerializer(VideoItemDto.serializer()), mapOf("service" to source.serviceId.toString()))
 
+    suspend fun services(): List<ServiceDto> = client.get("services", ListSerializer(ServiceDto.serializer()))
+
     suspend fun search(
         query: String,
-        source: ContentSource = ContentSource.YouTube,
+        source: VideoService = ContentSource.YouTube,
         filter: String? = null,
         nextPage: String? = null,
     ): SearchResultDto =
