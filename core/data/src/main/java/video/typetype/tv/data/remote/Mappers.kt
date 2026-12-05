@@ -5,6 +5,7 @@ import video.typetype.tv.data.Chapter
 import video.typetype.tv.data.BulletComment
 import video.typetype.tv.data.ChannelPage
 import video.typetype.tv.data.Comment
+import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.CommentsPage
 import video.typetype.tv.data.BulletPosition
 import video.typetype.tv.data.SponsorSegment
@@ -135,8 +136,10 @@ internal fun CommentDto.toComment(): Comment? {
     )
 }
 
-internal fun StreamDto.liveManifest(): String? =
-    hlsUrl.takeIf { it.isNotBlank() && (isLive || videoOnlyStreams.none { stream -> stream.deliveryMethod == "sabr" }) }
+// A plugin video carries its whole playback in hlsUrl: it is a live manifest only when the video is live.
+internal fun StreamDto.liveManifest(): String? = hlsUrl.takeIf {
+    it.isNotBlank() && (isLive || ContentSource.of(id) != null && videoOnlyStreams.none { stream -> stream.deliveryMethod == "sabr" })
+}
 
 internal fun SubtitleDto.toTrack(): SubtitleTrack? {
     if (url.isBlank() || languageTag.isBlank()) return null
