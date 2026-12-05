@@ -21,4 +21,12 @@ class PlayerFailureTest {
         assertEquals(R.string.player_error_title, message.textRes)
         assertEquals("req-1", message.requestId)
     }
+
+    @Test
+    fun aRefusedResumeSaysYouTubeRefusesAndKeepsTheRequestId() {
+        val refused = ApiException(ApiFailure(FailureCategory.Server, 503, "resume_refused", "refused", "req-2"))
+        val message = describePlaybackFailure(refused)
+        assertEquals(R.string.player_error_resume_refused, message.textRes)
+        assertEquals("req-2", message.requestId)
+    }
 }

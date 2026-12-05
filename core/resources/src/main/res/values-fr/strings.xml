@@ -33,6 +33,7 @@
     <string name="detail_play">Lire</string>
     <string name="detail_watch_live">Regarder en direct</string>
     <string name="detail_start_over">Reprendre au début</string>
+    <string name="detail_restart">Recommencer depuis le début</string>
     <string name="detail_resume">Reprendre</string>
     <string name="detail_watch_later">À regarder plus tard</string>
     <string name="detail_saved">Enregistrée</string>
@@ -93,6 +94,7 @@
     <string name="player_reloading">Lecture interrompue, rechargement de la vidéo</string>
     <string name="player_reconnecting_attempt">Tentative %1$d</string>
     <string name="player_error_rejected">Le serveur a refusé de fournir ce flux.</string>
+    <string name="player_error_resume_refused">YouTube refuse de reprendre cette vidéo pour l\'instant. Réessaie dans un instant, ou recommence depuis le début.</string>
     <string name="player_more_description">Plus d\'options</string>
     <string name="search_placeholder">Tapez ce que vous voulez</string>
     <string name="search_space">Espace</string>

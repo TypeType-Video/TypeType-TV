@@ -34,6 +34,7 @@
     <string name="video_menu_unblock_channel">Unblock this channel</string>
     <string name="detail_watch_live">Watch live</string>
     <string name="detail_start_over">Start over</string>
+    <string name="detail_restart">Start from the beginning</string>
     <string name="detail_resume">Resume</string>
     <string name="detail_watch_later">Watch later</string>
     <string name="detail_saved">Saved</string>
@@ -453,6 +454,7 @@
     <string name="channel_block_message">Its videos will disappear from the home, search and related lists on all your devices.</string>
     <string name="confirm_cancel">Cancel</string>
     <string name="player_error_rejected">The server refused to provide this stream.</string>
+    <string name="player_error_resume_refused">YouTube will not resume this video right now. Try again in a moment, or start it from the beginning.</string>
     <string name="caption_color_white">White</string>
     <string name="caption_color_yellow">Yellow</string>
     <string name="caption_color_cyan">Cyan</string>

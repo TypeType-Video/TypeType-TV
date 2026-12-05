@@ -43,7 +43,7 @@ import video.typetype.tv.ui.util.requestFocusWhenReady
 fun DetailScreen(
     videoId: String,
     repository: ContentRepository,
-    onPlay: (Video) -> Unit,
+    onPlay: (video: Video, fromStart: Boolean) -> Unit,
     onOpen: (Video) -> Unit,
     onOpenChannel: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -103,7 +103,7 @@ private fun DetailContent(
     controller: VideoActivityController,
     repository: ContentRepository,
     related: List<Video>?,
-    onPlay: (Video) -> Unit,
+    onPlay: (video: Video, fromStart: Boolean) -> Unit,
     onOpen: (Video) -> Unit,
     onOpenChannel: (String) -> Unit,
 ) {
@@ -135,20 +135,21 @@ private fun DetailContent(
                         onSubscribe = { controller.setSubscribed(video, it) },
                         onOpenChannel = { if (video.channel.url.isNotBlank()) onOpenChannel(video.channel.url) },
                         onOpenPlaylists = { pickerOpen = true },
+                        onRestart = { onPlay(video.copy(resumeFraction = null), true) },
                         onStartOver = {
                             video.startOverId?.let { id ->
-                                onPlay(video.copy(id = id, isLive = false, resumeFraction = null, startOverId = null))
+                                onPlay(video.copy(id = id, isLive = false, resumeFraction = null, startOverId = null), false)
                             }
                         },
                     ),
                     playRequester = playRequester,
-                    onPlay = { onPlay(video) },
+                    onPlay = { onPlay(video, false) },
                     onFocusButtons = { scope.launch { listState.animateScrollToItem(0) } },
                 )
             }
             if (video.chapters.isNotEmpty()) {
                 item(key = "chapters") {
-                    ChapterRow(video.chapters, onSelect = { onPlay(video) })
+                    ChapterRow(video.chapters, onSelect = { onPlay(video, false) })
                 }
             }
             item(key = "related") { RelatedRow(related, relatedTitle, onOpen) }
