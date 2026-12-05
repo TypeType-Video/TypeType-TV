@@ -43,6 +43,18 @@ class ApiClientTest {
     }
 
     @Test
+    fun pluginFailureNamesThePluginThatAnswered() {
+        server.enqueue(
+            MockResponse().setResponseCode(502).setBody(
+                """{"code":"upstream_unavailable","source":"upstream","plugin":{"id":"video.typetype.peertube","name":"PeerTube","version":"1.0.0"}}""",
+            ),
+        )
+        val failure = expectFailure { client.get("streams/plugin", SabrWindowDto.serializer()) }
+        assertEquals("upstream_unavailable", failure.code)
+        assertEquals("PeerTube", failure.plugin)
+    }
+
+    @Test
     fun serverErrorWithoutJsonStillProducesFailure() {
         server.enqueue(MockResponse().setResponseCode(502).setBody("<html>bad gateway</html>"))
         val failure = expectFailure { client.get("health", SabrWindowDto.serializer()) }

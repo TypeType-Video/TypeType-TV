@@ -29,6 +29,7 @@ import video.typetype.tv.playback.PlaybackRequests
 import video.typetype.tv.playback.PlayerHandle
 import video.typetype.tv.playback.StartupTrace
 import video.typetype.tv.ui.util.UiMessage
+import video.typetype.tv.ui.util.describePluginFailure
 
 sealed interface PlaybackPhase {
     data object Opening : PlaybackPhase
@@ -246,10 +247,12 @@ class PlaybackController(
     private class AttemptTimedOut : IOException("Opening the stream took too long")
 
     private fun failureMessage(failure: IOException): UiMessage {
-        val api = failure as? ApiException
-        return when {
-            api != null && (!policy.isRecoverable(api) || api.failure.code == RESUME_REFUSED) -> describePlaybackFailure(api)
-            else -> UiMessage(R.string.player_error_playback, api?.failure?.requestId)
+        val api = failure as? ApiException ?: return UiMessage(R.string.player_error_playback)
+        describePluginFailure(api.failure)?.let { return it }
+        return if (!policy.isRecoverable(api) || api.failure.code == RESUME_REFUSED) {
+            describePlaybackFailure(api)
+        } else {
+            UiMessage(R.string.player_error_playback, api.failure.requestId)
         }
     }
 

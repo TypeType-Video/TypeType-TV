@@ -34,6 +34,7 @@ data class RawResponse(
             message = parsed.text("error") ?: parsed.text("detail") ?: "HTTP $status",
             requestId = parsed.text("requestId") ?: requestId,
             retryAfterMillis = retryAfterMillis,
+            plugin = runCatching { parsed?.get("plugin")?.jsonObject }.getOrNull().text("name"),
         )
     }
 

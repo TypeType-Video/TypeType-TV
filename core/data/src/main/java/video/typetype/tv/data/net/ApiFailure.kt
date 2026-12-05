@@ -23,6 +23,7 @@ data class ApiFailure(
     val message: String,
     val requestId: String?,
     val retryAfterMillis: Long? = null,
+    val plugin: String? = null,
 )
 
 class ApiException(
