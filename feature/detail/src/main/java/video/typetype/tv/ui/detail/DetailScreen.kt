@@ -32,6 +32,7 @@ import video.typetype.tv.data.Video
 import video.typetype.tv.data.withResume
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.Backdrop
+import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.components.LocalPlaybackPreload
 import video.typetype.tv.ui.util.UiMessage
 import video.typetype.tv.ui.components.ScreenFailure
@@ -85,7 +86,10 @@ fun DetailScreen(
         label = "detail-state",
     ) { current ->
         when {
-            current == DetailState.Failed -> ScreenFailure(failure, onRetry = { attempt++ })
+            current == DetailState.Failed -> Box(Modifier.fillMaxSize()) {
+                InkBackground()
+                ScreenFailure(failure, onRetry = { attempt++ })
+            }
             current == DetailState.Loading || shown == null -> DetailSkeleton()
             else -> DetailContent(shown, video == null, controller, repository, related, onPlay, onOpen, onOpenChannel)
         }
