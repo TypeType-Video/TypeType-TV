@@ -366,6 +366,16 @@
     <string name="load_error_title">Impossible de charger ce contenu</string>
     <string name="load_error_generic">Le serveur a renvoyé une réponse inattendue.</string>
     <string name="load_error_live_not_started">Ce direct n\'a pas encore commencé.</string>
+    <string name="youtube_block_google_account">Cette vidéo demande un compte Google. Scannez le code pour en connecter un à votre compte TypeType, puis réessayez.</string>
+    <string name="youtube_block_age">YouTube bloque cette vidéo soumise à une limite d\'âge sur ce serveur.</string>
+    <string name="youtube_block_members">Cette vidéo est réservée aux membres de la chaîne.</string>
+    <string name="youtube_block_private">Cette vidéo est privée.</string>
+    <string name="youtube_block_region">Cette vidéo n\'est pas disponible dans le pays de ce serveur.</string>
+    <string name="youtube_block_paid">Cette vidéo est payante sur YouTube.</string>
+    <string name="youtube_connect_scan">Scannez pour connecter un compte Google</string>
+    <string name="youtube_connect_qr_description">Code qui ouvre la page pour connecter un compte Google</string>
+    <string name="youtube_block_scan">Scannez pour la regarder sur YouTube</string>
+    <string name="youtube_block_qr_description">Code qui ouvre cette vidéo sur YouTube</string>
     <string name="load_error_unavailable">Cette vidéo n\'est pas disponible, par exemple à cause d\'une restriction régionale.</string>
     <plurals name="load_retry_countdown">
         <item quantity="one">Nouvel essai dans %1$d seconde</item>

@@ -45,12 +45,13 @@ fun PlayerFailure(
     onStartOver: (() -> Unit)? = null,
 ) {
     val retry = remember { FocusRequester() }
-    LaunchedEffect(Unit) { retry.requestFocusWhenReady() }
+    val blocked = message?.link?.retry == false
+    LaunchedEffect(blocked) { if (!blocked) retry.requestFocusWhenReady() }
     Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             TextLabel(stringResource(R.string.player_error_title), Type.Headline)
             MessageText(message?.takeIf { it.requestId != null || it.textRes != R.string.player_error_title })
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!blocked) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(
                     label = stringResource(R.string.state_retry),
                     icon = Icons.Rounded.Replay,

@@ -24,6 +24,8 @@ data class ApiFailure(
     val requestId: String?,
     val retryAfterMillis: Long? = null,
     val plugin: String? = null,
+    val youtubeUrl: String? = null,
+    val youtubeConnectUrl: String? = null,
 )
 
 class ApiException(

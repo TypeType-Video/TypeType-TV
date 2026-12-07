@@ -43,6 +43,18 @@ class ApiClientTest {
     }
 
     @Test
+    fun videoNeedingAGoogleAccountPointsToTheInstancePageThatConnectsOne() {
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"code":"youtube_session_required","youtubeUrl":"https://www.youtube.com/watch?v=abc","youtubeLoginAvailable":true}""",
+            ),
+        )
+        val failure = expectFailure { client.get("streams/youtube/sabr", SabrWindowDto.serializer()) }
+        assertEquals("https://www.youtube.com/watch?v=abc", failure.youtubeUrl)
+        assertEquals(server.url("/youtube-session").toString(), failure.youtubeConnectUrl)
+    }
+
+    @Test
     fun pluginFailureNamesThePluginThatAnswered() {
         server.enqueue(
             MockResponse().setResponseCode(502).setBody(
