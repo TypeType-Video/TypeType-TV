@@ -1,6 +1,8 @@
 package video.typetype.tv.ui.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,7 +113,7 @@ fun DetailHeader(
             }
         }
         Spacer(Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(
                 label = stringResource(
                     when {
@@ -125,6 +128,14 @@ fun DetailHeader(
                 modifier = Modifier.focusRequester(playRequester),
                 onFocused = onFocusButtons,
             )
+            if (!video.isLive && video.resumeFraction != null) {
+                PillButton(
+                    label = stringResource(R.string.detail_restart),
+                    icon = Icons.Rounded.RestartAlt,
+                    onClick = actions.onRestart,
+                    onFocused = onFocusButtons,
+                )
+            }
             if (video.isLive && video.startOverId != null) {
                 PillButton(
                     label = stringResource(R.string.detail_start_over),

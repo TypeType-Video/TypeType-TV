@@ -32,6 +32,7 @@ import video.typetype.tv.data.Video
 import video.typetype.tv.data.withResume
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.Backdrop
+import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.components.LocalPlaybackPreload
 import video.typetype.tv.ui.util.UiMessage
 import video.typetype.tv.ui.components.ScreenFailure
@@ -43,7 +44,7 @@ import video.typetype.tv.ui.util.requestFocusWhenReady
 fun DetailScreen(
     videoId: String,
     repository: ContentRepository,
-    onPlay: (Video) -> Unit,
+    onPlay: (video: Video, fromStart: Boolean) -> Unit,
     onOpen: (Video) -> Unit,
     onOpenChannel: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -85,7 +86,10 @@ fun DetailScreen(
         label = "detail-state",
     ) { current ->
         when {
-            current == DetailState.Failed -> ScreenFailure(failure, onRetry = { attempt++ })
+            current == DetailState.Failed -> Box(Modifier.fillMaxSize()) {
+                InkBackground()
+                ScreenFailure(failure, onRetry = { attempt++ })
+            }
             current == DetailState.Loading || shown == null -> DetailSkeleton()
             else -> DetailContent(shown, video == null, controller, repository, related, onPlay, onOpen, onOpenChannel)
         }
@@ -103,7 +107,7 @@ private fun DetailContent(
     controller: VideoActivityController,
     repository: ContentRepository,
     related: List<Video>?,
-    onPlay: (Video) -> Unit,
+    onPlay: (video: Video, fromStart: Boolean) -> Unit,
     onOpen: (Video) -> Unit,
     onOpenChannel: (String) -> Unit,
 ) {
@@ -135,20 +139,21 @@ private fun DetailContent(
                         onSubscribe = { controller.setSubscribed(video, it) },
                         onOpenChannel = { if (video.channel.url.isNotBlank()) onOpenChannel(video.channel.url) },
                         onOpenPlaylists = { pickerOpen = true },
+                        onRestart = { onPlay(video.copy(resumeFraction = null), true) },
                         onStartOver = {
                             video.startOverId?.let { id ->
-                                onPlay(video.copy(id = id, isLive = false, resumeFraction = null, startOverId = null))
+                                onPlay(video.copy(id = id, isLive = false, resumeFraction = null, startOverId = null), false)
                             }
                         },
                     ),
                     playRequester = playRequester,
-                    onPlay = { onPlay(video) },
+                    onPlay = { onPlay(video, false) },
                     onFocusButtons = { scope.launch { listState.animateScrollToItem(0) } },
                 )
             }
             if (video.chapters.isNotEmpty()) {
                 item(key = "chapters") {
-                    ChapterRow(video.chapters, onSelect = { onPlay(video) })
+                    ChapterRow(video.chapters, onSelect = { onPlay(video, false) })
                 }
             }
             item(key = "related") { RelatedRow(related, relatedTitle, onOpen) }

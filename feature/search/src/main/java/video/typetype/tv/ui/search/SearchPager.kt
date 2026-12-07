@@ -7,16 +7,16 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.ContentRepository
-import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.SearchResults
+import video.typetype.tv.data.VideoService
 import java.io.IOException
 
 @Stable
 class SearchPager(
     private val repository: ContentRepository,
     private val query: String,
-    private val source: ContentSource,
+    private val source: VideoService,
     private val kind: SearchKind,
     val first: SearchResults,
     private val scope: CoroutineScope,

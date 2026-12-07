@@ -5,7 +5,11 @@ import androidx.annotation.StringRes
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import video.typetype.tv.resources.R
 
-enum class ContentSource(val serviceId: Int, @StringRes val labelRes: Int, @DrawableRes val iconRes: Int) {
+enum class ContentSource(
+    override val serviceId: Int,
+    @StringRes val labelRes: Int,
+    @DrawableRes val iconRes: Int,
+) : VideoService {
     YouTube(0, R.string.source_youtube, R.drawable.ic_service_youtube),
     BiliBili(5, R.string.source_bilibili, R.drawable.ic_service_bilibili),
     NicoNico(6, R.string.source_niconico, R.drawable.ic_service_niconico),

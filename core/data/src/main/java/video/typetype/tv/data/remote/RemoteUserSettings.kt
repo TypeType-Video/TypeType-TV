@@ -5,6 +5,8 @@ import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.LandingPage
 import video.typetype.tv.data.SponsorBlockSettings
 import video.typetype.tv.data.StartupPreferences
+import video.typetype.tv.data.VideoService
+import video.typetype.tv.data.PluginService
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -56,9 +58,17 @@ class RemoteUserSettings(
                 "watch-later" -> LandingPage.WatchLater
                 else -> LandingPage.Home
             },
-            searchSource = ContentSource.extractors.firstOrNull { it.serviceId == service } ?: ContentSource.YouTube,
+            searchSource = searchService(service),
         )
     }
+
+    // A plugin service stays the default only while this server still offers it.
+    private suspend fun searchService(id: Int?): VideoService =
+        ContentSource.extractors.firstOrNull { it.serviceId == id }
+            ?: id?.takeIf { it >= PluginService.FIRST_ID }?.let { wanted ->
+                runCatching { api.services().searchablePlugins() }.getOrNull()?.firstOrNull { it.serviceId == wanted }
+            }
+            ?: ContentSource.YouTube
 
     suspend fun sponsorBlock(): SponsorBlockSettings {
         val settings = load() ?: return SponsorBlockSettings()

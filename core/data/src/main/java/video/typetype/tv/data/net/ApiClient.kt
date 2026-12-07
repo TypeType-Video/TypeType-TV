@@ -65,7 +65,7 @@ class ApiClient(
         anonymous: Boolean = false,
     ): Pair<Int, T> {
         val raw = execute(jsonRequest("POST", url(path), body, anonymous))
-        if (raw.status !in accepted) throw ApiException(raw.toFailure(json))
+        if (raw.status !in accepted) throw ApiException(failure(raw))
         return raw.status to raw.decode(json, strategy)
     }
 
@@ -114,8 +114,15 @@ class ApiClient(
     }
 
     private fun checked(raw: RawResponse): RawResponse {
-        if (!raw.isSuccess) throw ApiException(raw.toFailure(json))
+        if (!raw.isSuccess) throw ApiException(failure(raw))
         return raw
+    }
+
+    // A video that needs a Google account points to the instance page that connects one.
+    private fun failure(raw: RawResponse): ApiFailure {
+        val failure = raw.toFailure(json)
+        if (failure.code != "youtube_session_required") return failure
+        return failure.copy(youtubeConnectUrl = instancePage(baseUrl, "youtube-session").toString())
     }
 
     private fun jsonRequest(method: String, url: HttpUrl, body: String?, anonymous: Boolean = false): Request {

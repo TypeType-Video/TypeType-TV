@@ -9,6 +9,7 @@ import org.junit.Test
 import video.typetype.tv.data.Channel
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.MockContentRepository
 import video.typetype.tv.data.PublicPlaylist
 import video.typetype.tv.data.SearchKind
@@ -28,7 +29,7 @@ class SearchPagerTest {
         ContentRepository by MockContentRepository(0) {
         val asked = mutableListOf<String?>()
 
-        override suspend fun search(query: String, source: ContentSource, kind: SearchKind, page: String?): SearchResults {
+        override suspend fun search(query: String, source: VideoService, kind: SearchKind, page: String?): SearchResults {
             asked += page
             if (fail) throw ApiException(ApiFailure(FailureCategory.Network, null, null, "down", null))
             return pages.getValue(page.orEmpty())

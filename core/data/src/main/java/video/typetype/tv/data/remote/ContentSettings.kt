@@ -8,6 +8,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.PluginService
 import video.typetype.tv.data.SettingItem
 import video.typetype.tv.data.SettingsGroup
 import video.typetype.tv.resources.R
@@ -34,7 +35,7 @@ internal object ContentSettings {
         R.string.settings_start_watch_later,
     )
 
-    fun group(settings: JsonObject?, texts: TextProvider): SettingsGroup {
+    fun group(settings: JsonObject?, texts: TextProvider, plugins: List<PluginService> = emptyList()): SettingsGroup {
         fun flag(key: String) = settings?.get(key)?.jsonPrimitive?.booleanOrNull ?: false
         val landing = settings?.get("defaultLandingPage")?.jsonPrimitive?.contentOrNull
         val service = settings?.get("defaultService")?.jsonPrimitive?.intOrNull
@@ -51,9 +52,9 @@ internal object ContentSettings {
             SettingItem.Choice(
                 id = "service",
                 titleRes = R.string.settings_search_service,
-                options = sources.map { texts.text(it.labelRes) },
-                defaultIndex = sources.indexOfFirst { it.serviceId == service }.coerceAtLeast(0),
-                wireValues = sources.map { it.serviceId.toString() },
+                options = sources.map { texts.text(it.labelRes) } + plugins.map { it.name },
+                defaultIndex = (sources + plugins).indexOfFirst { it.serviceId == service }.coerceAtLeast(0),
+                wireValues = (sources + plugins).map { it.serviceId.toString() },
                 summaryRes = R.string.settings_search_service_summary,
             ),
         ) + shown.map { SettingItem.Toggle(it.id, it.titleRes, it.summaryRes, !flag(it.key)) }
