@@ -35,7 +35,8 @@ fun ScreenFailure(
     val retry = remember { FocusRequester() }
     val currentRetry by rememberUpdatedState(onRetry)
     var countdown by remember(message) { mutableIntStateOf(AUTO_RETRY_SECONDS) }
-    LaunchedEffect(Unit) { retry.requestFocusWhenReady() }
+    val blocked = message?.link?.retry == false
+    LaunchedEffect(blocked) { if (!blocked) retry.requestFocusWhenReady() }
     if (message?.transient == true) {
         LaunchedEffect(message) {
             while (countdown > 0) {
@@ -52,7 +53,7 @@ fun ScreenFailure(
             if (message?.transient == true) {
                 TextLabel(pluralStringResource(R.plurals.load_retry_countdown, countdown, countdown), Type.Meta)
             }
-            PillButton(
+            if (!blocked) PillButton(
                 label = stringResource(R.string.state_retry),
                 icon = Icons.Rounded.Replay,
                 onClick = onRetry,

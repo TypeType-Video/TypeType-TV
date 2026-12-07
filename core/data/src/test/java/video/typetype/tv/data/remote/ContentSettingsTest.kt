@@ -7,6 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import video.typetype.tv.data.dto.ServiceDto
+import video.typetype.tv.data.PluginService
 import video.typetype.tv.data.SettingItem
 
 class ContentSettingsTest {
@@ -54,5 +56,25 @@ class ContentSettingsTest {
     @Test
     fun otherSettingsAreLeftToTheCaller() {
         buildJsonObject { assertFalse(ContentSettings.write(this, "quality", "720p")) }
+    }
+
+    @Test
+    fun aPluginServiceCanBeTheSearchDefault() {
+        val settings = buildJsonObject { put("defaultService", 1001) }
+        val plugins = listOf(PluginService(1001, "PeerTube"))
+        val service = ContentSettings.group(settings, texts, plugins).items.filterIsInstance<SettingItem.Choice>().single { it.id == "service" }
+        assertEquals("PeerTube", service.options[service.defaultIndex])
+        assertEquals("1001", service.wireValues[service.defaultIndex])
+    }
+
+    @Test
+    fun onlyAvailablePluginServicesThatSearchAreOffered() {
+        val services = listOf(
+            ServiceDto(0, "YouTube", "builtin", listOf("search"), true),
+            ServiceDto(1000, "Paused", "plugin", listOf("search"), false),
+            ServiceDto(1001, "PeerTube", "plugin", listOf("search", "video"), true),
+            ServiceDto(1002, "Links", "plugin", listOf("video"), true),
+        )
+        assertEquals(listOf(PluginService(1001, "PeerTube")), services.searchablePlugins())
     }
 }

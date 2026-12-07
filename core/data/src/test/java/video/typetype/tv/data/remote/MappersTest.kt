@@ -120,4 +120,11 @@ class MappersTest {
         val stream = StreamDto(title = "t", description = "<b>bold</b> text<br>next").toVideo("https://www.youtube.com/watch?v=abc")
         assertEquals("bold text\nnext", stream.description)
     }
+
+    @Test
+    fun aPluginVideoPlaysItsPlaylistOnDemandUnlessItIsLive() {
+        val video = StreamDto(id = "https://videos.example.org/w/abc", hlsUrl = "/plugins/media/pm1.t/master.m3u8")
+        assertNull(video.liveManifest())
+        assertEquals("/plugins/media/pm1.t/master.m3u8", video.copy(isLive = true).liveManifest())
+    }
 }

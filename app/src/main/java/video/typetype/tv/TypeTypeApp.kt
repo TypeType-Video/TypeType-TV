@@ -11,6 +11,7 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okio.Path.Companion.toOkioPath
 import video.typetype.tv.data.net.HttpClients
+import video.typetype.tv.data.session.activeBackend
 
 class TypeTypeApp : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
@@ -25,6 +26,7 @@ class TypeTypeApp : Application(), SingletonImageLoader.Factory {
         val http = HttpClients.images(container.session.pinTrust)
         return ImageLoader.Builder(context)
             .components {
+                add(InstancePathMapper { container.session.state.value.activeBackend()?.apiBase })
                 add(OkHttpNetworkFetcherFactory(callFactory = { http }))
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                     add(AnimatedImageDecoder.Factory())

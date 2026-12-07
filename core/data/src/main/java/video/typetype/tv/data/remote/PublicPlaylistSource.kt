@@ -2,7 +2,7 @@ package video.typetype.tv.data.remote
 
 import video.typetype.tv.data.ChannelSummary
 import video.typetype.tv.data.ChannelPlaylists
-import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.PublicPlaylist
 import video.typetype.tv.data.PublicPlaylistPage
 import video.typetype.tv.data.SavedPlaylist
@@ -19,7 +19,7 @@ class PublicPlaylistSource(
     private val filter: ContentFilter,
     private val branding: DeArrowBranding,
 ) {
-    suspend fun search(query: String, source: ContentSource, kind: SearchKind, page: String? = null): SearchResults {
+    suspend fun search(query: String, source: VideoService, kind: SearchKind, page: String? = null): SearchResults {
         val effective = kind.takeIf { it.supports(source) } ?: SearchKind.Videos
         val response = api.search(query, source, effective.filterFor(source), page)
         return when (effective) {

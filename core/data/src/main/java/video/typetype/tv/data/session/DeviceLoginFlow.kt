@@ -10,6 +10,7 @@ import okhttp3.HttpUrl
 import video.typetype.tv.data.dto.DeviceStartResponse
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.FailureCategory
+import video.typetype.tv.data.net.instancePage
 
 sealed interface DeviceLoginState {
     data object Starting : DeviceLoginState
@@ -94,12 +95,8 @@ class DeviceLoginFlow(
     }
 }
 
-fun deviceLink(apiBase: HttpUrl, userCode: String): HttpUrl {
-    val segments = apiBase.pathSegments.filter(String::isNotEmpty).let { if (it.lastOrNull() == "api") it.dropLast(1) else it }
-    val builder = HttpUrl.Builder().scheme(apiBase.scheme).host(apiBase.host).port(apiBase.port)
-    segments.forEach(builder::addPathSegment)
-    return builder.addPathSegment("link").addQueryParameter("code", userCode).build()
-}
+fun deviceLink(apiBase: HttpUrl, userCode: String): HttpUrl =
+    instancePage(apiBase, "link").newBuilder().addQueryParameter("code", userCode).build()
 
 fun HttpUrl.deviceLinkLabel(): String {
     val defaultPort = port == HttpUrl.defaultPort(scheme)
