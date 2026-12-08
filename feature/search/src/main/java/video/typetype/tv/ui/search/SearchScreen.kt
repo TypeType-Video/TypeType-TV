@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.PluginService
 import video.typetype.tv.data.SearchResults
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.Video
@@ -54,6 +55,7 @@ import video.typetype.tv.ui.components.SearchKeyboard
 import video.typetype.tv.ui.components.VoiceKey
 import video.typetype.tv.ui.util.requestFocusWhenReady
 import video.typetype.tv.ui.util.trapFocusDown
+import java.io.IOException
 
 private const val SEARCH_DEBOUNCE_MILLIS = 180L
 
@@ -115,6 +117,15 @@ fun SearchScreen(
         session.voiceRequested = false
         if (voice.available && !voice.listening) onVoice()
     }
+    var plugins by remember { mutableStateOf(emptyList<PluginService>()) }
+    LaunchedEffect(repository) {
+        plugins = try {
+            repository.pluginServices()
+        } catch (_: IOException) {
+            // The built-in services still search; the next visit asks for the plugin services again.
+            emptyList()
+        }
+    }
     LaunchedEffect(session.query, session.source, session.kind, searchAttempt) {
         val query = session.query
         if (query.isBlank() && !session.kind.browsable) {
@@ -159,7 +170,7 @@ fun SearchScreen(
         ) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 SourceButton(session.source) {
-                    session.source = nextSource(session.source, repository.searchSources)
+                    session.source = nextSource(session.source, repository.searchSources + plugins)
                     session.kind = SearchKind.available(session.source).first()
                 }
                 SearchKindTabs(session.source, session.kind, { session.kind = it }, kindTab)

@@ -59,6 +59,7 @@ import video.typetype.tv.ui.components.rememberVideoMenuTarget
 import video.typetype.tv.ui.util.LoadMoreNearEnd
 import video.typetype.tv.ui.util.metaLine
 import video.typetype.tv.ui.util.requestFocusWhenReady
+import video.typetype.tv.ui.util.statsLine
 
 internal const val MORE_SKELETONS = 2
 
@@ -145,7 +146,7 @@ private fun ResultRow(video: Video, onClick: () -> Unit, modifier: Modifier = Mo
                 Spacer(Modifier.height(6.dp))
                 TextLabel(video.channel.name, Type.Meta, maxLines = 1)
                 Spacer(Modifier.height(2.dp))
-                TextLabel(metaLine(video.views, video.age), Type.Meta.copy(color = Palette.TextLow), maxLines = 1)
+                TextLabel(statsLine(video), Type.Meta.copy(color = Palette.TextLow), maxLines = 1)
             }
         }
     }

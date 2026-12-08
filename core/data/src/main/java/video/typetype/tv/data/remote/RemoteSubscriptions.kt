@@ -15,7 +15,6 @@ class RemoteSubscriptions(
     private val library: LibraryWriteApi,
     private val filter: ContentFilter,
     private val branding: DeArrowBranding,
-    private val clock: () -> Long,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) : SubscriptionsRepository {
     override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage {
@@ -23,8 +22,7 @@ class RemoteSubscriptions(
         repeat(MAX_PREPARING_RESPONSES) {
             val dto = api.subscriptionsFeed(PAGE_SIZE, page)
             if (dto.code != PREPARING_CODE) {
-                val now = clock()
-                val videos = branding.apply(filter.allowed(dto.videos.mapNotNull { it.toVideo(now) }))
+                val videos = branding.apply(filter.allowed(dto.videos.mapNotNull { it.toVideo() }))
                 return SubscriptionFeedPage(videos, dto.nextpage?.takeIf { it.isNotBlank() && it != page })
             }
             pause((dto.retryAfterMs ?: MAX_RETRY_MILLIS).coerceIn(MIN_RETRY_MILLIS, MAX_RETRY_MILLIS))

@@ -37,7 +37,7 @@ class RemotePresenceTest {
         RemotePresence(PresenceApi(ApiClient(server.url("/api/"), OkHttpClient())), device, enabled)
 
     private fun video(durationSeconds: Int) =
-        Video("https://www.youtube.com/watch?v=abc", "Title", Channel("c", "Channel", "", ""), durationSeconds = durationSeconds, views = "", age = "", genre = "", description = "")
+        Video("https://www.youtube.com/watch?v=abc", "Title", Channel("c", "Channel", "", ""), durationSeconds = durationSeconds, genre = "", description = "")
 
     private fun next(): RecordedRequest? = server.takeRequest(2, TimeUnit.SECONDS)
 

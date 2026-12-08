@@ -40,4 +40,18 @@ class LoadFailuresTest {
         val failure = ApiException(ApiFailure(FailureCategory.Conflict, 409, "live_not_started", "later", "req"))
         assertEquals(R.string.load_error_live_not_started, describeLoadFailure(failure).textRes)
     }
+
+    @Test
+    fun aPluginFailureNamesThePluginInsteadOfBlamingTheServer() {
+        val failure = ApiException(ApiFailure(FailureCategory.Server, 502, "upstream_unavailable", "down", "req", plugin = "PeerTube"))
+        val message = describeLoadFailure(failure)
+        assertEquals(R.string.plugin_error_upstream_unavailable, message.textRes)
+        assertEquals(listOf("PeerTube"), message.args)
+    }
+
+    @Test
+    fun aPluginCodeWithoutItsPluginKeepsTheUsualMessage() {
+        val failure = ApiException(ApiFailure(FailureCategory.Server, 503, "plugin_disabled", "off", "req"))
+        assertEquals(R.string.login_error_network, describeLoadFailure(failure).textRes)
+    }
 }

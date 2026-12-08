@@ -6,6 +6,7 @@ import video.typetype.tv.data.TwitchCategory
 import video.typetype.tv.data.TwitchClipQuality
 import video.typetype.tv.data.TwitchUrls
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.dto.TwitchChannelDto
 import video.typetype.tv.data.dto.TwitchClipDto
 import video.typetype.tv.data.dto.TwitchClipQualityDto
@@ -28,13 +29,13 @@ internal fun TwitchUserDto.toChannel(followers: Long = -1): Channel = Channel(
 internal fun TwitchChannelDto.toChannel(): Channel =
     TwitchUserDto(id, login, displayName, avatarUrl).toChannel(followers)
 
-internal fun TwitchStreamDto.toVideo(now: Long): Video = Video(
+internal fun TwitchStreamDto.toVideo(): Video = Video(
     id = TwitchUrls.live(user.login),
     title = HtmlText.title(title),
     channel = user.toChannel(),
     durationSeconds = 0,
-    views = Formatters.audience(viewers, live = true),
-    age = Formatters.age(now, twitchMillis(startedAt)),
+    views = ViewCount(viewers, watchingNow = true),
+    publishedAtMillis = twitchMillis(startedAt),
     genre = game?.name.orEmpty(),
     description = "",
     isLive = true,
@@ -42,26 +43,26 @@ internal fun TwitchStreamDto.toVideo(now: Long): Video = Video(
     startOverId = archive?.id?.takeIf { it.isNotBlank() }?.let(TwitchUrls::vod),
 )
 
-internal fun TwitchVideoDto.toVideo(now: Long): Video = Video(
+internal fun TwitchVideoDto.toVideo(): Video = Video(
     id = TwitchUrls.vod(id),
     title = HtmlText.title(title),
     channel = owner.toChannel(),
     durationSeconds = lengthSeconds.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
-    views = Formatters.views(views),
-    age = Formatters.age(now, twitchMillis(createdAt)),
+    views = ViewCount(views),
+    publishedAtMillis = twitchMillis(createdAt),
     genre = game?.name.orEmpty(),
     description = "",
     isLive = recording,
     thumbnailUrl = previewUrl.ifBlank { null },
 )
 
-internal fun TwitchClipDto.toVideo(now: Long): Video = Video(
+internal fun TwitchClipDto.toVideo(): Video = Video(
     id = TwitchUrls.clip(slug),
     title = HtmlText.title(title),
     channel = broadcaster.toChannel(),
     durationSeconds = durationSeconds.toInt().coerceAtLeast(0),
-    views = Formatters.views(views),
-    age = Formatters.age(now, twitchMillis(createdAt)),
+    views = ViewCount(views),
+    publishedAtMillis = twitchMillis(createdAt),
     genre = game?.name.orEmpty(),
     description = "",
     thumbnailUrl = thumbnailUrl.ifBlank { null },
@@ -72,7 +73,7 @@ internal fun TwitchGameDto.toCategory(): TwitchCategory = TwitchCategory(
     name = name,
     slug = slug,
     boxArtUrl = boxArtUrl?.ifBlank { null },
-    viewers = viewers?.let { Formatters.audience(it, live = true) }.orEmpty(),
+    viewers = viewers,
 )
 
 internal fun TwitchClipQualityDto.toQuality(): TwitchClipQuality? {

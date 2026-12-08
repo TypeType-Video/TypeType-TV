@@ -20,11 +20,13 @@ interface ContentRepository : VideoActivityRepository, PresenceSink, Subscriptio
 
     val searchSources: List<ContentSource> get() = ContentSource.extractors
 
+    suspend fun pluginServices(): List<PluginService> = emptyList()
+
     val twitchAccount: TwitchAccountLink? get() = null
 
     suspend fun search(
         query: String,
-        source: ContentSource = ContentSource.YouTube,
+        source: VideoService = ContentSource.YouTube,
         kind: SearchKind = SearchKind.Videos,
         page: String? = null,
     ): SearchResults

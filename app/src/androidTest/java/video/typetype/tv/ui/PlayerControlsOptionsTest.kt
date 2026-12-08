@@ -29,7 +29,7 @@ class PlayerControlsOptionsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val video = Video(
         "https://v.example/1", "A title", Channel("c", "Channel", "", "1M"),
-        durationSeconds = 120, views = "1 view", age = "today", genre = "", description = "",
+        durationSeconds = 120, genre = "", description = "",
     )
     private val actions = PlayerControlActions({}, {}, {}, {}, {}, {})
 

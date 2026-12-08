@@ -27,9 +27,11 @@ private const val MUTED_VOLUME = 0f
 fun RecordPlayback(video: Video?, player: Player, repository: VideoActivityRepository) {
     if (video == null) return
     val lastPosition = remember(player) { LongArray(1) }
+    val played = remember(player) { BooleanArray(1) }
     LaunchedEffect(player) {
         while (true) {
             lastPosition[0] = player.currentPosition.coerceAtLeast(0L)
+            played[0] = played[0] || player.isPlaying
             delay(POSITION_SAMPLE_MILLIS)
         }
     }
@@ -41,7 +43,8 @@ fun RecordPlayback(video: Video?, player: Player, repository: VideoActivityRepos
         }
     }
     DisposableEffect(video.id, player) {
-        onDispose { repository.recordPlayback(video, lastPosition[0], false) }
+        // A player that never played stalled where it opened; saving that spot would make it the next resume.
+        onDispose { if (played[0]) repository.recordPlayback(video, lastPosition[0], false) }
     }
 }
 

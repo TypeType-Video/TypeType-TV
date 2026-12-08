@@ -12,6 +12,8 @@ private val GATEWAY_FAILURES = setOf(502, 503, 504) + (520..530)
 
 fun describeLoadFailure(failure: IOException): UiMessage {
     val details = (failure as? ApiException)?.failure ?: return UiMessage(R.string.login_error_network, transient = true)
+    describePluginFailure(details)?.let { return it }
+    describeYoutubeBlock(details)?.let { return it }
     val unreachable = details.category == FailureCategory.Network ||
         details.category == FailureCategory.Server && details.status in GATEWAY_FAILURES
     val text = when {

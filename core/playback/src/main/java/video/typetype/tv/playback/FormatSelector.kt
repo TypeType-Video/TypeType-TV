@@ -1,5 +1,6 @@
 package video.typetype.tv.playback
 
+import video.typetype.tv.data.VideoTier
 import video.typetype.tv.data.dto.AudioStreamDto
 import video.typetype.tv.data.dto.StreamDto
 import video.typetype.tv.data.dto.VideoStreamDto
@@ -27,7 +28,7 @@ object FormatSelector {
     ): PlaybackTuple? {
         val video = VideoRanking.pick(sabrVideo(stream.videoOnlyStreams), maxHeight, support, preferredMime = preferredMime) ?: return null
         val audio = pickAudio(stream.audioStreams, audioTrackId) ?: return null
-        return PlaybackTuple(video.itag, audio.itag, audio.audioTrackId, video.height)
+        return PlaybackTuple(video.itag, audio.itag, audio.audioTrackId, VideoTier.of(video.width, video.height))
     }
 
     fun hasSabrFormats(stream: StreamDto): Boolean =

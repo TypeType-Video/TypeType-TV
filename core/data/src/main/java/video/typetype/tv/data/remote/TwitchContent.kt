@@ -16,6 +16,7 @@ import video.typetype.tv.data.TwitchRepository
 import video.typetype.tv.data.TwitchTarget
 import video.typetype.tv.data.TwitchUrls
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.net.ApiException
 import java.io.IOException
 
@@ -85,7 +86,8 @@ private fun Channel.summary() = ChannelSummary(url = url, name = name, descripti
 private fun TwitchCategory.asPlaylist() = PublicPlaylist(
     url = TwitchUrls.category(slug),
     title = name,
-    uploader = viewers,
+    uploader = "",
     count = 0,
     thumbnailUrl = boxArtUrl,
+    audience = viewers?.let { ViewCount(it, watchingNow = true) },
 )

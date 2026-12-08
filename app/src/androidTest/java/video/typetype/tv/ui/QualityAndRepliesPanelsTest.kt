@@ -88,7 +88,7 @@ class QualityAndRepliesPanelsTest {
     }
 
     private fun comment(id: String, replies: Int = 0, page: String? = null) =
-        Comment(id, "author$id", null, "text of $id", "", "1 day ago", false, false, replies, page)
+        Comment(id, "author$id", null, "text of $id", "", 0L, "1 day ago", false, false, replies, page)
 
     private val repository: ContentRepository = object : ContentRepository by MockContentRepository(0) {
         override suspend fun comments(videoUrl: String, page: String?) =

@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import video.typetype.tv.data.VideoTier
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PlaybackSetup
@@ -28,6 +29,8 @@ import video.typetype.tv.playback.PlaybackRequests
 import video.typetype.tv.playback.PlayerHandle
 import video.typetype.tv.playback.StartupTrace
 import video.typetype.tv.ui.util.UiMessage
+import video.typetype.tv.ui.util.describePluginFailure
+import video.typetype.tv.ui.util.describeYoutubeBlock
 
 sealed interface PlaybackPhase {
     data object Opening : PlaybackPhase
@@ -36,7 +39,8 @@ sealed interface PlaybackPhase {
 
     data class Reconnecting(val attempt: Int, val offline: Boolean = false) : PlaybackPhase
 
-    data class Failed(val message: UiMessage) : PlaybackPhase
+    // canStartOver: the failed open resumed away from the start, which may still play.
+    data class Failed(val message: UiMessage, val canStartOver: Boolean = false) : PlaybackPhase
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -52,6 +56,7 @@ class PlaybackController(
     private val policy: RecoveryPolicy = RecoveryPolicy(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val main: CoroutineDispatcher = Dispatchers.Main.immediate,
+    fromStart: Boolean = false,
 ) {
     var phase by mutableStateOf<PlaybackPhase>(PlaybackPhase.Opening)
         private set
@@ -67,7 +72,8 @@ class PlaybackController(
 
     private var audioTrack: String? = null
     private var setupLoaded = false
-    private var resumeFromMs: Long? = null
+    private var resumeFromMs: Long? = if (fromStart) 0L else null
+    private var openedAtMs = 0L
     private var job: Job? = null
     private var inPlaceAttempts = 0
 
@@ -95,6 +101,11 @@ class PlaybackController(
     }
 
     fun retry() = launch()
+
+    fun startOver() {
+        resumeFromMs = 0L
+        launch()
+    }
 
     fun onPlayerError(failed: PlayerHandle, error: PlaybackException? = null) {
         val current = phase as? PlaybackPhase.Playing ?: return
@@ -124,7 +135,7 @@ class PlaybackController(
         val format = (error as? ExoPlaybackException)?.rendererFormat ?: failed.player.videoFormat
         val otherCodec = format?.sampleMimeType?.let(provider::decoderFailed) == true
         if (!otherCodec) {
-            val failedHeight = format?.height?.takeIf { it > 0 } ?: qualityCap ?: failed.heights.maxOrNull() ?: return false
+            val failedHeight = format?.let { VideoTier.of(it.width, it.height) }?.takeIf { it > 0 } ?: qualityCap ?: failed.heights.maxOrNull() ?: return false
             qualityCap = QualitySteps.below(failed.heights, failedHeight) ?: return false
         }
         resumeFromMs = failed.player.currentPosition.coerceAtLeast(0L)
@@ -140,7 +151,7 @@ class PlaybackController(
     fun framesStruggling(handle: PlayerHandle) {
         if (chosenQuality || steppedForFrames || handle.isLive || (phase as? PlaybackPhase.Playing)?.handle !== handle) return
         steppedForFrames = true
-        val playing = handle.player.videoFormat?.height?.takeIf { it > 0 } ?: return
+        val playing = handle.player.videoFormat?.let { VideoTier.of(it.width, it.height) }?.takeIf { it > 0 } ?: return
         qualityCap = QualitySteps.below(handle.heights, playing) ?: return
         resumeFromCurrent()
         launch()
@@ -190,8 +201,9 @@ class PlaybackController(
                 return
             } catch (failure: IOException) {
                 attempt++
-                if (!policy.isRecoverable(failure) || policy.isExhausted(clock() - startedAt)) {
-                    phase = PlaybackPhase.Failed(failureMessage(failure))
+                val refused = (failure as? ApiException)?.failure?.code == RESUME_REFUSED
+                if (refused || !policy.isRecoverable(failure) || policy.isExhausted(clock() - startedAt)) {
+                    phase = PlaybackPhase.Failed(failureMessage(failure), canStartOver = openedAtMs > 0)
                     return
                 }
                 phase = PlaybackPhase.Reconnecting(attempt, offline = !connectivity.online.value)
@@ -211,6 +223,7 @@ class PlaybackController(
         val current = video ?: runCatching { repository.video(videoId) }.getOrNull()?.also { video = it }
         trace.step("video")
         val start = resumeFromMs ?: PlaybackRequests.resumeStart(repository, current)
+        openedAtMs = start
         trace.step("resume")
         val request = PlaybackRequests.of(loaded, start, maxHeight = qualityCap, audioTrackId = audioTrack, trace = trace)
         return provider.open(context, videoId, request).also { choices.initialize(it, loaded.preferences) }
@@ -235,14 +248,18 @@ class PlaybackController(
     private class AttemptTimedOut : IOException("Opening the stream took too long")
 
     private fun failureMessage(failure: IOException): UiMessage {
-        val api = failure as? ApiException
-        return when {
-            api != null && !policy.isRecoverable(api) -> describePlaybackFailure(api)
-            else -> UiMessage(R.string.player_error_playback, api?.failure?.requestId)
+        val api = failure as? ApiException ?: return UiMessage(R.string.player_error_playback)
+        describePluginFailure(api.failure)?.let { return it }
+        describeYoutubeBlock(api.failure)?.let { return it }
+        return if (!policy.isRecoverable(api) || api.failure.code == RESUME_REFUSED) {
+            describePlaybackFailure(api)
+        } else {
+            UiMessage(R.string.player_error_playback, api.failure.requestId)
         }
     }
 
     private companion object {
         const val MAX_IN_PLACE_ATTEMPTS = 2
+        const val RESUME_REFUSED = "resume_refused"
     }
 }

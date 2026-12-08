@@ -61,7 +61,7 @@ class FullScreenAccessibilityTest {
 
     @Test
     fun detailNamesEveryControl() = assertEveryControlIsNamed("detail") {
-        DetailScreen("last-reel", repository, onPlay = {}, onOpen = {}, onOpenChannel = {})
+        DetailScreen("last-reel", repository, onPlay = { _, _ -> }, onOpen = {}, onOpenChannel = {})
     }
 
     @Test

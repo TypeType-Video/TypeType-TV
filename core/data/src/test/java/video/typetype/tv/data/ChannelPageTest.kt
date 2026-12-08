@@ -51,7 +51,7 @@ class ChannelPageTest {
             name = "Feldup", description = "  About  ", avatarUrl = "", bannerUrl = " ",
             subscriberCount = 1_940_000, isVerified = true, videos = listOf(item, short), nextpage = "next",
         )
-        val page = dto.toChannelPage(url, 1_800_000_000_000L)
+        val page = dto.toChannelPage(url)
         assertEquals("Feldup", page.channel.name)
         assertEquals(url, page.channel.url)
         assertEquals("About", page.description)

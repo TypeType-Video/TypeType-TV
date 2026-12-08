@@ -48,7 +48,7 @@ class PlayerPanelsTest {
 
     private val video = Video(
         "https://v.example/1", "A title", Channel("c", "Channel", "", "1M"),
-        durationSeconds = 600, views = "1 view", age = "today", genre = "",
+        durationSeconds = 600, genre = "",
         description = "First paragraph.\n\nSecond paragraph.", chapters = chapters,
     )
 

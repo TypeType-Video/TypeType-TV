@@ -6,7 +6,9 @@ data class Comment(
     val avatarUrl: String?,
     val text: String,
     val likes: String,
-    val published: String,
+    val publishedAtMillis: Long = 0L,
+    // The server's own wording, kept for comments it gives no date for.
+    val publishedText: String = "",
     val pinned: Boolean,
     val hearted: Boolean,
     val replies: Int,

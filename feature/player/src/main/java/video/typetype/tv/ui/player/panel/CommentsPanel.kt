@@ -52,6 +52,7 @@ import video.typetype.tv.ui.detail.commentDescription
 import video.typetype.tv.ui.detail.commentLikesLabel
 import video.typetype.tv.ui.detail.commentRepliesLabel
 import video.typetype.tv.ui.util.WithKeylineScroll
+import video.typetype.tv.ui.util.commentAge
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 private const val PREFETCH_ITEMS = 3
@@ -202,7 +203,7 @@ private fun CommentCard(comment: Comment, repliesOpen: Boolean, modifier: Modifi
                 }
             }
             TextLabel(comment.author, Type.Title, Modifier.weight(1f, fill = false), maxLines = 1)
-            if (comment.published.isNotBlank()) TextLabel(comment.published, Type.Meta, maxLines = 1)
+            commentAge(comment).takeIf { it.isNotBlank() }?.let { TextLabel(it, Type.Meta, maxLines = 1) }
             Spacer(Modifier.weight(1f))
             if (comment.pinned) Glyph(Icons.Rounded.PushPin, Palette.AccentSoft, 18)
             if (comment.hearted) Glyph(Icons.Rounded.Favorite, Palette.Accent, 18)

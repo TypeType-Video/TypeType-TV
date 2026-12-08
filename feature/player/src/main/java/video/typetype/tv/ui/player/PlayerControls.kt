@@ -54,6 +54,7 @@ import video.typetype.tv.ui.util.formatMillis
 import video.typetype.tv.ui.components.LiveBadge
 import video.typetype.tv.ui.util.metaLine
 import androidx.compose.runtime.getValue
+import video.typetype.tv.ui.util.viewsText
 
 data class PlayerControlActions(
     val onTogglePlay: () -> Unit,
@@ -170,7 +171,7 @@ private fun TitleBlock(video: Video, chapter: String?, modifier: Modifier = Modi
             video.source?.let { ServiceBadge(it) }
             if (video.isLive) LiveBadge(stringResource(R.string.badge_live))
             if (video.quality.isNotBlank()) QualityBadge(video.quality)
-            TextLabel(metaLine(video.channel.name.uppercase(), video.views.takeIf { video.isLive }), Type.Label, maxLines = 1)
+            TextLabel(metaLine(video.channel.name.uppercase(), viewsText(video.views).takeIf { video.isLive }), Type.Label, maxLines = 1)
         }
         Spacer(Modifier.height(6.dp))
         TextLabel(video.title, Type.Headline, maxLines = 1)
