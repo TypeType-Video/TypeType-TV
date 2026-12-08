@@ -41,3 +41,11 @@ sealed interface SessionState {
 enum class SignOutReason {
     Expired,
 }
+
+fun SessionState.activeBackend(): Backend? = when (this) {
+    is SessionState.SignedIn -> backend
+    is SessionState.SignedOut -> backend
+    is SessionState.Reconnecting -> backend
+    is SessionState.ChangingInstance -> previous.activeBackend()
+    SessionState.Starting, SessionState.Unconfigured -> null
+}

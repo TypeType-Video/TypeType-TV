@@ -20,7 +20,7 @@ class PlaylistStateTest {
     private val url = "https://www.youtube.com/playlist?list=PL1"
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    private fun video(id: String) = Video(id, id, Channel("c", "c", "", ""), durationSeconds = 1, views = "", age = "", genre = "", description = "")
+    private fun video(id: String) = Video(id, id, Channel("c", "c", "", ""), durationSeconds = 1, genre = "", description = "")
 
     private class FakeRepository(
         var saved: MutableList<SavedPlaylist>,
@@ -30,7 +30,7 @@ class PlaylistStateTest {
         override suspend fun publicPlaylist(url: String, page: String?) = pages.getValue(page)
 
         override suspend fun podcastEpisodes(url: String, page: String?) =
-            PublicPlaylistPage(PublicPlaylist(url, "Show", "Host", 1, null), listOf(Video("pod", "pod", Channel("c", "c", "", ""), durationSeconds = 1, views = "", age = "", genre = "", description = "")), null)
+            PublicPlaylistPage(PublicPlaylist(url, "Show", "Host", 1, null), listOf(Video("pod", "pod", Channel("c", "c", "", ""), durationSeconds = 1, genre = "", description = "")), null)
 
         override suspend fun savedPlaylists() = saved.toList()
 

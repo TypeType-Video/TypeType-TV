@@ -20,7 +20,7 @@ class UpNextCardTest {
 
     private val next = Video(
         "https://v.example/2", "The next video", Channel("c", "Some channel", "", "1M"),
-        durationSeconds = 200, views = "", age = "", genre = "", description = "",
+        durationSeconds = 200, genre = "", description = "",
     )
 
     @Before

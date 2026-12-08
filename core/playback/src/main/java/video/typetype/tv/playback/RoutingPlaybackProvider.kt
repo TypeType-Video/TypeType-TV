@@ -18,11 +18,13 @@ class RoutingPlaybackProvider(
     private val failures: DecoderFailures? = null,
     preference: CodecPreference = CodecPreference { null },
     online: () -> Boolean = { true },
+    speed: MeasuredSpeed = MeasuredSpeed { null },
 ) : PlaybackProvider {
-    private val youtube = SabrPlaybackProvider(backend, codecs, access, online, preference)
-    private val standard = StandardPlaybackProvider(backend, codecs, access, online, preference)
+    private val youtube = SabrPlaybackProvider(backend, codecs, access, online, preference, speed)
+    private val standard = StandardPlaybackProvider(backend, codecs, access, online, preference, speed)
     private val live = HlsPlayerFactory(backend, online)
     private val twitch = TwitchPlaybackProvider(backend, online)
+    private val plugin = PluginPlaybackProvider(backend, access, online)
 
     override fun preload(videoUrl: String, request: PlaybackRequest) {
         if (request.liveManifest == null && ContentSource.of(videoUrl) == ContentSource.YouTube) youtube.preload(videoUrl, request)
@@ -36,7 +38,8 @@ class RoutingPlaybackProvider(
         return when (ContentSource.of(videoUrl)) {
             ContentSource.YouTube -> youtube.open(context, videoUrl, request)
             ContentSource.BiliBili, ContentSource.NicoNico -> standard.open(context, videoUrl, request)
-            ContentSource.Twitch, null -> throw ApiException(
+            null -> plugin.open(context, videoUrl, request)
+            ContentSource.Twitch -> throw ApiException(
                 ApiFailure(FailureCategory.Contract, null, "unsupported_source", "This video source is not supported", null),
             )
         }

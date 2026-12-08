@@ -13,13 +13,14 @@ import androidx.compose.ui.platform.LocalContext
 import video.typetype.tv.data.BulletComment
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.Video
+import video.typetype.tv.navigation.Route
 import video.typetype.tv.data.net.Connectivity
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.ui.util.tryLoad
 
 @Composable
 fun PlayerScreen(
-    videoId: String,
+    route: Route.Player,
     repository: ContentRepository,
     playback: PlaybackProvider,
     connectivity: Connectivity,
@@ -27,14 +28,14 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     onOpenChannel: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
-    startWithControls: Boolean = true,
-    preview: Video? = null,
 ) {
+    val videoId = route.videoId
+    val preview = route.preview
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val choices = remember(videoId) { PlayerChoices() }
     val controller = remember(videoId) {
-        PlaybackController(context, videoId, repository, playback, connectivity, choices, scope)
+        PlaybackController(context, videoId, repository, playback, connectivity, choices, scope, fromStart = route.fromStart)
     }
     var queue by remember(videoId) { mutableStateOf<List<Video>>(emptyList()) }
     var comments by remember(videoId) { mutableStateOf<List<BulletComment>>(emptyList()) }
@@ -49,7 +50,7 @@ fun PlayerScreen(
                 handle = phase.handle,
                 video = controller.video ?: preview,
                 queue = queue,
-                startWithControls = startWithControls,
+                startWithControls = !route.continued,
                 setup = controller.setup,
                 qualityCap = controller.qualityCap,
                 choices = choices,
@@ -65,7 +66,12 @@ fun PlayerScreen(
             )
         }
         is PlaybackPhase.Reconnecting -> ReconnectingPanel(phase.attempt, phase.offline, modifier)
-        is PlaybackPhase.Failed -> PlayerFailure(phase.message, onRetry = controller::retry, modifier = modifier)
+        is PlaybackPhase.Failed -> PlayerFailure(
+            phase.message,
+            onRetry = controller::retry,
+            onStartOver = controller::startOver.takeIf { phase.canStartOver },
+            modifier = modifier,
+        )
         PlaybackPhase.Opening -> OpeningPoster(controller.video ?: preview, visible = true, modifier = modifier)
     }
 }

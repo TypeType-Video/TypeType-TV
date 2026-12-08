@@ -17,7 +17,7 @@ class CommentRepliesTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
     private fun comment(id: String, replies: Int = 0, page: String? = null) =
-        Comment(id, "author $id", null, "text $id", "", "", false, false, replies, page)
+        Comment(id, "author $id", null, "text $id", "", 0L, "", false, false, replies, page)
 
     private class FakeRepository(
         val answers: MutableMap<String, Result<CommentsPage>>,
@@ -27,7 +27,7 @@ class CommentRepliesTest {
 
         override suspend fun comments(videoUrl: String, page: String?): CommentsPage {
             firstPages++
-            return CommentsPage(listOf(Comment("c", "a", null, "t", "", "", false, false, 0, null)), "next", false)
+            return CommentsPage(listOf(Comment("c", "a", null, "t", "", 0L, "", false, false, 0, null)), "next", false)
         }
 
         override suspend fun commentReplies(videoUrl: String, repliesPage: String): CommentsPage {

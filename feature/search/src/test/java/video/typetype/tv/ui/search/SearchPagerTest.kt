@@ -9,11 +9,13 @@ import org.junit.Test
 import video.typetype.tv.data.Channel
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.MockContentRepository
 import video.typetype.tv.data.PublicPlaylist
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.SearchResults
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.FailureCategory
@@ -21,13 +23,13 @@ import video.typetype.tv.data.net.FailureCategory
 class SearchPagerTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, "", "", "", "")
+    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, ViewCount.Unknown, 0L, "", "")
 
     private class PagedRepository(val pages: Map<String, SearchResults>, var fail: Boolean = false) :
         ContentRepository by MockContentRepository(0) {
         val asked = mutableListOf<String?>()
 
-        override suspend fun search(query: String, source: ContentSource, kind: SearchKind, page: String?): SearchResults {
+        override suspend fun search(query: String, source: VideoService, kind: SearchKind, page: String?): SearchResults {
             asked += page
             if (fail) throw ApiException(ApiFailure(FailureCategory.Network, null, null, "down", null))
             return pages.getValue(page.orEmpty())

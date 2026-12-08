@@ -30,11 +30,12 @@ class RemoteSettings(
         val profile = runCatching { api.me() }.getOrNull()
         val account = runCatching { api.account() }.getOrNull()
         val settings = runCatching { api.settings() }.getOrNull()
+        val plugins = runCatching { api.services().searchablePlugins() }.getOrNull().orEmpty()
         val unread = runCatching { api.unreadNotifications() }.getOrNull()?.takeIf { it.available }?.unreadCount
         // The groups used every day come first; the account and the server are visited rarely.
         return listOf(
             playbackGroup(settings),
-            ContentSettings.group(settings, texts),
+            ContentSettings.group(settings, texts, plugins),
             blockedGroup(runCatching { api.blockedChannels() }.getOrNull()),
             accountGroup(profile?.role, account?.name ?: profile?.publicUsername, account?.email, unread),
         ) + listOfNotNull(twitchGroup(api)) + listOf(

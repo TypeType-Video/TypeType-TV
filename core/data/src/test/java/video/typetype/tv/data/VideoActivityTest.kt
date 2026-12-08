@@ -10,7 +10,7 @@ import org.junit.Test
 
 class VideoActivityTest {
     private val channel = Channel("c1", "Channel", "", "1M", "https://c.example/1")
-    private val video = Video("https://v.example/1", "Title", channel, durationSeconds = 600, views = "", age = "", genre = "", description = "")
+    private val video = Video("https://v.example/1", "Title", channel, durationSeconds = 600, genre = "", description = "")
 
     @Test
     fun resumeFractionIsDerivedFromTheSavedPosition() {

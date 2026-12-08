@@ -12,11 +12,12 @@ import video.typetype.tv.data.Channel
 import video.typetype.tv.data.RecommendedPage
 import video.typetype.tv.data.Shelf
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.ViewCount
 
 class RecommendedShelvesTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, "", "", "", "")
+    private fun video(id: String) = Video(id, id, Channel("c", "C", "", ""), 60, ViewCount.Unknown, 0L, "", "")
 
     private fun shelf(id: String, vararg videos: String) = Shelf(id, id, videos.map(::video))
 

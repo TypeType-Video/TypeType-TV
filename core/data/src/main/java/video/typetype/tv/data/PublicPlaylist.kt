@@ -9,6 +9,7 @@ data class PublicPlaylist(
     val uploader: String,
     val count: Long,
     val thumbnailUrl: String?,
+    val audience: ViewCount? = null,
 )
 
 data class PublicPlaylistPage(
@@ -43,12 +44,16 @@ enum class SearchKind(@StringRes val labelRes: Int, private val filters: Map<Con
     // Categories are worth browsing before typing anything: an empty search lists the popular ones.
     val browsable: Boolean get() = this == Categories
 
-    fun supports(source: ContentSource): Boolean = source in filters
+    // A plugin searches videos only: its search takes no content filter.
+    fun supports(source: VideoService): Boolean = when (source) {
+        is ContentSource -> source in filters
+        is PluginService -> this == Videos
+    }
 
-    fun filterFor(source: ContentSource): String? = filters[source]
+    fun filterFor(source: VideoService): String? = (source as? ContentSource)?.let(filters::get)
 
     companion object {
-        fun available(source: ContentSource): List<SearchKind> = entries.filter { it.supports(source) }
+        fun available(source: VideoService): List<SearchKind> = entries.filter { it.supports(source) }
     }
 }
 

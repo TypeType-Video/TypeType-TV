@@ -26,7 +26,7 @@ class ContentFilterTest {
     private val settingsBody = """{"hideComments":true,"hideRelatedVideos":false}"""
 
     private fun video(id: String, channelUrl: String) =
-        Video(id, id, Channel(channelUrl, "c", "", "", channelUrl), durationSeconds = 1, views = "", age = "", genre = "", description = "")
+        Video(id, id, Channel(channelUrl, "c", "", "", channelUrl), durationSeconds = 1, genre = "", description = "")
 
     @Before
     fun start() {

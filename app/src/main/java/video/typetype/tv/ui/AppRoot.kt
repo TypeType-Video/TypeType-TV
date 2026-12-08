@@ -232,7 +232,7 @@ fun AppRoot(
                         preview = route.preview,
                         repository = repository,
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
-                        onPlay = { navigator.push(Route.Player(it.id, preview = it)) },
+                        onPlay = { video, fromStart -> navigator.push(Route.Player(video.id, preview = video, fromStart = fromStart)) },
                         onOpen = openDetail,
                     )
                     is Route.Playlist -> PlaylistScreen(
@@ -255,12 +255,10 @@ fun AppRoot(
                         onOpenPlaylist = { navigator.push(Route.Playlist(it)) },
                     )
                     is Route.Player -> PlayerScreen(
-                        videoId = route.videoId,
+                        route = route,
                         repository = repository,
                         playback = playback,
                         connectivity = connectivity,
-                        startWithControls = !route.continued,
-                        preview = route.preview,
                         onOpenNext = { navigator.replaceTop(Route.Player(it.id, continued = true, preview = it)) },
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
                         onOpenPlaylist = { navigator.push(Route.Playlist(it)) },

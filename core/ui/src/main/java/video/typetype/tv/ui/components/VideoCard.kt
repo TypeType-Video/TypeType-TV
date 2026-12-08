@@ -32,6 +32,7 @@ import video.typetype.tv.theme.Palette
 import video.typetype.tv.theme.Type
 import video.typetype.tv.ui.util.formatDuration
 import video.typetype.tv.ui.util.metaLine
+import video.typetype.tv.ui.util.statsLine
 
 @Composable
 fun VideoCard(
@@ -71,7 +72,7 @@ fun VideoCard(
         TextLabel(video.title, Type.Title.copy(color = titleColor), maxLines = 1)
         Spacer(Modifier.height(2.dp))
         TextLabel(video.channel.name, Type.Meta, maxLines = 1)
-        val stats = metaLine(video.views, video.age)
+        val stats = statsLine(video)
         if (stats.isNotEmpty()) {
             Spacer(Modifier.height(2.dp))
             TextLabel(stats, Type.Meta, maxLines = 1)

@@ -60,7 +60,7 @@ class PublicPlaylistSourceTest {
         val client = ApiClient(server.url("/api/"), OkHttpClient(), retry = RetryPolicy.NONE)
         val api = TypeTypeApi(client)
         val settings = RemoteUserSettings(api)
-        source = PublicPlaylistSource(api, LibraryWriteApi(client), ContentFilter(api, settings), DeArrowBranding(api, server.url("/api/"), settings), { 1_800_000_000_000L })
+        source = PublicPlaylistSource(api, LibraryWriteApi(client), ContentFilter(api, settings), DeArrowBranding(api, server.url("/api/"), settings))
     }
 
     @After

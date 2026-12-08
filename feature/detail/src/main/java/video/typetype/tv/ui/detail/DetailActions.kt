@@ -8,4 +8,5 @@ class DetailActions(
     val onOpenChannel: () -> Unit,
     val onOpenPlaylists: () -> Unit,
     val onStartOver: () -> Unit = {},
+    val onRestart: () -> Unit = {},
 )
