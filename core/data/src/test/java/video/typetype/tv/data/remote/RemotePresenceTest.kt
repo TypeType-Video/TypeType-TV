@@ -70,12 +70,29 @@ class RemotePresenceTest {
     }
 
     @Test
-    fun liveStreamsAreNeverAnnouncedNorStopped() {
+    fun aLiveIsAnnouncedWithoutADurationAndStopped() {
         val reporter = presence()
-        reporter.report(PresenceReport.Started(video(0), 0L, paused = false))
-        reporter.report(PresenceReport.Progress(video(0), 5_000L, paused = false))
+        reporter.report(PresenceReport.Started(video(0), 0L, paused = false, live = true))
+        reporter.report(PresenceReport.Progress(video(0), 5_000L, paused = false, live = true, speed = 1f))
         reporter.report(PresenceReport.Stopped)
-        assertNull(next())
+        val start = next()
+        assertEquals("/api/sessions/playback/start", start?.path)
+        val body = start?.body?.readUtf8().orEmpty()
+        assertTrue(body.contains("\"isLive\":true"))
+        assertTrue(!body.contains("durationMs"))
+        assertEquals("/api/sessions/playback/progress", next()?.path)
+        assertEquals("/api/sessions/playback/stop", next()?.path)
+    }
+
+    @Test
+    fun aVideoCarriesItsChannelLinkAndSpeed() {
+        val video = video(200).copy(channel = Channel("c", "Channel", "", "", url = "https://www.youtube.com/channel/c"))
+        presence().report(PresenceReport.Started(video, 0L, paused = false, speed = 1.5f))
+        val body = next()?.body?.readUtf8().orEmpty()
+        assertTrue(body.contains("\"channelUrl\":\"https://www.youtube.com/channel/c\""))
+        assertTrue(body.contains("\"playbackSpeed\":1.5"))
+        assertTrue(body.contains("\"isLive\":false"))
+        assertTrue(body.contains("\"durationMs\":200000"))
     }
 
     @Test

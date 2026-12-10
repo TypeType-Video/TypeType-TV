@@ -111,7 +111,7 @@ fun PlayerContent(
         onDispose { player.removeListener(listener) }
     }
     RecordPlayback(video.takeUnless { handle.isLive }, player, repository)
-    ReportPresence(video.takeUnless { handle.isLive }, player, repository)
+    ReportPresence(video, handle.isLive, player, repository)
     SkipSponsorSegments(setup.sponsorSegments, preferences.skipSponsors, preferences.muteSponsors, player, session.notice)
     LaunchedEffect(handle, captionIndex) { handle.selectCaption(handle.captionLanguages.getOrNull(captionIndex - 1)?.tag) }
     LaunchedEffect(handle, speedIndex) { player.setPlaybackSpeed(SPEED_CHOICES[speedIndex]) }
