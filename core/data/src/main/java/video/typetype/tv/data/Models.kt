@@ -33,11 +33,13 @@ data class Video(
     val focusY: Float = 0.5f,
     val thumbnailUrl: String? = null,
     // A Twitch live's recording in progress: the web rewinds into it, the TV offers to start the live over.
-    val startOverId: String? = null,
+    val liveRecording: LiveRecording? = null,
 ) {
     val source: ContentSource? get() = ContentSource.of(id)
     val isShort: Boolean get() = "/shorts/" in id
 }
+
+data class LiveRecording(val id: String, val startedAtMillis: Long)
 
 data class Shelf(
     val id: String,

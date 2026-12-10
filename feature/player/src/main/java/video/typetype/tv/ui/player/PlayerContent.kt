@@ -110,7 +110,9 @@ fun PlayerContent(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    RecordPlayback(video.takeUnless { handle.isLive }, player, repository)
+    // A recording still growing plays as a live but is a video to resume; the live itself saves its recording's spot.
+    RecordPlayback(video.takeUnless { handle.isLive && !handle.isRecording }, player, repository)
+    RecordLiveRecording(video.takeIf { handle.isLive && !handle.isRecording }, player, repository)
     ReportPresence(video, handle.isLive, player, repository)
     SkipSponsorSegments(setup.sponsorSegments, preferences.skipSponsors, preferences.muteSponsors, player, session.notice)
     LaunchedEffect(handle, captionIndex) { handle.selectCaption(handle.captionLanguages.getOrNull(captionIndex - 1)?.tag) }

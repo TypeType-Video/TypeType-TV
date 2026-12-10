@@ -136,7 +136,7 @@ fun DetailHeader(
                     onFocused = onFocusButtons,
                 )
             }
-            if (video.isLive && video.startOverId != null) {
+            if (video.isLive && video.liveRecording != null) {
                 PillButton(
                     label = stringResource(R.string.detail_start_over),
                     icon = Icons.Rounded.Replay,

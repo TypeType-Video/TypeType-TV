@@ -141,8 +141,8 @@ private fun DetailContent(
                         onOpenPlaylists = { pickerOpen = true },
                         onRestart = { onPlay(video.copy(resumeFraction = null), true) },
                         onStartOver = {
-                            video.startOverId?.let { id ->
-                                onPlay(video.copy(id = id, isLive = false, resumeFraction = null, startOverId = null), false)
+                            video.liveRecording?.let { recording ->
+                                onPlay(video.copy(id = recording.id, isLive = false, resumeFraction = null, liveRecording = null), false)
                             }
                         },
                     ),
