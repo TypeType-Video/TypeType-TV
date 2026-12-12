@@ -231,6 +231,7 @@ fun PlayerContent(
                 state = state,
                 session = session,
                 choices = choices,
+                activity = activity,
                 preferences = playerPreferences(
                     handle, heights, qualityCap, preferences.maxHeight, captionIndex,
                     commentsAvailable = bulletComments.isNotEmpty() || chatAvailable,

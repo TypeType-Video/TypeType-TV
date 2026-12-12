@@ -19,6 +19,7 @@ import video.typetype.tv.data.Video
 import video.typetype.tv.ui.player.PlayerControlActions
 import video.typetype.tv.ui.player.PlayerControls
 import video.typetype.tv.ui.player.PlayerPreferences
+import video.typetype.tv.ui.player.PlayerThumbs
 import video.typetype.tv.ui.player.PlayerUiState
 import androidx.compose.ui.focus.FocusRequester
 
@@ -86,12 +87,28 @@ class PlayerControlsOptionsTest {
                 ),
                 actions,
                 remember { FocusRequester() },
+                thumbs = PlayerThumbs(liked = true, disliked = false, onLike = {}, onDislike = {}),
             )
         }
         val screen = rule.onRoot().getBoundsInRoot().right
         val more = rule.onNode(hasContentDescription(context.getString(R.string.player_more_description))).getBoundsInRoot()
         assertTrue(more.right <= screen)
         rule.onNodeWithText("French (FR) original").assertDoesNotExist()
-        rule.onNodeWithText(context.getString(R.string.menu_comments)).assertIsDisplayed()
+        rule.onNode(hasContentDescription(context.getString(R.string.player_open_comments_description))).assertIsDisplayed()
+    }
+
+    @Test
+    fun theThumbsSayWhatPressingThemDoes() {
+        val pressed = mutableListOf<String>()
+        rule.setContent {
+            PlayerControls(
+                video, remember { PlayerUiState() }, PlayerPreferences(false, false, "", false, "Auto"), actions,
+                remember { FocusRequester() },
+                thumbs = PlayerThumbs(liked = true, disliked = false, onLike = { pressed += "like" }, onDislike = { pressed += "dislike" }),
+            )
+        }
+        rule.onNode(hasContentDescription(context.getString(R.string.video_unlike))).performClick()
+        rule.onNode(hasContentDescription(context.getString(R.string.video_dislike))).performClick()
+        assertEquals(listOf("like", "dislike"), pressed)
     }
 }
