@@ -78,6 +78,8 @@ class RemoteContentRepository(
     private val branding = DeArrowBranding(api, apiBase, userSettings, clock)
     private val homeFeed = HomeFeed(HomeLoader(api, filter, branding, texts, recommenderOffered), watch, clock)
     private val playlists = PublicPlaylistSource(api, library, filter, branding)
+    private val sections = LibrarySections(api, playlists, filter)
+
     private val subscriptions = RemoteSubscriptions(api, library, filter, branding)
     private val activity = RemoteVideoActivity(library, api, userSettings) { homeFeed.clear() }
 
@@ -143,27 +145,9 @@ class RemoteContentRepository(
 
     override suspend fun removeSavedPlaylist(id: String) = playlists.remove(id)
 
-    override suspend fun libraryTabs(): List<LibrarySection> {
-        val playlists = runCatching { api.playlists() }.getOrDefault(emptyList())
-            .filter { it.videoCount > 0 && !it.name.equals("Watch later", ignoreCase = true) }
-            .map { LibrarySection.Playlist(it.id, it.name, it.videoCount) }
-        val saved = runCatching { this.playlists.saved() }.getOrDefault(emptyList())
-            .map { LibrarySection.Saved(it.id, it.playlist.url, it.playlist.title, it.playlist.count.toInt()) }
-        return listOf(LibrarySection.History, LibrarySection.Favorites, LibrarySection.WatchLater) + playlists + saved
-    }
+    override suspend fun libraryTabs(): List<LibrarySection> = sections.tabs()
 
-    override suspend fun library(section: LibrarySection): List<Video> = watch.watch {
-        val watched = filter.visibility().watchedThresholdPercent
-        val items = when (section) {
-            LibrarySection.History -> api.history(HISTORY_LIMIT).map { it.toVideo(resume = true, watched) }
-            LibrarySection.Favorites -> api.favorites().map { it.toVideo(resume = false) }
-            LibrarySection.WatchLater -> api.watchLater().map { it.toVideo(resume = false) }
-            is LibrarySection.Playlist -> api.playlist(section.id).videos.map { it.toVideo(resume = true, watched) }
-            is LibrarySection.Saved -> this.playlists.page(section.url, null).videos
-            LibrarySection.Downloads -> emptyList()
-        }
-        items.filterNotNull().distinctBy { it.id }.take(LIBRARY_LIMIT)
-    }
+    override suspend fun library(section: LibrarySection): List<Video> = watch.watch { sections.videos(section) }
 
     override suspend fun searchIdeas(): List<String> =
         runCatching { api.searchHistory() }.getOrDefault(emptyList())
@@ -322,8 +306,6 @@ class RemoteContentRepository(
         const val MILLIS_PER_SECOND = 1_000L
         const val STREAM_TTL_MILLIS = 5 * 60_000L
         const val COMMENT_ENTRIES = 8
-        const val HISTORY_LIMIT = 120
-        const val LIBRARY_LIMIT = 240
         const val RELATED_LIMIT = 14
         const val IDEA_LIMIT = 8
     }

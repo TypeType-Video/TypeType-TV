@@ -318,9 +318,3 @@ fun AppRoot(
 }
 
 private class MenuRequest(val video: Video, val playlist: PlaylistContext?, val onClosed: () -> Unit)
-
-private val PAGE_DOWN_KEYS = setOf(AndroidKeyEvent.KEYCODE_CHANNEL_DOWN, AndroidKeyEvent.KEYCODE_PAGE_DOWN)
-private val PAGE_KEYS = PAGE_DOWN_KEYS + setOf(AndroidKeyEvent.KEYCODE_CHANNEL_UP, AndroidKeyEvent.KEYCODE_PAGE_UP)
-
-// Channel and page keys skip this many rows at once.
-private const val PAGE_STEPS = 3
