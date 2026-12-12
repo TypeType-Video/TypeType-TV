@@ -24,12 +24,12 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BookmarkAdded
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistRemove
+import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import java.io.IOException
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.withResume
@@ -63,7 +64,11 @@ import video.typetype.tv.theme.Dimens
 import video.typetype.tv.theme.Palette
 import video.typetype.tv.theme.Shapes
 import video.typetype.tv.theme.Type
-import video.typetype.tv.ui.components.PlaylistContext
+import video.typetype.tv.ui.components.CardListing
+import video.typetype.tv.ui.components.dislikeAction
+import video.typetype.tv.ui.components.dislikeIcon
+import video.typetype.tv.ui.components.likeAction
+import video.typetype.tv.ui.components.likeIcon
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.components.VideoThumbnail
 import video.typetype.tv.ui.util.requestFocusWhenReady
@@ -82,11 +87,12 @@ fun VideoMenuPanel(
     repository: ContentRepository,
     actions: VideoMenuActions,
     onClose: (returnFocus: Boolean) -> Unit,
-    playlist: PlaylistContext? = null,
+    listing: CardListing? = null,
 ) {
     val scope = rememberCoroutineScope()
     val controller = remember(video.id) { VideoActivityController(repository, scope) }
     val blocking = remember(video.id) { BlockingController(repository, scope) }
+    val hiding = remember(video.id) { HidingController(repository, scope) }
     var pickerOpen by remember { mutableStateOf(false) }
     var pickerUsed by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
@@ -104,7 +110,11 @@ fun VideoMenuPanel(
         slide.animateTo(0f, tween(260, easing = Enter))
     }
     LaunchedEffect(pickerOpen) { if (!pickerOpen && pickerUsed) playlists.requestFocusWhenReady() }
-    BackHandler(enabled = !pickerOpen) { onClose(true) }
+    // A video taken out of its row leaves it when the menu closes, so the same menu row can put it back until then.
+    BackHandler(enabled = !pickerOpen) {
+        if (listing != null && hiding.hidden) listing.onRemoved(video)
+        onClose(!hiding.hidden)
+    }
     var removeFailed by remember { mutableStateOf(false) }
     val activity = controller.activity
     Box(
@@ -152,20 +162,28 @@ fun VideoMenuPanel(
                 pickerUsed = true
                 pickerOpen = true
             }
-            if (playlist != null) {
+            when (listing) {
+                null -> Unit
                 // The card is gone once removed: the screen moves the focus, so the menu closes without returning it.
-                MenuRow(Icons.Rounded.PlaylistRemove, stringResource(R.string.video_menu_remove_from_playlist, playlist.name)) {
+                is CardListing.Playlist -> MenuRow(
+                    Icons.Rounded.PlaylistRemove,
+                    stringResource(R.string.video_menu_remove_from_playlist, listing.name),
+                ) {
                     removeFailed = false
                     scope.launch {
                         try {
-                            repository.setInPlaylist(video, playlist.id, false)
-                            playlist.onRemoved(video)
+                            repository.setInPlaylist(video, listing.id, false)
+                            listing.onRemoved(video)
                             onClose(false)
                         } catch (failure: IOException) {
                             removeFailed = true
                         }
                     }
                 }
+                is CardListing.Place -> MenuRow(
+                    icon = if (hiding.hidden) Icons.Rounded.Undo else Icons.Rounded.VisibilityOff,
+                    label = stringResource(hideLabel(listing.place, hiding.hidden)),
+                ) { hiding.setHidden(video, listing.place, !hiding.hidden) }
             }
             MenuRow(
                 icon = if (activity.watchLater) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd,
@@ -174,13 +192,12 @@ fun VideoMenuPanel(
                 ),
                 enabled = controller.loaded,
             ) { controller.setWatchLater(video, !activity.watchLater) }
-            MenuRow(
-                icon = if (activity.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                label = stringResource(
-                    if (activity.favorite) R.string.video_menu_favorite_remove else R.string.video_menu_favorite_add,
-                ),
-                enabled = controller.loaded,
-            ) { controller.setFavorite(video, !activity.favorite) }
+            MenuRow(likeIcon(activity.liked), likeAction(activity.liked), enabled = controller.loaded) {
+                controller.setLiked(video, !activity.liked)
+            }
+            MenuRow(dislikeIcon(activity.disliked), dislikeAction(activity.disliked), enabled = controller.loaded) {
+                controller.setDisliked(video, !activity.disliked)
+            }
             Spacer(Modifier.height(6.dp))
             MenuRow(
                 icon = Icons.Rounded.Block,
@@ -198,7 +215,7 @@ fun VideoMenuPanel(
                     enabled = blocking.loaded,
                 ) { blocking.setChannelBlocked(video, !blocking.channelBlocked) }
             }
-            if (controller.failed || blocking.failed || removeFailed) {
+            if (controller.failed || blocking.failed || hiding.failed || removeFailed) {
                 TextLabel(stringResource(R.string.detail_action_failed), Type.Meta.copy(color = Palette.Accent), maxLines = 2)
             }
         }
@@ -210,3 +227,9 @@ fun VideoMenuPanel(
 }
 
 private fun KeyEvent.isOk(): Boolean = key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter
+
+private fun hideLabel(place: HiddenPlace, hidden: Boolean): Int = when (place) {
+    HiddenPlace.Continue -> if (hidden) R.string.video_menu_back_to_continue else R.string.video_menu_hide_from_continue
+    HiddenPlace.Subscriptions ->
+        if (hidden) R.string.video_menu_back_to_subscriptions else R.string.video_menu_hide_from_subscriptions
+}

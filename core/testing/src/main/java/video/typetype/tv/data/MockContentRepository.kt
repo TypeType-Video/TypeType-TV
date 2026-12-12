@@ -101,7 +101,7 @@ class MockContentRepository(
 
     override suspend fun libraryTabs(): List<LibrarySection> = listOf(
         LibrarySection.History,
-        LibrarySection.Favorites,
+        LibrarySection.Liked,
         LibrarySection.WatchLater,
         LibrarySection.Playlist("outdoors", "Outdoors", outdoors().size),
         LibrarySection.Downloads,
@@ -112,7 +112,7 @@ class MockContentRepository(
         val all = MockCatalog.all
         return when (section) {
             LibrarySection.History -> all.take(12)
-            LibrarySection.Favorites -> listOf(
+            LibrarySection.Liked -> listOf(
                 MockCatalog.lastReel, MockCatalog.violetDusk, MockCatalog.crimsonRidge,
                 MockCatalog.sailboat, MockCatalog.bigBuckBunny,
             )

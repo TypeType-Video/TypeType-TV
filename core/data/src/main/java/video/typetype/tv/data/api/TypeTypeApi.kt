@@ -107,8 +107,16 @@ class TypeTypeApi(private val client: ApiClient) {
             mapOf("limit" to limit.toString(), "offset" to offset.toString()),
         )
 
-    suspend fun favorites(): List<LibraryVideoDto> =
+    suspend fun liked(): List<LibraryVideoDto> =
         client.get("favorites", ListSerializer(LibraryVideoDto.serializer()))
+
+    // A server from before the dislikes has none.
+    suspend fun disliked(): List<LibraryVideoDto> =
+        try {
+            client.get("dislikes", ListSerializer(LibraryVideoDto.serializer()))
+        } catch (failure: ApiException) {
+            if (failure.failure.category == FailureCategory.NotFound) emptyList() else throw failure
+        }
 
     suspend fun watchLater(): List<LibraryVideoDto> =
         client.get("watch-later", ListSerializer(LibraryVideoDto.serializer()))

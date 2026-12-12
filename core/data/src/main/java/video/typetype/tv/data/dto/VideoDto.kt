@@ -85,6 +85,7 @@ data class LibraryVideoDto(
     val viewCount: Long = -1,
     val publishedAt: Long = -1,
     val watchedAt: Long = 0,
+    val hiddenFromContinue: Boolean = false,
 ) {
     val link: String get() = url ?: videoUrl ?: ""
 }

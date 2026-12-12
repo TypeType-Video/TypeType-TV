@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.WatchLater
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
@@ -112,7 +113,7 @@ internal fun SettingItem.icon(): ImageVector = when {
 internal fun SettingItem.Choice.iconFor(value: String): ImageVector = when (id) {
     "landing" -> when (value) {
         "history" -> Icons.Rounded.History
-        "favorites" -> Icons.Rounded.Favorite
+        "favorites" -> Icons.Rounded.ThumbUp
         "watch-later" -> Icons.Rounded.WatchLater
         else -> Icons.Rounded.Home
     }

@@ -4,6 +4,7 @@ import video.typetype.tv.data.Shelf
 import video.typetype.tv.data.proxiedImage
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.LiveContent
 import video.typetype.tv.data.RecommendedPage
@@ -287,7 +288,11 @@ class RemoteContentRepository(
 
     override suspend fun setWatchLater(video: Video, enabled: Boolean) = activity.setWatchLater(video, enabled)
 
-    override suspend fun setFavorite(video: Video, enabled: Boolean) = activity.setFavorite(video, enabled)
+    override suspend fun setLiked(video: Video, enabled: Boolean) = activity.setLiked(video, enabled)
+
+    override suspend fun setDisliked(video: Video, enabled: Boolean) = activity.setDisliked(video, enabled)
+
+    override suspend fun setHidden(video: Video, place: HiddenPlace, hidden: Boolean) = activity.setHidden(video, place, hidden)
 
     override suspend fun setSubscribed(channel: Channel, enabled: Boolean) = activity.setSubscribed(channel, enabled)
 

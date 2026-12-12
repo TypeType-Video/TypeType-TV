@@ -25,7 +25,7 @@ internal class HomeLaterShelves(
                 if (source != primary) add(recommendedId(source))
                 add(trendingId(source))
             }
-            add(FAVORITES)
+            add(LIKED)
         }
         return ids - shown
     }
@@ -34,7 +34,7 @@ internal class HomeLaterShelves(
         val blocked = filter.blocked()
         val videos = when (id) {
             WATCH_LATER -> api.watchLater().mapNotNull { it.toVideo(resume = false) }
-            FAVORITES -> api.favorites().mapNotNull { it.toVideo(resume = false) }
+            LIKED -> api.liked().mapNotNull { it.toVideo(resume = false) }
             SHORTS -> api.shorts(SHELF_LIMIT).items.mapNotNull { it.toVideo(keepShorts = true) }
             else -> remote(id) ?: return null
         }
@@ -55,7 +55,7 @@ internal class HomeLaterShelves(
 
     private fun titleRes(id: String): Int? = when (id) {
         WATCH_LATER -> R.string.shelf_watch_later
-        FAVORITES -> R.string.shelf_favorites
+        LIKED -> R.string.shelf_liked
         SHORTS -> R.string.shelf_shorts
         trendingId(ContentSource.YouTube) -> R.string.shelf_trending
         trendingId(ContentSource.BiliBili) -> R.string.shelf_trending_bilibili
@@ -67,7 +67,7 @@ internal class HomeLaterShelves(
 
     companion object {
         const val WATCH_LATER = "watch-later"
-        const val FAVORITES = "favorites"
+        const val LIKED = "favorites"
         const val SHORTS = "shorts"
         private const val SHELF_LIMIT = 20
         private val OTHER_SOURCES = listOf(ContentSource.BiliBili, ContentSource.NicoNico)

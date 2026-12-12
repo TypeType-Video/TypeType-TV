@@ -16,14 +16,14 @@ internal class LibrarySections(
             .map { LibrarySection.Playlist(it.id, it.name, it.videoCount) }
         val saved = runCatching { playlists.saved() }.getOrDefault(emptyList())
             .map { LibrarySection.Saved(it.id, it.playlist.url, it.playlist.title, it.playlist.count.toInt()) }
-        return listOf(LibrarySection.History, LibrarySection.Favorites, LibrarySection.WatchLater) + own + saved
+        return listOf(LibrarySection.History, LibrarySection.Liked, LibrarySection.WatchLater) + own + saved
     }
 
     suspend fun videos(section: LibrarySection): List<Video> {
         val watched = filter.visibility().watchedThresholdPercent
         val items = when (section) {
             LibrarySection.History -> api.history(HISTORY_LIMIT).map { it.toVideo(resume = true, watched) }
-            LibrarySection.Favorites -> api.favorites().map { it.toVideo(resume = false) }
+            LibrarySection.Liked -> api.liked().map { it.toVideo(resume = false) }
             LibrarySection.WatchLater -> api.watchLater().map { it.toVideo(resume = false) }
             is LibrarySection.Playlist -> api.playlist(section.id).videos.map { it.toVideo(resume = true, watched) }
             is LibrarySection.Saved -> playlists.page(section.url, null).videos

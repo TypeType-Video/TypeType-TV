@@ -16,7 +16,7 @@ internal fun ApplyStartupPreferences(repository: ContentRepository, sessions: Ta
         if (sessions.search.query.isEmpty()) sessions.search.source = startup.searchSource
         val section = when (startup.landing) {
             LandingPage.History -> LibrarySection.History
-            LandingPage.Favorites -> LibrarySection.Favorites
+            LandingPage.Liked -> LibrarySection.Liked
             LandingPage.WatchLater -> LibrarySection.WatchLater
             LandingPage.Home -> null
         }

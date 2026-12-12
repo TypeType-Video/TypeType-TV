@@ -73,7 +73,7 @@ sealed interface LibrarySection {
         override val id = "history"
     }
 
-    data object Favorites : LibrarySection {
+    data object Liked : LibrarySection {
         override val id = "favorites"
     }
 
@@ -163,11 +163,18 @@ data class SettingsGroup(
 
 data class VideoActivity(
     val watchLater: Boolean = false,
-    val favorite: Boolean = false,
+    val liked: Boolean = false,
+    val disliked: Boolean = false,
     val subscribed: Boolean = false,
     val resumePositionMs: Long = 0L,
     val watchedThresholdPercent: Int = 0,
 )
+
+// Where a video can be taken out without leaving the history or the recommendations; the id is also its home row's.
+enum class HiddenPlace(val id: String) {
+    Continue("continue"),
+    Subscriptions("subscriptions"),
+}
 
 fun Video.withResume(positionMs: Long, watchedThresholdPercent: Int = 0): Video {
     if (durationSeconds <= 0 || positionMs < RESUME_MINIMUM_MS) return this

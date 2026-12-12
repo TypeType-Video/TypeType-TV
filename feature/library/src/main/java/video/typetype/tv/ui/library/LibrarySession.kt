@@ -3,7 +3,7 @@ package video.typetype.tv.ui.library
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.WatchLater
@@ -24,7 +24,7 @@ class LibrarySession {
 
 internal fun LibrarySection.icon(): ImageVector = when (this) {
     LibrarySection.History -> Icons.Rounded.History
-    LibrarySection.Favorites -> Icons.Rounded.Favorite
+    LibrarySection.Liked -> Icons.Rounded.ThumbUp
     LibrarySection.WatchLater -> Icons.Rounded.WatchLater
     LibrarySection.Downloads -> Icons.Rounded.Download
     is LibrarySection.Playlist -> Icons.Rounded.PlaylistPlay
@@ -34,7 +34,7 @@ internal fun LibrarySection.icon(): ImageVector = when (this) {
 @Composable
 internal fun LibrarySection.label(): String = when (this) {
     LibrarySection.History -> stringResource(R.string.library_history)
-    LibrarySection.Favorites -> stringResource(R.string.library_favorites)
+    LibrarySection.Liked -> stringResource(R.string.library_liked)
     LibrarySection.WatchLater -> stringResource(R.string.library_watch_later)
     LibrarySection.Downloads -> stringResource(R.string.library_downloads)
     is LibrarySection.Playlist -> name
@@ -44,7 +44,7 @@ internal fun LibrarySection.label(): String = when (this) {
 // What an empty section says: each one tells how videos get there, so an empty history never talks about downloads.
 internal fun LibrarySection.emptyTitle(): Int = when (this) {
     LibrarySection.History -> R.string.library_empty_history_title
-    LibrarySection.Favorites -> R.string.library_empty_favorites_title
+    LibrarySection.Liked -> R.string.library_empty_liked_title
     LibrarySection.WatchLater -> R.string.library_empty_watch_later_title
     LibrarySection.Downloads -> R.string.library_empty_title
     is LibrarySection.Playlist, is LibrarySection.Saved -> R.string.library_empty_playlist_title
@@ -52,7 +52,7 @@ internal fun LibrarySection.emptyTitle(): Int = when (this) {
 
 internal fun LibrarySection.emptyBody(): Int = when (this) {
     LibrarySection.History -> R.string.library_empty_history_body
-    LibrarySection.Favorites -> R.string.library_empty_favorites_body
+    LibrarySection.Liked -> R.string.library_empty_liked_body
     LibrarySection.WatchLater -> R.string.library_empty_watch_later_body
     LibrarySection.Downloads -> R.string.library_empty_body
     is LibrarySection.Playlist, is LibrarySection.Saved -> R.string.library_empty_playlist_body

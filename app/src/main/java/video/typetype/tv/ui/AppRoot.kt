@@ -67,7 +67,7 @@ import video.typetype.tv.ui.detail.VideoMenuPanel
 import video.typetype.tv.ui.detail.VideoMenuActions
 import video.typetype.tv.ui.components.VideoMenu
 import video.typetype.tv.ui.components.LocalVideoMenu
-import video.typetype.tv.ui.components.PlaylistContext
+import video.typetype.tv.ui.components.CardListing
 import video.typetype.tv.ui.components.VideoPreviews
 import video.typetype.tv.ui.components.PlaybackPreload
 import video.typetype.tv.ui.components.LocalPlaybackPreload
@@ -159,8 +159,8 @@ fun AppRoot(
     }
     val videoMenu = remember(navigator) {
         object : VideoMenu {
-            override fun open(video: Video, playlist: PlaylistContext?, onClosed: () -> Unit) {
-                menuRequest = MenuRequest(video, playlist, onClosed)
+            override fun open(video: Video, listing: CardListing?, onClosed: () -> Unit) {
+                menuRequest = MenuRequest(video, listing, onClosed)
             }
 
             override fun play(video: Video) = navigator.push(Route.Player(video.id, preview = video))
@@ -305,7 +305,7 @@ fun AppRoot(
                     video = request.video,
                     repository = repository,
                     actions = menuActions,
-                    playlist = request.playlist,
+                    listing = request.listing,
                     onClose = { returnFocus ->
                         if (returnFocus) menuClosed = request
                         menuRequest = null
@@ -317,4 +317,4 @@ fun AppRoot(
     }
 }
 
-private class MenuRequest(val video: Video, val playlist: PlaylistContext?, val onClosed: () -> Unit)
+private class MenuRequest(val video: Video, val listing: CardListing?, val onClosed: () -> Unit)

@@ -24,8 +24,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import video.typetype.tv.ui.components.PlaylistContext
-import video.typetype.tv.ui.components.LocalPlaylistContext
+import video.typetype.tv.ui.components.CardListing
+import video.typetype.tv.ui.components.LocalCardListing
 import video.typetype.tv.data.LibrarySection
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -105,7 +105,7 @@ fun LibraryScreen(
     }
     val section = session.selected
     val playlist = (section as? LibrarySection.Playlist)?.let { open ->
-        PlaylistContext(open.id, open.name) { removed ->
+        CardListing.Playlist(open.id, open.name) { removed ->
             val current = items.orEmpty()
             val index = current.indexOfFirst { it.id == removed.id }
             val remaining = current.filterNot { it.id == removed.id }
@@ -149,7 +149,7 @@ fun LibraryScreen(
                     loaded == null && itemsFailure != null -> ScreenFailure(itemsFailure, onRetry = { itemsAttempt++ })
                     loaded == null -> VideoGridSkeleton()
                     loaded.isEmpty() -> EmptyLibrary(session.selected)
-                    else -> CompositionLocalProvider(LocalPlaylistContext provides playlist) {
+                    else -> CompositionLocalProvider(LocalCardListing provides playlist) {
                         LibraryGrid(
                             videos = loaded,
                             onOpen = {

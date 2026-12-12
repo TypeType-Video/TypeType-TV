@@ -30,8 +30,14 @@
     <string name="video_menu_remove_from_playlist">Remove from %1$s</string>
     <string name="video_menu_watch_later_add">Add to Watch later</string>
     <string name="video_menu_watch_later_remove">Remove from Watch later</string>
-    <string name="video_menu_favorite_add">Add to Favorites</string>
-    <string name="video_menu_favorite_remove">Remove from Favorites</string>
+    <string name="video_like">Like</string>
+    <string name="video_unlike">Remove like</string>
+    <string name="video_dislike">Dislike</string>
+    <string name="video_undislike">Remove dislike</string>
+    <string name="video_menu_hide_from_continue">Remove from Continue watching</string>
+    <string name="video_menu_back_to_continue">Put back in Continue watching</string>
+    <string name="video_menu_hide_from_subscriptions">Hide from subscriptions</string>
+    <string name="video_menu_back_to_subscriptions">Show in subscriptions again</string>
     <string name="video_menu_block_video">Block this video</string>
     <string name="video_menu_unblock_video">Unblock this video</string>
     <string name="video_menu_block_channel">Block this channel</string>
@@ -42,8 +48,6 @@
     <string name="detail_resume">Resume</string>
     <string name="detail_watch_later">Watch later</string>
     <string name="detail_saved">Saved</string>
-    <string name="detail_favorite">Favorite</string>
-    <string name="detail_favorited">Favorited</string>
     <string name="detail_subscribe">Subscribe</string>
     <string name="detail_subscribed">Subscribed</string>
     <string name="detail_chapters">CHAPTERS</string>
@@ -102,7 +106,7 @@
     <string name="subscriptions_empty_channels_title">No subscriptions yet</string>
     <string name="subscriptions_empty_channels_body">Subscribe to a channel from its page to find it here.</string>
     <string name="library_history">History</string>
-    <string name="library_favorites">Favorites</string>
+    <string name="library_liked">Liked videos</string>
     <string name="library_watch_later">Watch later</string>
     <string name="library_downloads">Downloads</string>
     <plurals name="library_items">
@@ -113,8 +117,8 @@
     <string name="library_empty_body">Videos you download from the details screen appear here.</string>
     <string name="library_empty_history_title">Nothing watched yet</string>
     <string name="library_empty_history_body">The videos you watch appear here, the latest first.</string>
-    <string name="library_empty_favorites_title">No favorites yet</string>
-    <string name="library_empty_favorites_body">Add a video to your favorites from its details screen to find it here.</string>
+    <string name="library_empty_liked_title">No liked videos yet</string>
+    <string name="library_empty_liked_body">Like a video from its details screen or while it plays to find it here.</string>
     <string name="library_empty_watch_later_title">Nothing saved for later</string>
     <string name="library_empty_watch_later_body">Save a video to watch later from its details screen to find it here.</string>
     <string name="library_empty_playlist_title">This playlist is empty</string>
@@ -128,7 +132,7 @@
     <string name="settings_start_page_summary">The screen the app opens on.</string>
     <string name="settings_start_home">Home</string>
     <string name="settings_start_history">History</string>
-    <string name="settings_start_favorites">Favorites</string>
+    <string name="settings_start_liked">Liked videos</string>
     <string name="settings_start_watch_later">Watch later</string>
     <string name="settings_search_service">Search service</string>
     <string name="settings_search_service_summary">Where a new search looks first.</string>
@@ -167,7 +171,7 @@
     <string name="shelf_subscriptions">From your subscriptions</string>
     <string name="shelf_trending">Trending now</string>
     <string name="shelf_watch_later">Watch later</string>
-    <string name="shelf_favorites">Favorites</string>
+    <string name="shelf_liked">Liked videos</string>
     <string name="settings_group_instance">Instance</string>
     <string name="settings_instance_name">Name</string>
     <string name="settings_instance_address">Address</string>

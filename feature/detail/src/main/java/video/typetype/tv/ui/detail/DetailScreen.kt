@@ -135,7 +135,8 @@ private fun DetailContent(
                     actions = DetailActions(
                         failed = controller.failed,
                         onWatchLater = { controller.setWatchLater(video, it) },
-                        onFavorite = { controller.setFavorite(video, it) },
+                        onLike = { controller.setLiked(video, it) },
+                        onDislike = { controller.setDisliked(video, it) },
                         onSubscribe = { controller.setSubscribed(video, it) },
                         onOpenChannel = { if (video.channel.url.isNotBlank()) onOpenChannel(video.channel.url) },
                         onOpenPlaylists = { pickerOpen = true },
