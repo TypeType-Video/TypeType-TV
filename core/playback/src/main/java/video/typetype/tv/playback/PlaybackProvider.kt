@@ -28,6 +28,8 @@ class PlayerHandle(
     val captionLanguages: List<CaptionLanguage> = emptyList(),
     val isLive: Boolean = false,
     val isRecording: Boolean = false,
+    // An HLS live switches quality by itself; a live over SABR plays one quality and is opened again for another.
+    val adaptsInPlace: Boolean = isLive,
     val audioTracks: List<AudioTrackChoice> = emptyList(),
     val audioTrackId: String? = null,
     private val onRelease: () -> Unit = {},
@@ -81,4 +83,7 @@ interface PlaybackProvider {
 
     // A decoder of this codec failed while playing. Returns true when the next open will use another codec.
     fun decoderFailed(mimeType: String): Boolean = false
+
+    // A live stopped playing over SABR: the next open uses its HLS playlist.
+    fun liveSabrFailed(videoUrl: String) = Unit
 }

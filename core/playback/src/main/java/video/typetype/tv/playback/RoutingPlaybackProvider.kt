@@ -9,6 +9,8 @@ import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.FailureCategory
 import video.typetype.tv.data.session.Backend
 import video.typetype.tv.data.session.StreamAccess
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 
 @UnstableApi
 class RoutingPlaybackProvider(
@@ -23,6 +25,7 @@ class RoutingPlaybackProvider(
     private val youtube = SabrPlaybackProvider(backend, codecs, access, online, preference, speed)
     private val standard = StandardPlaybackProvider(backend, codecs, access, online, preference, speed)
     private val live = HlsPlayerFactory(backend, online)
+    private val liveSabr = LiveSabr(codecs)
     private val twitch = TwitchPlaybackProvider(backend, online)
     private val plugin = PluginPlaybackProvider(backend, access, online)
 
@@ -32,8 +35,23 @@ class RoutingPlaybackProvider(
 
     override fun decoderFailed(mimeType: String): Boolean = failures?.record(mimeType) ?: false
 
+    override fun liveSabrFailed(videoUrl: String) = liveSabr.refuse(videoUrl)
+
+    private suspend fun openLiveSabr(context: Context, videoUrl: String, request: PlaybackRequest): PlayerHandle? {
+        if (!liveSabr.suits(videoUrl, request.stream)) return null
+        val opened = try {
+            withTimeoutOrNull(LIVE_SABR_TIMEOUT_MILLIS) { youtube.open(context, videoUrl, request) }
+        } catch (_: IOException) {
+            null
+        }
+        if (opened == null) liveSabr.refuse(videoUrl)
+        return opened
+    }
+
     override suspend fun open(context: Context, videoUrl: String, request: PlaybackRequest): PlayerHandle {
-        request.liveManifest?.let { return live.open(context, it, request.maxHeight) }
+        request.liveManifest?.let {
+            return openLiveSabr(context, videoUrl, request) ?: live.open(context, it, request.maxHeight)
+        }
         TwitchUrls.parse(videoUrl)?.let { return twitch.open(context, it, request) }
         return when (ContentSource.of(videoUrl)) {
             ContentSource.YouTube -> youtube.open(context, videoUrl, request)
@@ -43,5 +61,9 @@ class RoutingPlaybackProvider(
                 ApiFailure(FailureCategory.Contract, null, "unsupported_source", "This video source is not supported", null),
             )
         }
+    }
+
+    private companion object {
+        const val LIVE_SABR_TIMEOUT_MILLIS = 12_000L
     }
 }

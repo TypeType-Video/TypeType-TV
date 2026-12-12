@@ -33,7 +33,13 @@ class LiveEdgeTest {
 
     @Test
     fun aRecordingIsMeasuredFromItsOwnEnd() {
-        assertEquals(3_600_000L, LiveEdge.behindRecordingEnd(0, 3_600_000))
-        assertEquals(0L, LiveEdge.behindRecordingEnd(3_700_000, 3_600_000))
+        assertEquals(3_600_000L, LiveEdge.behindWindowEnd(0, 3_600_000))
+        assertEquals(0L, LiveEdge.behindWindowEnd(3_700_000, 3_600_000))
+    }
+
+    @Test
+    fun aLiveOverSabrIsAtItsEdgeAFewSegmentsBehind() {
+        assertEquals(0L, LiveEdge.behindSabrEdge(3_585_000, 3_600_000))
+        assertEquals(60_000L, LiveEdge.behindSabrEdge(3_540_000, 3_600_000))
     }
 }

@@ -6,6 +6,7 @@ class SabrSession(
     val videoId: String,
     val tuple: PlaybackTuple,
     initial: SabrSessionDto,
+    val live: Boolean = false,
 ) {
     @Volatile
     var sessionId: String = initial.sessionId

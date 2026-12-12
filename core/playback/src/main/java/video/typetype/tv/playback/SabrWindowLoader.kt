@@ -179,6 +179,7 @@ class SabrWindowLoader(
         audioTrackId = session.tuple.audioTrackId,
         startTimeMs = positionMs,
         playerTimeMs = positionMs,
+        isLive = session.live,
     )
 
     private fun windowRequest(positionMs: Long, ranges: List<PlaybackBufferedRange>) = SabrWindowRequest(

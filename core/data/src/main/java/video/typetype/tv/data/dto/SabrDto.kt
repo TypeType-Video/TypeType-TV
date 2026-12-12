@@ -79,4 +79,16 @@ data class SabrWindowDto(
     val recoveryAction: String? = null,
     val retryVideoItags: List<Int> = emptyList(),
     val blockedBy: String? = null,
+    val live: SabrLiveDto? = null,
+)
+
+@Serializable
+data class SabrLiveDto(
+    val active: Boolean = false,
+    val postLiveDvr: Boolean = false,
+    val headTimeMs: Long = 0,
+    val seekableStartMs: Long = 0,
+    val seekableEndMs: Long = 0,
+    val atLiveEdge: Boolean = false,
+    val targetLatencyMs: Long = 0,
 )
