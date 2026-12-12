@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.HomeContent
+import video.typetype.tv.data.Video
 
 data class HomeAnchor(val shelfIndex: Int, val itemIndex: Int)
 
@@ -42,6 +44,20 @@ class HomeSession {
         services = chosen
         shownRefresh = refresh
         later.clear()
+    }
+
+    // Drops a video the viewer took out of a row. The row goes with its last video.
+    fun remove(place: HiddenPlace, video: Video) {
+        val shown = content ?: return
+        val shelves = shown.shelves.map { shelf ->
+            if (shelf.id == place.id) shelf.copy(videos = shelf.videos.filterNot { it.id == video.id }) else shelf
+        }
+        val kept = shelves.filter { it.videos.isNotEmpty() }
+        val above = shelves.take(shown.recommendedSlot).count { it.videos.isEmpty() }
+        val changed = shown.copy(shelves = kept, recommendedSlot = shown.recommendedSlot - above)
+        // The recommender rows paged in so far belong to the same home.
+        recommended = recommended?.takeIf { it.first === shown }?.let { changed to it.second } ?: recommended
+        content = changed
     }
 
     fun recommendedFor(content: HomeContent): RecommendedShelves? {

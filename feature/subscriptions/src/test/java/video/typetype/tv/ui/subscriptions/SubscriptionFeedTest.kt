@@ -10,6 +10,7 @@ import video.typetype.tv.data.ChannelSummary
 import video.typetype.tv.data.MockCatalog
 import video.typetype.tv.data.SubscriptionFeedPage
 import video.typetype.tv.data.SubscriptionsRepository
+import video.typetype.tv.data.Video
 import java.io.IOException
 
 class SubscriptionFeedTest {
@@ -58,6 +59,16 @@ class SubscriptionFeedTest {
         feed.load()
 
         assertEquals(1, repository.asked.size)
+    }
+
+    @Test
+    fun aHiddenVideoGivesItsPlaceToTheNextOne() = runBlocking {
+        feed.load()
+
+        assertEquals(first[1], feed.remove(first[0]))
+        assertEquals(first[1], feed.remove(first[2]))
+        assertNull(feed.remove(first[1]))
+        assertEquals(emptyList<Video>(), feed.videos)
     }
 
     @Test

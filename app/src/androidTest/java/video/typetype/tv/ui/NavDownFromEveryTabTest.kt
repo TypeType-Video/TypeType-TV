@@ -85,7 +85,7 @@ class NavDownFromEveryTabTest {
 
     @Test
     fun subscriptionsTab() = assertDownLeavesTheBar("Subscriptions", TopTab.Subscriptions) {
-        SubscriptionsScreen(remember { SubscriptionsSession(repository) }, onOpen = {})
+        SubscriptionsScreen(remember { SubscriptionsSession(repository) }, onOpen = {}, onHidden = {})
     }
 
     @Test

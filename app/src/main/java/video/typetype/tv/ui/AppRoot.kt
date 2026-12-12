@@ -68,6 +68,7 @@ import video.typetype.tv.ui.detail.VideoMenuActions
 import video.typetype.tv.ui.components.VideoMenu
 import video.typetype.tv.ui.components.LocalVideoMenu
 import video.typetype.tv.ui.components.CardListing
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.ui.components.VideoPreviews
 import video.typetype.tv.ui.components.PlaybackPreload
 import video.typetype.tv.ui.components.LocalPlaybackPreload
@@ -214,7 +215,11 @@ fun AppRoot(
                         onOpenInPlaylist = openInPlaylist,
                         onPlayInPlaylist = playInPlaylist,
                     )
-                    Route.Subscriptions -> SubscriptionsScreen(session = sessions.subscriptions, onOpen = openDetail)
+                    Route.Subscriptions -> SubscriptionsScreen(
+                        session = sessions.subscriptions,
+                        onOpen = openDetail,
+                        onHidden = { sessions.home.remove(HiddenPlace.Subscriptions, it) },
+                    )
                     Route.Live -> LiveScreen(repository = repository, session = sessions.live, onOpen = openDetail)
                     Route.Settings -> SettingsScreen(repository, sessions.settings, onSettingsAction)
                     is Route.Detail -> DetailScreen(

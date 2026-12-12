@@ -32,7 +32,7 @@ class SubscriptionsScreenTest {
 
     private fun show() {
         rule.setContent {
-            SubscriptionsScreen(session = remember { SubscriptionsSession(repository) }, onOpen = { opened += it })
+            SubscriptionsScreen(session = remember { SubscriptionsSession(repository) }, onOpen = { opened += it }, onHidden = {})
         }
         rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodes(hasContentDescription(all) and isFocused()).fetchSemanticsNodes().isNotEmpty() }
     }

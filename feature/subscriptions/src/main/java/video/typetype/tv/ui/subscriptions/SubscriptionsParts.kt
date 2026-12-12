@@ -37,7 +37,7 @@ internal fun RestoreGridFocus(
     LaunchedEffect(index) {
         if (index == null) return@LaunchedEffect
         if (index >= 0) {
-            state.scrollToItem(index)
+            if (state.layoutInfo.visibleItemsInfo.none { it.index == index }) state.scrollToItem(index)
             restorer.requestFocusWhenReady()
         } else {
             fallback.requestFocusWhenReady()
