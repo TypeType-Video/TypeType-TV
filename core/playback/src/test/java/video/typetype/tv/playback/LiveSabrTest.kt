@@ -22,7 +22,7 @@ class LiveSabrTest {
 
     @Test
     fun onlyALiveAboveItsPlaylistUsesSabr() {
-        val sabr = LiveSabr(FakeCodecSupport()) { now }
+        val sabr = LiveSabr(FakeCodecSupport(), clock = { now })
 
         assertTrue(sabr.suits(url, uhd))
         assertFalse(sabr.suits(url, live(video(248, 1920, 1080))))
@@ -32,18 +32,29 @@ class LiveSabrTest {
 
     @Test
     fun aScreenOrADecoderLimitedTo1080KeepsThePlaylist() {
-        val sabr = LiveSabr(FakeCodecSupport(rejects = { it.height > 1080 })) { now }
+        val sabr = LiveSabr(FakeCodecSupport(rejects = { it.height > 1080 }), clock = { now })
 
         assertFalse(sabr.suits(url, uhd))
     }
 
     @Test
     fun aRefusedLiveKeepsItsPlaylistForAWhile() {
-        val sabr = LiveSabr(FakeCodecSupport()) { now }
+        val sabr = LiveSabr(FakeCodecSupport(), clock = { now })
 
         sabr.refuse(url)
         assertFalse(sabr.suits(url, uhd))
         now += 5 * 60_000L
         assertTrue(sabr.suits(url, uhd))
+    }
+
+    @Test
+    fun aSlowConnectionKeepsThePlaylistUnlessMoreIsAskedFor() {
+        val slow = LiveSabr(FakeCodecSupport(), { 8_000_000L }) { now }
+        val fast = LiveSabr(FakeCodecSupport(), { 30_000_000L }) { now }
+
+        assertFalse(slow.suits(url, uhd))
+        assertFalse(slow.suits(url, uhd, maxHeight = 720))
+        assertTrue(slow.suits(url, uhd, maxHeight = 2160))
+        assertTrue(fast.suits(url, uhd))
     }
 }

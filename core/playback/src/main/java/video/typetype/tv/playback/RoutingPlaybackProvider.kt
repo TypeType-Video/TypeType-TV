@@ -25,7 +25,7 @@ class RoutingPlaybackProvider(
     private val youtube = SabrPlaybackProvider(backend, codecs, access, online, preference, speed)
     private val standard = StandardPlaybackProvider(backend, codecs, access, online, preference, speed)
     private val live = HlsPlayerFactory(backend, online)
-    private val liveSabr = LiveSabr(codecs)
+    private val liveSabr = LiveSabr(codecs, speed)
     private val twitch = TwitchPlaybackProvider(backend, online)
     private val plugin = PluginPlaybackProvider(backend, access, online)
 
@@ -38,7 +38,7 @@ class RoutingPlaybackProvider(
     override fun liveSabrFailed(videoUrl: String) = liveSabr.refuse(videoUrl)
 
     private suspend fun openLiveSabr(context: Context, videoUrl: String, request: PlaybackRequest): PlayerHandle? {
-        if (!liveSabr.suits(videoUrl, request.stream)) return null
+        if (request.preview || !liveSabr.suits(videoUrl, request.stream, request.maxHeight)) return null
         val opened = try {
             withTimeoutOrNull(LIVE_SABR_TIMEOUT_MILLIS) { youtube.open(context, videoUrl, request) }
         } catch (_: IOException) {
