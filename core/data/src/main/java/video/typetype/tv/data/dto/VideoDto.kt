@@ -20,6 +20,8 @@ data class VideoItemDto(
     val uploaderVerified: Boolean = false,
     val shortDescription: String? = null,
     val isLive: Boolean = false,
+    val isPostLive: Boolean = false,
+    val isLiveContent: Boolean = false,
 )
 
 @Serializable

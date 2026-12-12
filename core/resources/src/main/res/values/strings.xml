@@ -11,7 +11,11 @@
     <string name="nav_settings">Settings</string>
 
     <string name="card_description">%1$s, %2$s</string>
+    <string name="card_description_status">%1$s, %2$s, %3$s</string>
+    <string name="card_status_live">live now</string>
+    <string name="card_status_replay">recording of a live</string>
     <string name="badge_live">LIVE</string>
+    <string name="badge_replay">REPLAY</string>
     <string name="loading">Loading</string>
 
     <string name="home_featured">FEATURED</string>

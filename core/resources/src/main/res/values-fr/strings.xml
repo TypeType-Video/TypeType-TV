@@ -11,7 +11,11 @@
     <string name="nav_settings">Réglages</string>
     <string name="nav_live">Live</string>
     <string name="card_description">%1$s, %2$s</string>
+    <string name="card_description_status">%1$s, %2$s, %3$s</string>
+    <string name="card_status_live">en direct</string>
+    <string name="card_status_replay">rediffusion d\'un direct</string>
     <string name="badge_live">EN DIRECT</string>
+    <string name="badge_replay">REDIFFUSION</string>
     <string name="badge_short">SHORT</string>
     <string name="loading">Chargement</string>
     <string name="home_featured">À LA UNE</string>

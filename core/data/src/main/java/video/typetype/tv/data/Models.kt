@@ -28,6 +28,8 @@ data class Video(
     val description: String,
     val resumeFraction: Float? = null,
     val isLive: Boolean = false,
+    // An ended live, in processing or not: Server marks it live content once it has a length.
+    val isLiveRecording: Boolean = false,
     val quality: String = "",
     val chapters: List<Chapter> = emptyList(),
     val focusY: Float = 0.5f,

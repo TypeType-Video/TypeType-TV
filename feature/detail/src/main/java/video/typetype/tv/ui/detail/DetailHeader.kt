@@ -52,6 +52,7 @@ import video.typetype.tv.ui.components.LiveBadge
 import video.typetype.tv.ui.components.PillButton
 import video.typetype.tv.ui.components.ProgressLine
 import video.typetype.tv.ui.components.QualityBadge
+import video.typetype.tv.ui.components.RecordingBadge
 import video.typetype.tv.ui.components.ServiceBadge
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.util.knownDuration
@@ -89,6 +90,7 @@ fun DetailHeader(
         ) {
             video.source?.let { ServiceBadge(it) }
             if (video.isLive) LiveBadge(stringResource(R.string.badge_live))
+            if (video.isLiveRecording) RecordingBadge(stringResource(R.string.badge_replay))
             if (video.quality.isNotBlank()) QualityBadge(video.quality)
             TextLabel(
                 statsLine(video, knownDuration(video.durationSeconds)),
