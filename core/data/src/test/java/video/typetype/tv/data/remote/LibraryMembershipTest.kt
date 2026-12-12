@@ -12,7 +12,8 @@ class LibraryMembershipTest {
     private var failWatchLater = false
 
     private val membership = LibraryMembership(
-        favorites = { loads++; setOf("fav") },
+        liked = { loads++; setOf("fav") },
+        disliked = { setOf("bad") },
         watchLater = { if (failWatchLater) throw IOException("down") else setOf("later") },
         subscriptions = { setOf("chan") },
         clock = { now },
@@ -33,8 +34,8 @@ class LibraryMembershipTest {
     @Test
     fun writesPatchTheKeptSnapshot() = runBlocking {
         membership.current()
-        membership.update { it.copy(favorites = it.favorites + "new") }
-        assertTrue("new" in membership.current().favorites)
+        membership.update { it.copy(liked = it.liked + "new") }
+        assertTrue("new" in membership.current().liked)
         assertEquals(1, loads)
     }
 

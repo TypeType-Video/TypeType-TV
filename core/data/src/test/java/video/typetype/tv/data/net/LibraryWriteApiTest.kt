@@ -9,7 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.api.LibraryWriteApi
+import video.typetype.tv.data.dto.HiddenVideoRequest
 import video.typetype.tv.data.dto.HistoryRequest
 import video.typetype.tv.data.dto.SubscriptionRequest
 import video.typetype.tv.data.dto.WatchLaterRequest
@@ -31,17 +33,27 @@ class LibraryWriteApiTest {
     }
 
     @Test
-    fun favoriteUsesTheEncodedVideoAddressAsOneSegment() = runBlocking {
+    fun aLikeUsesTheEncodedVideoAddressAsOneSegment() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
         server.enqueue(MockResponse().setResponseCode(204))
-        api.addFavorite(video)
-        api.removeFavorite(video)
+        api.like(video)
+        api.removeLike(video)
         val added = server.takeRequest()
         val removed = server.takeRequest()
         assertEquals("POST", added.method)
         assertEquals("DELETE", removed.method)
         assertEquals("/api/favorites/https:%2F%2Fwww.youtube.com%2Fwatch%3Fv=abc123", added.path)
         assertEquals(added.path, removed.path)
+    }
+
+    @Test
+    fun aHiddenVideoNamesItsPlace() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(204))
+        api.setHidden(HiddenVideoRequest(video, HiddenPlace.Continue.id, true))
+        val request = server.takeRequest()
+        assertEquals("PUT", request.method)
+        assertEquals("/api/hidden-videos", request.path)
+        assertEquals("""{"url":"$video","place":"continue","hidden":true}""", request.body.readUtf8())
     }
 
     @Test
