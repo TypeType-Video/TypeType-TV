@@ -88,28 +88,19 @@ class ApiClient(
         }
     }
 
-    suspend fun execute(request: Request): RawResponse {
-        val call = http.newCall(request)
-        val response = try {
-            call.await()
-        } catch (failure: IOException) {
-            throw ApiException(transportFailure(failure), failure)
-        }
-        return try {
-            withContext(Dispatchers.IO) {
+    // Closing an unread answer reads the rest from the network: even a cancelled call must end off the main thread.
+    suspend fun execute(request: Request): RawResponse = withContext(Dispatchers.IO) {
+        try {
+            http.newCall(request).await().use { response ->
                 RawResponse(
                     status = response.code,
-                    body = try {
-                        response.body.string()
-                    } catch (failure: IOException) {
-                        throw ApiException(transportFailure(failure), failure)
-                    },
+                    body = response.body.string(),
                     requestId = response.header(REQUEST_ID_HEADER),
                     retryAfterMillis = response.header("Retry-After")?.toLongOrNull()?.times(1_000L),
                 )
             }
-        } finally {
-            response.close()
+        } catch (failure: IOException) {
+            throw ApiException(transportFailure(failure), failure)
         }
     }
 
