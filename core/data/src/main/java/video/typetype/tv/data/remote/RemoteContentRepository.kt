@@ -218,6 +218,9 @@ class RemoteContentRepository(
         return api.commentReplies(videoUrl, repliesPage).toCommentsPage()
     }
 
+    override suspend fun translateComment(text: String, language: String): String =
+        HtmlText.plain(api.translateComment(text, language).text)
+
     override suspend fun channel(
         url: String,
         page: String?,

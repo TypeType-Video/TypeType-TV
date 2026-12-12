@@ -96,4 +96,6 @@ interface ContentRepository : VideoActivityRepository, PresenceSink, Subscriptio
     suspend fun comments(videoUrl: String, page: String? = null): CommentsPage
 
     suspend fun commentReplies(videoUrl: String, repliesPage: String): CommentsPage
+
+    suspend fun translateComment(text: String, language: String): String
 }

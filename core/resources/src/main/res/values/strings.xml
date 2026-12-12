@@ -561,4 +561,9 @@
     <string name="comments_replies_failed">Could not load the replies. Press OK to try again.</string>
     <string name="comments_more_failed">Could not load more replies. Press OK to try again.</string>
     <string name="comments_replies_hint">Press OK to show the replies.</string>
+    <string name="comments_translate_hint">Hold OK to translate</string>
+    <string name="comments_original_hint">Translated by Google. Hold OK for the original</string>
+    <string name="comments_translating">Translating...</string>
+    <string name="comments_translate_same">Already in your language</string>
+    <string name="comments_translate_failed">Could not translate. Hold OK to try again</string>
 </resources>

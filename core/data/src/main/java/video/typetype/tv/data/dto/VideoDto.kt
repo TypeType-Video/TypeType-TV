@@ -141,6 +141,12 @@ data class CommentsPageDto(
 )
 
 @Serializable
+data class CommentTranslationRequest(val text: String, val language: String)
+
+@Serializable
+data class CommentTranslationDto(val text: String = "")
+
+@Serializable
 data class BlockedItemDto(
     val url: String = "",
     val name: String? = null,

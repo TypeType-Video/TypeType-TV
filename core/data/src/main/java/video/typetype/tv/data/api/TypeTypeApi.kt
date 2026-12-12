@@ -10,6 +10,8 @@ import video.typetype.tv.data.dto.BulletCommentsDto
 import video.typetype.tv.data.dto.ChannelPageDto
 import video.typetype.tv.data.dto.ChannelPlaylistsDto
 import video.typetype.tv.data.dto.ChannelPageRequest
+import video.typetype.tv.data.dto.CommentTranslationDto
+import video.typetype.tv.data.dto.CommentTranslationRequest
 import video.typetype.tv.data.dto.CommentsPageDto
 import video.typetype.tv.data.dto.ChannelPodcastsDto
 import video.typetype.tv.data.dto.DeArrowDto
@@ -160,6 +162,12 @@ class TypeTypeApi(private val client: ApiClient) {
 
     suspend fun commentReplies(videoUrl: String, repliesPage: String): CommentsPageDto =
         client.get("comments/replies", CommentsPageDto.serializer(), mapOf("url" to videoUrl, "repliesPage" to repliesPage))
+
+    suspend fun translateComment(text: String, language: String): CommentTranslationDto = client.post(
+        "comments/translate",
+        client.json.encodeToString(CommentTranslationRequest(text, language)),
+        CommentTranslationDto.serializer(),
+    )
 
     suspend fun bulletComments(videoUrl: String): BulletCommentsDto =
         client.get("bullet-comments", BulletCommentsDto.serializer(), mapOf("url" to videoUrl))

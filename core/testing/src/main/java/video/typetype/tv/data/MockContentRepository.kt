@@ -161,6 +161,8 @@ class MockContentRepository(
 
     override suspend fun comments(videoUrl: String, page: String?): CommentsPage = CommentsPage(emptyList(), null, false)
 
+    override suspend fun translateComment(text: String, language: String): String = text
+
     override suspend fun commentReplies(videoUrl: String, repliesPage: String): CommentsPage = CommentsPage(emptyList(), null, false)
 
     override suspend fun channel(url: String, page: String?, tab: ChannelTab, sort: ChannelSort?, query: String?): ChannelPage {
