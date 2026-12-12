@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.Video
 import video.typetype.tv.resources.R
 import android.view.KeyEvent as AndroidKeyEvent
@@ -22,17 +23,25 @@ import android.view.KeyEvent as AndroidKeyEvent
 // and play it at once (the Play/Pause key). The app provides it, so every screen with cards behaves the same;
 // onClosed gives the focus back to the card that opened the menu.
 interface VideoMenu {
-    fun open(video: Video, playlist: PlaylistContext?, onClosed: () -> Unit)
+    fun open(video: Video, listing: CardListing?, onClosed: () -> Unit)
 
     fun play(video: Video)
 }
 
 val LocalVideoMenu = staticCompositionLocalOf<VideoMenu?> { null }
 
-// One of the viewer's own playlists, open on screen: its cards offer to remove the video from it.
-class PlaylistContext(val id: String, val name: String, val onRemoved: (Video) -> Unit)
+// Where the cards on screen are listed, when the viewer can take one out of there. onRemoved drops the card and moves
+// the focus.
+sealed interface CardListing {
+    val onRemoved: (Video) -> Unit
 
-val LocalPlaylistContext = compositionLocalOf<PlaylistContext?> { null }
+    // One of the viewer's own playlists.
+    class Playlist(val id: String, val name: String, override val onRemoved: (Video) -> Unit) : CardListing
+
+    class Place(val place: HiddenPlace, override val onRemoved: (Video) -> Unit) : CardListing
+}
+
+val LocalCardListing = compositionLocalOf<CardListing?> { null }
 
 // What a video card needs: the long press, the remote's Menu and Play/Pause keys, the focus to return to, and the
 // same menu entry for TalkBack.
@@ -70,13 +79,13 @@ class VideoMenuTarget internal constructor(
 @Composable
 fun rememberVideoMenuTarget(video: Video): VideoMenuTarget {
     val menu = LocalVideoMenu.current
-    val playlist = LocalPlaylistContext.current
+    val listing = LocalCardListing.current
     val focus = remember { FocusRequester() }
     val label = stringResource(R.string.video_menu_open)
-    return remember(menu, playlist, video, label) {
+    return remember(menu, listing, video, label) {
         VideoMenuTarget(
             focus = focus,
-            open = menu?.let { { it.open(video, playlist) { focus.requestFocus() } } },
+            open = menu?.let { { it.open(video, listing) { focus.requestFocus() } } },
             play = menu?.let { { it.play(video) } },
             label = label,
         )

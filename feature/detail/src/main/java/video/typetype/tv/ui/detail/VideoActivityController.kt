@@ -5,7 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.VideoActivity
 import video.typetype.tv.data.VideoActivityRepository
@@ -38,8 +40,11 @@ class VideoActivityController(
     fun setWatchLater(video: Video, enabled: Boolean) =
         change(activity.copy(watchLater = enabled)) { repository.setWatchLater(video, enabled) }
 
-    fun setFavorite(video: Video, enabled: Boolean) =
-        change(activity.copy(favorite = enabled)) { repository.setFavorite(video, enabled) }
+    fun setLiked(video: Video, enabled: Boolean) =
+        change(activity.copy(liked = enabled, disliked = activity.disliked && !enabled)) { repository.setLiked(video, enabled) }
+
+    fun setDisliked(video: Video, enabled: Boolean) =
+        change(activity.copy(disliked = enabled, liked = activity.liked && !enabled)) { repository.setDisliked(video, enabled) }
 
     fun setSubscribed(video: Video, enabled: Boolean) =
         change(activity.copy(subscribed = enabled)) { repository.setSubscribed(video.channel, enabled) }
@@ -50,7 +55,8 @@ class VideoActivityController(
         failed = false
         scope.launch {
             try {
-                call()
+                // The menu or the player may close before the server answers.
+                withContext(NonCancellable) { call() }
             } catch (failure: ApiException) {
                 activity = previous
                 failed = true

@@ -31,13 +31,24 @@ class SubscriptionFeed(private val load: suspend (page: String?) -> Subscription
         videos = first.videos
     }
 
+    // Drops a video the viewer hid and answers the one that took its place, for the focus.
+    fun remove(video: Video): Video? {
+        val current = videos ?: return null
+        val index = current.indexOfFirst { it.id == video.id }
+        if (index < 0) return null
+        val remaining = current - current[index]
+        videos = remaining
+        return remaining.getOrNull(index.coerceAtMost(remaining.lastIndex))
+    }
+
     suspend fun loadMore() {
         val page = nextPage ?: return
-        val current = videos ?: return
-        if (loadingMore) return
+        if (videos == null || loadingMore) return
         loadingMore = true
         try {
             val more = load(page)
+            // Read once the page is here: the viewer may have hidden a video meanwhile.
+            val current = videos.orEmpty()
             val known = current.mapTo(HashSet()) { it.id }
             nextPage = more.nextPage
             videos = current + more.videos.filter { known.add(it.id) }

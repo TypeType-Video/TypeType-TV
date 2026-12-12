@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.RecommendedPage
 import video.typetype.tv.data.Shelf
@@ -57,6 +58,7 @@ class HomeLoader(
         val featuredIds = featured.map { it.id }.toSet()
         val continueWatching = if (visibility.hideContinueWatching) emptyList() else {
             sources.history.await().getOrNull().orEmpty()
+                .filterNot { it.hiddenFromContinue }
                 .mapNotNull { it.toVideo(resume = true, visibility.watchedThresholdPercent) }
                 .filter { it.resumeFraction != null }
                 .filter(inServices)
@@ -66,11 +68,11 @@ class HomeLoader(
         val rows = answer?.takeIf { primary == ContentSource.YouTube }?.let { recommendedPage(it, answered, featuredIds, plainShelf) }
         val top = listOf(
             shelf("notifications", R.string.shelf_notifications, sources.notifications.videos(blocked).filter(inServices)),
-            shelf("continue", R.string.shelf_continue, blocked.filter(continueWatching)),
+            shelf(HiddenPlace.Continue.id, R.string.shelf_continue, blocked.filter(continueWatching)),
         ).filter { it.videos.isNotEmpty() }
         val trendingShelf = Shelf(HomeLaterShelves.trendingId(primary), texts.text(trendingTitle(primary)), trending)
         val rest = listOfNotNull(plainShelf.takeIf { rows == null }) + listOf(
-            shelf("subscriptions", R.string.shelf_subscriptions, sources.subscriptions.videos(blocked).filter(inServices)),
+            shelf(HiddenPlace.Subscriptions.id, R.string.shelf_subscriptions, sources.subscriptions.videos(blocked).filter(inServices)),
             trendingShelf,
         )
         val shelves = top + rest.filter { it.videos.isNotEmpty() }

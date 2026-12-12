@@ -31,7 +31,7 @@ class HomeServicesLoadTest {
     private fun items(vararg urls: String) = urls.joinToString(",", "[", "]", transform = ::item)
 
     private fun history(vararg urls: String) = urls.joinToString(",", "[", "]") {
-        """{"url":"$it","title":"T","duration":300,"progress":100,"channelName":"C"}"""
+        """{"url":"$it","title":"T","duration":300,"progress":100,"channelName":"C","hiddenFromContinue":${it == youtube("hidden")}}"""
     }
 
     private val bilibili = "https://www.bilibili.com/video/BV1aa411c7aa"
@@ -55,7 +55,7 @@ class HomeServicesLoadTest {
                         "5" -> """{"items":${items(bilibili)}}"""
                         else -> """{"items":${items(youtube("a"), youtube("b"), bilibili)}}"""
                     }
-                    "history" -> history(youtube("h"), nico)
+                    "history" -> history(youtube("hidden"), youtube("h"), nico)
                     "subscriptions/feed" -> """{"videos":${items(youtube("s"), bilibili)}}"""
                     "trending" -> when (service) {
                         "5" -> items(bilibili, youtube("x"))

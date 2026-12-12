@@ -80,12 +80,12 @@ class NavDownFromEveryTabTest {
 
     @Test
     fun libraryTab() = assertDownLeavesTheBar("Library", TopTab.Library) {
-        LibraryScreen(repository, remember { LibrarySession() }, onOpen = {})
+        LibraryScreen(repository, remember { LibrarySession() }, onOpen = {}, onOpenInPlaylist = { _, _ -> }, onPlayInPlaylist = { _, _ -> })
     }
 
     @Test
     fun subscriptionsTab() = assertDownLeavesTheBar("Subscriptions", TopTab.Subscriptions) {
-        SubscriptionsScreen(remember { SubscriptionsSession(repository) }, onOpen = {})
+        SubscriptionsScreen(remember { SubscriptionsSession(repository) }, onOpen = {}, onHidden = {})
     }
 
     @Test

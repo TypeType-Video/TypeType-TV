@@ -163,6 +163,11 @@
     <string name="comments_replies_failed">Impossible de charger les réponses. Appuyez sur OK pour réessayer.</string>
     <string name="comments_more_failed">Impossible de charger plus de réponses. Appuyez sur OK pour réessayer.</string>
     <string name="comments_replies_hint">Appuyez sur OK pour afficher les réponses.</string>
+    <string name="comments_translate_hint">Maintenez OK pour traduire</string>
+    <string name="comments_original_hint">Traduit par Google. Maintenez OK pour l\'original</string>
+    <string name="comments_translating">Traduction...</string>
+    <string name="comments_translate_same">Déjà dans votre langue</string>
+    <string name="comments_translate_failed">Traduction impossible. Maintenez OK pour réessayer</string>
     <string name="quality_auto">Auto</string>
     <string name="quality_auto_playing">Actuellement %1$dp</string>
     <string name="quality_height">%1$dp</string>

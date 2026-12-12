@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,16 +26,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.Shelf
 import video.typetype.tv.data.Video
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.Backdrop
+import video.typetype.tv.ui.components.CardListing
 import video.typetype.tv.ui.components.FadeVisibility
+import video.typetype.tv.ui.components.LocalCardListing
 import video.typetype.tv.ui.components.LocalStreamPrewarm
 import video.typetype.tv.ui.components.ShelfRow
 import video.typetype.tv.ui.components.ShelfSkeleton
@@ -70,6 +75,18 @@ internal fun HomeLoaded(
     val prewarm = LocalStreamPrewarm.current
     val restoreAnchor = remember { session.anchor }
     var pendingRestore by remember { mutableStateOf(restoreAnchor != null) }
+
+    // The hero holds the focus for an instant when the video menu closes: the card that gets it back stops this scroll.
+    var scrollToHero by remember { mutableStateOf<Job?>(null) }
+    // After a video is taken out of a row, the focus goes to the one that took its place, or to the top with the row.
+    var afterRemoval by remember { mutableStateOf<HomeAnchor?>(null) }
+    fun backToTop() {
+        focusedCard = null
+        scope.launch {
+            listState.scrollToItem(0)
+            playRequester.requestFocusWhenReady()
+        }
+    }
 
     var previewPlaying by remember { mutableStateOf(false) }
     var focusedShelf by remember { mutableIntStateOf(-1) }
@@ -115,13 +132,7 @@ internal fun HomeLoaded(
     }
 
     // Back from a row returns to the top first, as on other TV apps; only Back from the top leaves.
-    BackHandler(enabled = focusedCard != null) {
-        focusedCard = null
-        scope.launch {
-            listState.scrollToItem(0)
-            playRequester.requestFocusWhenReady()
-        }
-    }
+    BackHandler(enabled = focusedCard != null) { backToTop() }
 
     val target = focusedCard ?: hero
     var shown by remember { mutableStateOf(target) }
@@ -153,7 +164,7 @@ internal fun HomeLoaded(
                             focusedCard = null
                             focusedShelf = -1
                             prewarm?.focus(hero)
-                            scope.launch { listState.animateScrollToItem(0) }
+                            scrollToHero = scope.launch { listState.animateScrollToItem(0) }
                         },
                         modifier = Modifier.padding(bottom = 6.dp).graphicsLayer { alpha = rowsAlpha },
                     )
@@ -162,25 +173,39 @@ internal fun HomeLoaded(
             val shelfRow: @Composable (Int, Shelf) -> Unit = { shelfIndex, shelf ->
                 val paged = recommended?.takeIf { holder -> holder.shelves.any { it.id == shelf.id } }
                 val loadMore = paged?.let { holder -> { holder.loadMore(shelf.id, scope) { cursor -> repository.recommendedRows(cursor, chosen) } } }
-                ShelfRow(
-                    shelf = shelf,
-                    onOpen = { video, itemIndex ->
-                        session.anchor = HomeAnchor(shelfIndex, itemIndex)
-                        onOpen(video)
-                    },
-                    onFocusVideo = {
-                        focusedCard = it
-                        focusedShelf = shelfIndex
-                        if (shelf.id == paged?.shelves?.lastOrNull()?.id) loadMore?.invoke()
-                    },
-                    restoreIndex = restoreAnchor
-                        ?.takeIf { pendingRestore && it.shelfIndex == shelfIndex }
-                        ?.itemIndex,
-                    onRestored = { pendingRestore = false },
-                    loadingMore = paged?.loadingRow == shelf.id,
-                    onNearEnd = loadMore,
-                    modifier = Modifier.graphicsLayer { alpha = rowsAlpha },
-                )
+                val listing = HiddenPlace.entries.firstOrNull { it.id == shelf.id }?.let { place ->
+                    CardListing.Place(place) { hidden ->
+                        val index = shelf.videos.indexOfFirst { it.id == hidden.id }
+                        val last = shelf.videos.lastIndex - 1
+                        session.remove(place, hidden)
+                        if (last < 0) backToTop() else afterRemoval = HomeAnchor(shelfIndex, index.coerceIn(0, last))
+                    }
+                }
+                CompositionLocalProvider(LocalCardListing provides listing) {
+                    ShelfRow(
+                        shelf = shelf,
+                        onOpen = { video, itemIndex ->
+                            session.anchor = HomeAnchor(shelfIndex, itemIndex)
+                            onOpen(video)
+                        },
+                        onFocusVideo = {
+                            scrollToHero?.cancel()
+                            focusedCard = it
+                            focusedShelf = shelfIndex
+                            if (shelf.id == paged?.shelves?.lastOrNull()?.id) loadMore?.invoke()
+                        },
+                        restoreIndex = (afterRemoval ?: restoreAnchor?.takeIf { pendingRestore })
+                            ?.takeIf { it.shelfIndex == shelfIndex }
+                            ?.itemIndex,
+                        onRestored = {
+                            pendingRestore = false
+                            afterRemoval = null
+                        },
+                        loadingMore = paged?.loadingRow == shelf.id,
+                        onNearEnd = loadMore,
+                        modifier = Modifier.graphicsLayer { alpha = rowsAlpha },
+                    )
+                }
             }
             itemsIndexed(before, key = { _, shelf -> shelf.id }) { shelfIndex, shelf -> shelfRow(shelfIndex, shelf) }
             items(skeletons, key = { "recommended-skeleton-$it" }) { ShelfSkeleton() }

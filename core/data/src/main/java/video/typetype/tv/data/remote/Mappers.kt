@@ -42,9 +42,13 @@ internal fun VideoItemDto.toVideo(keepShorts: Boolean = false): Video? {
         genre = "",
         description = HtmlText.plain(shortDescription.orEmpty()),
         isLive = isLive || streamType == "live_stream",
+        isLiveRecording = isLiveRecording(isLive || streamType == "live_stream", isPostLive, isLiveContent, duration),
         thumbnailUrl = thumbnailUrl,
     )
 }
+
+private fun isLiveRecording(live: Boolean, postLive: Boolean, liveContent: Boolean, duration: Long) =
+    !live && (postLive || liveContent && duration > 0L)
 
 internal fun LibraryVideoDto.toVideo(resume: Boolean, watchedThresholdPercent: Int = 0): Video? {
     val url = link
@@ -77,6 +81,7 @@ internal fun StreamDto.toVideo(url: String): Video = Video(
     genre = category,
     description = HtmlText.plain(description),
     isLive = streamType == "live_stream",
+    isLiveRecording = isLiveRecording(streamType == "live_stream", isPostLive, isLiveContent, duration),
     quality = qualityLabel(),
     chapters = streamSegments.map { Chapter(it.title, it.startTimeSeconds, thumbnailUrl = it.previewUrl) },
     thumbnailUrl = thumbnailUrl,

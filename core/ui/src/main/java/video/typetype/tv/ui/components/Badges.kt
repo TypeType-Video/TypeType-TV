@@ -41,6 +41,18 @@ fun LiveBadge(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun RecordingBadge(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(Color(0xB309090B))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        BasicText(text, style = Type.Label.copy(color = Palette.TextHigh))
+    }
+}
+
+@Composable
 fun QualityBadge(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier

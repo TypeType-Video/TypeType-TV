@@ -35,6 +35,7 @@ internal fun PreferenceRow(
     preferences: PlayerPreferences,
     actions: PlayerControlActions,
     channel: Channel?,
+    thumbs: PlayerThumbs?,
     originFocus: Map<ControlOrigin, FocusRequester>,
     modifier: Modifier = Modifier,
 ) {
@@ -47,17 +48,22 @@ internal fun PreferenceRow(
         preferences.audioLabel,
         toggleLabel.takeIf { preferences.commentsAvailable },
         preferences.qualityLabel.takeIf { preferences.qualityAvailable },
-        commentsLabel.takeIf { preferences.commentsPanelAvailable },
     )
-    val circles = if (channel != null) 3 else 2
+    val circles = 2 + (if (channel != null) 1 else 0) + (if (thumbs != null) 2 else 0)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.CenterEnd) {
-        // With long labels the row would run into the playback buttons: the choices then show as round buttons that
-        // name their value when focused. The comments button keeps its label.
-        val compact = remember(labels, circles, maxWidth) {
-            val widths = labels.map { label -> with(density) { measurer.measure(label, Type.Button).size.width.toDp() }.value }
-            RowFit.overflows(widths, circles, maxWidth.value)
+        // With long labels the row would run into the playback buttons: the comments then show as a round button, whose
+        // icon says enough, and if that is not enough so do the choices, which name their value when focused.
+        val (commentsCompact, compact) = remember(labels, commentsLabel, preferences.commentsPanelAvailable, circles, maxWidth) {
+            fun width(label: String) = with(density) { measurer.measure(label, Type.Button).size.width.toDp() }.value
+            val choices = labels.map(::width)
+            if (preferences.commentsPanelAvailable) {
+                RowFit.overflows(choices + width(commentsLabel), circles, maxWidth.value) to
+                    RowFit.overflows(choices, circles + 1, maxWidth.value)
+            } else {
+                false to RowFit.overflows(choices, circles, maxWidth.value)
+            }
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(RowFit.GAP_DP.dp, Alignment.End),
@@ -108,8 +114,8 @@ internal fun PreferenceRow(
                 )
             }
             if (preferences.commentsPanelAvailable) {
-                PillButton(
-                    compact = true,
+                ChoiceButton(
+                    compact = commentsCompact,
                     label = commentsLabel,
                     icon = Icons.Rounded.ChatBubbleOutline,
                     onClick = actions.onOpenComments,
@@ -117,6 +123,7 @@ internal fun PreferenceRow(
                     description = stringResource(R.string.player_open_comments_description),
                 )
             }
+            thumbs?.let { ThumbButtons(it) }
             if (channel != null) {
                 AvatarButton(
                     imageUrl = channel.avatarUrl,

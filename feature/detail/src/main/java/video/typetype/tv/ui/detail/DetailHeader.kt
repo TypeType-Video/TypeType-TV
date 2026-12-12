@@ -20,8 +20,6 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -52,8 +50,13 @@ import video.typetype.tv.ui.components.LiveBadge
 import video.typetype.tv.ui.components.PillButton
 import video.typetype.tv.ui.components.ProgressLine
 import video.typetype.tv.ui.components.QualityBadge
+import video.typetype.tv.ui.components.RecordingBadge
 import video.typetype.tv.ui.components.ServiceBadge
 import video.typetype.tv.ui.components.TextLabel
+import video.typetype.tv.ui.components.dislikeAction
+import video.typetype.tv.ui.components.dislikeIcon
+import video.typetype.tv.ui.components.likeAction
+import video.typetype.tv.ui.components.likeIcon
 import video.typetype.tv.ui.util.knownDuration
 import video.typetype.tv.ui.util.formatTimeLeft
 import video.typetype.tv.ui.util.metaLine
@@ -71,7 +74,6 @@ fun DetailHeader(
     modifier: Modifier = Modifier,
 ) {
     val saved = activity.watchLater
-    val favorite = activity.favorite
     val subscribed = activity.subscribed
     Column(
         modifier = modifier.padding(start = Dimens.SafeStart, top = Dimens.SafeTop + 34.dp),
@@ -89,6 +91,7 @@ fun DetailHeader(
         ) {
             video.source?.let { ServiceBadge(it) }
             if (video.isLive) LiveBadge(stringResource(R.string.badge_live))
+            if (video.isLiveRecording) RecordingBadge(stringResource(R.string.badge_replay))
             if (video.quality.isNotBlank()) QualityBadge(video.quality)
             TextLabel(
                 statsLine(video, knownDuration(video.durationSeconds)),
@@ -136,7 +139,7 @@ fun DetailHeader(
                     onFocused = onFocusButtons,
                 )
             }
-            if (video.isLive && video.startOverId != null) {
+            if (video.isLive && video.liveRecording != null) {
                 PillButton(
                     label = stringResource(R.string.detail_start_over),
                     icon = Icons.Rounded.Replay,
@@ -153,9 +156,19 @@ fun DetailHeader(
                     onFocused = onFocusButtons,
                 )
                 PillButton(
-                    label = stringResource(if (favorite) R.string.detail_favorited else R.string.detail_favorite),
-                    icon = if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    onClick = { actions.onFavorite(!favorite) },
+                    label = stringResource(R.string.video_like),
+                    icon = likeIcon(activity.liked),
+                    onClick = { actions.onLike(!activity.liked) },
+                    emphasized = activity.liked,
+                    description = likeAction(activity.liked),
+                    onFocused = onFocusButtons,
+                )
+                PillButton(
+                    label = stringResource(R.string.video_dislike),
+                    icon = dislikeIcon(activity.disliked),
+                    onClick = { actions.onDislike(!activity.disliked) },
+                    emphasized = activity.disliked,
+                    description = dislikeAction(activity.disliked),
                     onFocused = onFocusButtons,
                 )
                 PillButton(

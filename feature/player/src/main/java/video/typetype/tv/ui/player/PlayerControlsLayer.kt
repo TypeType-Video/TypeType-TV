@@ -6,6 +6,7 @@ import video.typetype.tv.data.PlaybackSetup
 import video.typetype.tv.data.Video
 import video.typetype.tv.playback.PlayerHandle
 import video.typetype.tv.ui.components.FadeVisibility
+import video.typetype.tv.ui.detail.VideoActivityController
 
 // The controls over the picture, wired to the session: every panel they open remembers which control opened it.
 @Composable
@@ -15,9 +16,11 @@ internal fun PlayerControlsLayer(
     state: PlayerUiState,
     session: PlayerSession,
     choices: PlayerChoices,
+    activity: VideoActivityController,
     preferences: PlayerPreferences,
     onToggleComments: () -> Unit,
     queue: List<Video>,
+    onPrevious: () -> Unit,
     onOpenNext: (Video) -> Unit,
     setup: PlaybackSetup,
     seek: FocusRequester,
@@ -33,7 +36,7 @@ internal fun PlayerControlsLayer(
             actions = PlayerControlActions(
                 onTogglePlay = session::togglePlay,
                 onSeekBy = session::seekBy,
-                onPrevious = { player.seekTo(0L) },
+                onPrevious = onPrevious,
                 onNext = { next?.let(onOpenNext) },
                 onToggleCaptions = { choices.captionIndex = (choices.captionIndex + 1) % (handle.captionLanguages.size + 1) },
                 onOpenQuality = { session.openPanel(PlayerPanel.Quality, fromMenu = false, from = ControlOrigin.Quality) },
@@ -64,6 +67,7 @@ internal fun PlayerControlsLayer(
                     session.relatedOpen = false
                 },
             ),
+            thumbs = activity.thumbs(video),
             sponsorSegments = setup.sponsorSegments,
             scrubMillis = session.scrub.target,
             storyboard = setup.storyboard,

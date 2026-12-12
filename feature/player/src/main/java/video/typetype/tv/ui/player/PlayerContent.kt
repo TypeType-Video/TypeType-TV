@@ -62,6 +62,7 @@ fun PlayerContent(
     handle: PlayerHandle,
     video: Video?,
     queue: List<Video>,
+    previous: Video?,
     setup: PlaybackSetup,
     qualityCap: Int?,
     choices: PlayerChoices,
@@ -110,8 +111,10 @@ fun PlayerContent(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    RecordPlayback(video.takeUnless { handle.isLive }, player, repository)
-    ReportPresence(video.takeUnless { handle.isLive }, player, repository)
+    // A recording still growing plays as a live but is a video to resume; the live itself saves its recording's spot.
+    RecordPlayback(video.takeUnless { handle.isLive && !handle.isRecording }, player, repository)
+    RecordLiveRecording(video.takeIf { handle.isLive && !handle.isRecording }, player, repository)
+    ReportPresence(video, handle.isLive, player, repository)
     SkipSponsorSegments(setup.sponsorSegments, preferences.skipSponsors, preferences.muteSponsors, player, session.notice)
     LaunchedEffect(handle, captionIndex) { handle.selectCaption(handle.captionLanguages.getOrNull(captionIndex - 1)?.tag) }
     LaunchedEffect(handle, speedIndex) { player.setPlaybackSpeed(SPEED_CHOICES[speedIndex]) }
@@ -154,7 +157,8 @@ fun PlayerContent(
     }
 
     BackHandler(enabled = session.handlesBack(upNextVisible)) { session.back(upNextVisible) }
-    val remoteKeys = remoteKeyActions(player, state, session, choices, handle.captionLanguages.size) { next?.let(onOpenNext) }
+    val playPrevious = previousAction(player, previous, onOpenNext)
+    val remoteKeys = remoteKeyActions(player, state, session, choices, handle.captionLanguages.size, { next?.let(onOpenNext) }, playPrevious)
     Box(
         // The window has no background of its own; with the chat column the picture is letterboxed, and the
         // strips around it would otherwise keep whatever was drawn there before (the hidden controls).
@@ -227,6 +231,7 @@ fun PlayerContent(
                 state = state,
                 session = session,
                 choices = choices,
+                activity = activity,
                 preferences = playerPreferences(
                     handle, heights, qualityCap, preferences.maxHeight, captionIndex,
                     commentsAvailable = bulletComments.isNotEmpty() || chatAvailable,
@@ -237,6 +242,7 @@ fun PlayerContent(
                 ),
                 onToggleComments = { if (chatAvailable) choices.chatOn = !choices.chatOn else commentsOn = !commentsOn },
                 queue = queue,
+                onPrevious = playPrevious,
                 onOpenNext = onOpenNext,
                 setup = setup,
                 seek = seek,

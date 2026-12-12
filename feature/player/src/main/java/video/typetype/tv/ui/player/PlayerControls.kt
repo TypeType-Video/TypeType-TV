@@ -108,6 +108,7 @@ fun PlayerControls(
     scrubMillis: Long? = null,
     storyboard: Storyboard? = null,
     related: RelatedVideos = RelatedVideos(),
+    thumbs: PlayerThumbs? = null,
     originFocus: Map<ControlOrigin, FocusRequester> = remember { ControlOrigin.entries.associateWith { FocusRequester() } },
 ) {
     val markers = remember(video.chapters, sponsorSegments, state.durationMillis) {
@@ -146,7 +147,10 @@ fun PlayerControls(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TransportRow(state, actions, playRequester)
-                    PreferenceRow(preferences, actions, video.channel.takeIf { it.url.isNotBlank() }, originFocus, Modifier.weight(1f, fill = false))
+                    PreferenceRow(
+                        preferences, actions, video.channel.takeIf { it.url.isNotBlank() }, thumbs, originFocus,
+                        Modifier.weight(1f, fill = false),
+                    )
                 }
             }
             if (related.open) {

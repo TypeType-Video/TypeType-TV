@@ -31,7 +31,7 @@ internal object ContentSettings {
     private val landingLabels = listOf(
         R.string.settings_start_home,
         R.string.settings_start_history,
-        R.string.settings_start_favorites,
+        R.string.settings_start_liked,
         R.string.settings_start_watch_later,
     )
 

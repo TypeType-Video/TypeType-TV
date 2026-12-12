@@ -54,7 +54,7 @@ class RemoteUserSettings(
         return StartupPreferences(
             landing = when (text(settings, "defaultLandingPage")) {
                 "history" -> LandingPage.History
-                "favorites" -> LandingPage.Favorites
+                "favorites" -> LandingPage.Liked
                 "watch-later" -> LandingPage.WatchLater
                 else -> LandingPage.Home
             },

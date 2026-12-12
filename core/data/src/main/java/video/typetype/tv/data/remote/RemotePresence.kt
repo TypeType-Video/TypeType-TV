@@ -35,7 +35,9 @@ class RemotePresence(
             when (report) {
                 PresenceReport.Online -> api.activity(identity())
                 is PresenceReport.Started -> playbackStart(report)
-                is PresenceReport.Progress -> if (announcing) api.playbackProgress(playback(report.video, report.positionMs, report.paused))
+                is PresenceReport.Progress -> if (announcing) {
+                    api.playbackProgress(playback(report.video, report.positionMs, report.paused, report.live, report.speed))
+                }
                 PresenceReport.Stopped -> stop()
             }
         } catch (failure: ApiException) {
@@ -44,8 +46,7 @@ class RemotePresence(
     }
 
     private suspend fun playbackStart(report: PresenceReport.Started) {
-        if (!report.video.isOnDemand()) return
-        api.playbackStart(playback(report.video, report.positionMs, report.paused))
+        api.playbackStart(playback(report.video, report.positionMs, report.paused, report.live, report.speed))
         announcing = true
     }
 
@@ -55,11 +56,10 @@ class RemotePresence(
         api.playbackStop(identity())
     }
 
-    private fun Video.isOnDemand(): Boolean = durationSeconds > 0
-
     private fun identity() = DevicePresenceRequest(CLIENT_NAME, device.clientVersion, device.id, device.name, DEVICE_TYPE)
 
-    private fun playback(video: Video, positionMs: Long, paused: Boolean) = PlaybackPresenceRequest(
+    // A live has no duration: the server and the plugins that follow it read the missing duration as a live.
+    private fun playback(video: Video, positionMs: Long, paused: Boolean, live: Boolean, speed: Float) = PlaybackPresenceRequest(
         clientName = CLIENT_NAME,
         clientVersion = device.clientVersion,
         deviceId = device.id,
@@ -69,8 +69,11 @@ class RemotePresence(
         title = video.title,
         thumbnail = video.thumbnailUrl,
         channelName = video.channel.name.takeIf { it.isNotBlank() },
+        channelUrl = video.channel.url.takeIf { it.isNotBlank() },
         positionMs = positionMs.coerceAtLeast(0L),
-        durationMs = video.durationSeconds * MILLIS_PER_SECOND,
+        durationMs = (video.durationSeconds * MILLIS_PER_SECOND).takeIf { !live && it > 0 },
+        isLive = live,
+        playbackSpeed = speed,
         paused = paused,
     )
 

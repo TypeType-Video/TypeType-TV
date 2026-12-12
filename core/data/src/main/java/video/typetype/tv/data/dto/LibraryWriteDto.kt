@@ -67,6 +67,9 @@ data class SavePlaylistRequest(val url: String)
 data class BlockVideoRequest(val url: String)
 
 @Serializable
+data class HiddenVideoRequest(val url: String, val place: String, val hidden: Boolean)
+
+@Serializable
 data class BlockChannelRequest(
     val url: String,
     val name: String? = null,

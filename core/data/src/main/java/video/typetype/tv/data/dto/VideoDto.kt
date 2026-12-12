@@ -20,6 +20,8 @@ data class VideoItemDto(
     val uploaderVerified: Boolean = false,
     val shortDescription: String? = null,
     val isLive: Boolean = false,
+    val isPostLive: Boolean = false,
+    val isLiveContent: Boolean = false,
 )
 
 @Serializable
@@ -83,6 +85,7 @@ data class LibraryVideoDto(
     val viewCount: Long = -1,
     val publishedAt: Long = -1,
     val watchedAt: Long = 0,
+    val hiddenFromContinue: Boolean = false,
 ) {
     val link: String get() = url ?: videoUrl ?: ""
 }
@@ -136,6 +139,12 @@ data class CommentsPageDto(
     val nextpage: String? = null,
     val commentsDisabled: Boolean = false,
 )
+
+@Serializable
+data class CommentTranslationRequest(val text: String, val language: String)
+
+@Serializable
+data class CommentTranslationDto(val text: String = "")
 
 @Serializable
 data class BlockedItemDto(

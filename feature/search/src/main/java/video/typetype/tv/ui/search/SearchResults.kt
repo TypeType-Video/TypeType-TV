@@ -55,6 +55,7 @@ import video.typetype.tv.ui.components.PillButton
 import video.typetype.tv.ui.components.SkeletonBox
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.components.VideoThumbnail
+import video.typetype.tv.ui.components.videoCardDescription
 import video.typetype.tv.ui.components.rememberVideoMenuTarget
 import video.typetype.tv.ui.util.LoadMoreNearEnd
 import video.typetype.tv.ui.util.metaLine
@@ -117,7 +118,7 @@ fun ResultList(
 
 @Composable
 private fun ResultRow(video: Video, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.card_description, video.title, video.channel.name)
+    val description = videoCardDescription(video)
     val prewarm = LocalStreamPrewarm.current
     val menu = rememberVideoMenuTarget(video)
     FocusSurface(

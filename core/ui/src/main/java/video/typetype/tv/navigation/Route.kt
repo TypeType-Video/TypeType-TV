@@ -20,7 +20,7 @@ sealed interface Route {
     data object Search : Route
     data object Library : Route
     data object Settings : Route
-    data class Detail(val videoId: String, val preview: Video? = null) : Route
+    data class Detail(val videoId: String, val preview: Video? = null, val playlist: PlaylistQueue? = null) : Route
     data class Channel(val url: String) : Route
     data class Playlist(val url: String) : Route
     data class Podcast(val url: String) : Route
@@ -29,6 +29,7 @@ sealed interface Route {
         val continued: Boolean = false,
         val preview: Video? = null,
         val fromStart: Boolean = false,
+        val playlist: PlaylistQueue? = null,
     ) : Route
 }
 
