@@ -33,8 +33,6 @@ import androidx.compose.ui.Modifier
 import video.typetype.tv.data.AccountBadge
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.device.HomeServices
-import video.typetype.tv.data.LibrarySection
-import video.typetype.tv.data.LandingPage
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.Connectivity
 import video.typetype.tv.navigation.MockNavigator
@@ -103,20 +101,7 @@ fun AppRoot(
     LaunchedEffect(activeTab) {
         if (activeTab != null) lastTab = activeTab
     }
-    LaunchedEffect(repository) {
-        val startup = repository.startupPreferences()
-        if (sessions.search.query.isEmpty()) sessions.search.source = startup.searchSource
-        val section = when (startup.landing) {
-            LandingPage.History -> LibrarySection.History
-            LandingPage.Favorites -> LibrarySection.Favorites
-            LandingPage.WatchLater -> LibrarySection.WatchLater
-            LandingPage.Home -> null
-        }
-        if (section != null && navigator.current == Route.Home && navigator.stack.size == 1) {
-            sessions.library.selected = section
-            navigator.selectTab(Route.Library)
-        }
-    }
+    ApplyStartupPreferences(repository, sessions, navigator)
     BackHandler(enabled = navigator.canPop()) { navigator.pop() }
     // On a tab, the first Back takes the focus up to the tabs, as on YouTube's TV app; only the next one leaves.
     val navEntry = remember { FocusRequester() }
