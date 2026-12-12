@@ -62,6 +62,7 @@ fun PlayerContent(
     handle: PlayerHandle,
     video: Video?,
     queue: List<Video>,
+    previous: Video?,
     setup: PlaybackSetup,
     qualityCap: Int?,
     choices: PlayerChoices,
@@ -156,7 +157,8 @@ fun PlayerContent(
     }
 
     BackHandler(enabled = session.handlesBack(upNextVisible)) { session.back(upNextVisible) }
-    val remoteKeys = remoteKeyActions(player, state, session, choices, handle.captionLanguages.size) { next?.let(onOpenNext) }
+    val playPrevious = previousAction(player, previous, onOpenNext)
+    val remoteKeys = remoteKeyActions(player, state, session, choices, handle.captionLanguages.size, { next?.let(onOpenNext) }, playPrevious)
     Box(
         // The window has no background of its own; with the chat column the picture is letterboxed, and the
         // strips around it would otherwise keep whatever was drawn there before (the hidden controls).
@@ -239,6 +241,7 @@ fun PlayerContent(
                 ),
                 onToggleComments = { if (chatAvailable) choices.chatOn = !choices.chatOn else commentsOn = !commentsOn },
                 queue = queue,
+                onPrevious = playPrevious,
                 onOpenNext = onOpenNext,
                 setup = setup,
                 seek = seek,

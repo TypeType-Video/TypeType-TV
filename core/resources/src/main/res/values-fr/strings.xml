@@ -14,6 +14,8 @@
     <string name="card_description_status">%1$s, %2$s, %3$s</string>
     <string name="card_status_live">en direct</string>
     <string name="card_status_replay">rediffusion d\'un direct</string>
+    <string name="playlist_play_all">Tout lire</string>
+    <string name="playlist_shuffle">Lecture aléatoire</string>
     <string name="badge_live">EN DIRECT</string>
     <string name="badge_replay">REDIFFUSION</string>
     <string name="badge_short">SHORT</string>

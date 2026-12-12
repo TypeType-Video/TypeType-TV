@@ -18,6 +18,7 @@ internal fun PlayerControlsLayer(
     preferences: PlayerPreferences,
     onToggleComments: () -> Unit,
     queue: List<Video>,
+    onPrevious: () -> Unit,
     onOpenNext: (Video) -> Unit,
     setup: PlaybackSetup,
     seek: FocusRequester,
@@ -33,7 +34,7 @@ internal fun PlayerControlsLayer(
             actions = PlayerControlActions(
                 onTogglePlay = session::togglePlay,
                 onSeekBy = session::seekBy,
-                onPrevious = { player.seekTo(0L) },
+                onPrevious = onPrevious,
                 onNext = { next?.let(onOpenNext) },
                 onToggleCaptions = { choices.captionIndex = (choices.captionIndex + 1) % (handle.captionLanguages.size + 1) },
                 onOpenQuality = { session.openPanel(PlayerPanel.Quality, fromMenu = false, from = ControlOrigin.Quality) },

@@ -37,6 +37,7 @@ import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.Connectivity
 import video.typetype.tv.navigation.MockNavigator
 import video.typetype.tv.playback.PlaybackProvider
+import video.typetype.tv.navigation.PlaylistQueue
 import video.typetype.tv.navigation.Route
 import video.typetype.tv.navigation.TopTab
 import video.typetype.tv.navigation.routeTransition
@@ -134,6 +135,8 @@ fun AppRoot(
         }
     }
     val openDetail: (Video) -> Unit = { navigator.push(Route.Detail(it.id, it)) }
+    val openInPlaylist: (Video, PlaylistQueue?) -> Unit = { video, queue -> navigator.push(Route.Detail(video.id, video, queue)) }
+    val playInPlaylist: (Video, PlaylistQueue) -> Unit = { video, queue -> navigator.push(Route.Player(video.id, preview = video, playlist = queue)) }
     val scope = rememberCoroutineScope()
     val prewarm = remember(repository) { StreamPrewarm(repository::prewarm, scope) }
     val playbackPreload = remember(repository, playback) {
@@ -208,6 +211,8 @@ fun AppRoot(
                         repository = repository,
                         session = sessions.library,
                         onOpen = openDetail,
+                        onOpenInPlaylist = openInPlaylist,
+                        onPlayInPlaylist = playInPlaylist,
                     )
                     Route.Subscriptions -> SubscriptionsScreen(session = sessions.subscriptions, onOpen = openDetail)
                     Route.Live -> LiveScreen(repository = repository, session = sessions.live, onOpen = openDetail)
@@ -217,20 +222,25 @@ fun AppRoot(
                         preview = route.preview,
                         repository = repository,
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
-                        onPlay = { video, fromStart -> navigator.push(Route.Player(video.id, preview = video, fromStart = fromStart)) },
+                        onPlay = { video, fromStart ->
+                            val playlist = route.playlist?.takeIf { video.id in it }
+                            navigator.push(Route.Player(video.id, preview = video, fromStart = fromStart, playlist = playlist))
+                        },
                         onOpen = openDetail,
                     )
                     is Route.Playlist -> PlaylistScreen(
                         url = route.url,
                         kind = CollectionKind.Playlist,
                         repository = repository,
-                        onOpen = openDetail,
+                        onOpen = openInPlaylist,
+                        onPlay = playInPlaylist,
                     )
                     is Route.Podcast -> PlaylistScreen(
                         url = route.url,
                         kind = CollectionKind.Podcast,
                         repository = repository,
-                        onOpen = openDetail,
+                        onOpen = openInPlaylist,
+                        onPlay = playInPlaylist,
                     )
                     is Route.Channel -> ChannelScreen(
                         url = route.url,
@@ -244,7 +254,10 @@ fun AppRoot(
                         repository = repository,
                         playback = playback,
                         connectivity = connectivity,
-                        onOpenNext = { navigator.replaceTop(Route.Player(it.id, continued = true, preview = it)) },
+                        onOpenNext = {
+                            val playlist = route.playlist?.takeIf { queue -> it.id in queue }
+                            navigator.replaceTop(Route.Player(it.id, continued = true, preview = it, playlist = playlist))
+                        },
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
                         onOpenPlaylist = { navigator.push(Route.Playlist(it)) },
                     )

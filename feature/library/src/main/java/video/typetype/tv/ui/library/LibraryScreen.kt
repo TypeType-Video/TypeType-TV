@@ -61,12 +61,21 @@ import video.typetype.tv.ui.components.VideoCard
 import video.typetype.tv.ui.components.VideoGridSkeleton
 import video.typetype.tv.ui.util.requestFocusWhenReady
 import video.typetype.tv.ui.util.trapFocusDown
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import video.typetype.tv.navigation.PlaylistQueue
+import video.typetype.tv.navigation.start
+import video.typetype.tv.ui.components.PillButton
+import kotlin.random.Random
 
 @Composable
 fun LibraryScreen(
     repository: ContentRepository,
     session: LibrarySession,
     onOpen: (Video) -> Unit,
+    onOpenInPlaylist: (Video, PlaylistQueue) -> Unit,
+    onPlayInPlaylist: (Video, PlaylistQueue) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var items by remember { mutableStateOf<List<Video>?>(null) }
@@ -145,7 +154,10 @@ fun LibraryScreen(
                             videos = loaded,
                             onOpen = {
                                 session.restoreVideoId = it.id
-                                onOpen(it)
+                                if (playlist != null) onOpenInPlaylist(it, PlaylistQueue(loaded)) else onOpen(it)
+                            },
+                            onPlay = if (playlist == null) null else { shuffled: Boolean ->
+                                PlaylistQueue(loaded, shuffleSeed = if (shuffled) Random.nextLong() else null).start(onPlayInPlaylist)
                             },
                             restoreId = focusAfterRemoval ?: restoreId?.takeIf { pendingRestore },
                             fallback = selectedRequester,
@@ -165,6 +177,7 @@ fun LibraryScreen(
 private fun LibraryGrid(
     videos: List<Video>,
     onOpen: (Video) -> Unit,
+    onPlay: ((Boolean) -> Unit)?,
     restoreId: String?,
     fallback: FocusRequester,
     onRestored: () -> Unit,
@@ -184,7 +197,13 @@ private fun LibraryGrid(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        TextLabel(pluralStringResource(R.plurals.library_items, videos.size, videos.size), Type.Label)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TextLabel(pluralStringResource(R.plurals.library_items, videos.size, videos.size), Type.Label)
+            if (onPlay != null) {
+                PillButton(stringResource(R.string.playlist_play_all), { onPlay(false) }, icon = Icons.Rounded.PlayArrow, compact = true)
+                PillButton(stringResource(R.string.playlist_shuffle), { onPlay(true) }, icon = Icons.Rounded.Shuffle, compact = true)
+            }
+        }
         Spacer(Modifier.height(12.dp))
         LazyVerticalGrid(
             state = gridState,

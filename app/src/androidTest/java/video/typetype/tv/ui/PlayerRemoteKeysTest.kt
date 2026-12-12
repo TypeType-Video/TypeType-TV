@@ -16,7 +16,7 @@ class PlayerRemoteKeysTest {
         play = { calls += "play" },
         pause = { calls += "pause" },
         next = { calls += "next" },
-        startOver = { calls += "start" },
+        previous = { calls += "previous" },
         toggleCaptions = { calls += "captions" },
         openPanel = { calls += it.name },
         seekToFraction = { calls += "seek $it" },
@@ -32,7 +32,7 @@ class PlayerRemoteKeysTest {
         assertTrue(press(AndroidKeyEvent.KEYCODE_MENU))
         assertTrue(press(AndroidKeyEvent.KEYCODE_MEDIA_NEXT))
         assertTrue(press(AndroidKeyEvent.KEYCODE_MEDIA_PREVIOUS))
-        assertEquals(listOf("captions", PlayerPanel.Info.name, PlayerPanel.Menu.name, "next", "start"), calls)
+        assertEquals(listOf("captions", PlayerPanel.Info.name, PlayerPanel.Menu.name, "next", "previous"), calls)
     }
 
     @Test

@@ -37,10 +37,17 @@ fun PlayerScreen(
     val controller = remember(videoId) {
         PlaybackController(context, videoId, repository, playback, connectivity, choices, scope, fromStart = route.fromStart)
     }
-    var queue by remember(videoId) { mutableStateOf<List<Video>>(emptyList()) }
+    val playlist = route.playlist
+    var related by remember(videoId) { mutableStateOf<List<Video>>(emptyList()) }
     var comments by remember(videoId) { mutableStateOf<List<BulletComment>>(emptyList()) }
     LaunchedEffect(videoId) { controller.start() }
-    LaunchedEffect(videoId) { queue = runCatching { repository.related(videoId) }.getOrDefault(emptyList()) }
+    LaunchedEffect(videoId) { playlist?.loadAhead(videoId) }
+    // A playlist plays its own videos first; the related ones only follow its last video, as on the web.
+    val upcoming = playlist?.upcoming(videoId).orEmpty()
+    LaunchedEffect(videoId, upcoming.isEmpty()) {
+        if (upcoming.isEmpty()) related = runCatching { repository.related(videoId) }.getOrDefault(emptyList())
+    }
+    val queue = upcoming.ifEmpty { related }
     LaunchedEffect(videoId) { comments = tryLoad({}) { repository.bulletComments(videoId) }.orEmpty() }
     DisposableEffect(controller) { onDispose { controller.release() } }
     when (val phase = controller.phase) {
@@ -50,6 +57,7 @@ fun PlayerScreen(
                 handle = phase.handle,
                 video = controller.video ?: preview,
                 queue = queue,
+                previous = playlist?.previous(videoId),
                 startWithControls = !route.continued,
                 setup = controller.setup,
                 qualityCap = controller.qualityCap,
