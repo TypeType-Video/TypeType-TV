@@ -85,7 +85,7 @@ class PlaybackController(
     fun setQuality(cap: Int?) {
         qualityCap = cap
         chosenQuality = cap != null
-        val live = (phase as? PlaybackPhase.Playing)?.handle?.takeIf { it.isLive }
+        val live = (phase as? PlaybackPhase.Playing)?.handle?.takeIf { it.adaptsInPlace }
         if (live != null) {
             live.capVideoHeight(cap)
             return
@@ -117,7 +117,9 @@ class PlaybackController(
         }
         resumeFromMs = failed.player.currentPosition.coerceAtLeast(0L)
         failed.release()
-        val verdict = error?.let { PlaybackFailureClassifier.classify(it) }
+        val liveOverSabr = failed.isLive && !failed.adaptsInPlace
+        if (liveOverSabr) provider.liveSabrFailed(videoId)
+        val verdict = error?.takeUnless { liveOverSabr }?.let { PlaybackFailureClassifier.classify(it) }
         if (verdict is PlaybackVerdict.Permanent) {
             phase = PlaybackPhase.Failed(UiMessage(R.string.player_error_rejected, verdict.requestId))
             return
@@ -130,7 +132,7 @@ class PlaybackController(
     // opens the video again in another one; when there is no other codec, it opens one quality lower and stays there
     // for the rest of this video.
     private fun recoverDecoder(failed: PlayerHandle, error: PlaybackException): Boolean {
-        if (failed.isLive || !PlaybackFailureClassifier.isDecoder(error)) return false
+        if (failed.adaptsInPlace || !PlaybackFailureClassifier.isDecoder(error)) return false
         // The player forgets its format once the renderer failed; the error keeps the one that was playing.
         val format = (error as? ExoPlaybackException)?.rendererFormat ?: failed.player.videoFormat
         val otherCodec = format?.sampleMimeType?.let(provider::decoderFailed) == true
@@ -149,7 +151,7 @@ class PlaybackController(
     private var steppedForFrames = false
 
     fun framesStruggling(handle: PlayerHandle) {
-        if (chosenQuality || steppedForFrames || handle.isLive || (phase as? PlaybackPhase.Playing)?.handle !== handle) return
+        if (chosenQuality || steppedForFrames || handle.adaptsInPlace || (phase as? PlaybackPhase.Playing)?.handle !== handle) return
         steppedForFrames = true
         val playing = handle.player.videoFormat?.let { VideoTier.of(it.width, it.height) }?.takeIf { it > 0 } ?: return
         qualityCap = QualitySteps.below(handle.heights, playing) ?: return

@@ -8,7 +8,7 @@ import kotlinx.coroutines.async
 
 internal class PreparedSabr(val session: SabrSession, val loader: SabrWindowLoader, val firstWindow: PlaybackWindow)
 
-internal data class SabrTarget(val videoId: String, val tuple: PlaybackTuple, val startMs: Long)
+internal data class SabrTarget(val videoId: String, val tuple: PlaybackTuple, val startMs: Long, val live: Boolean = false)
 
 // Like the Android app, the session of a video about to be played is prepared ahead, so its first window is ready when
 // the player opens it. Two at most, each kept two minutes, well within the four minutes the server keeps an idle

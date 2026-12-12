@@ -173,10 +173,11 @@ class TypeTypeApi(private val client: ApiClient) {
         client.get("bullet-comments", BulletCommentsDto.serializer(), mapOf("url" to videoUrl))
 
     suspend fun streamBootstrap(videoUrl: String, anonymous: Boolean = false): StreamDto =
-        client.get("streams/youtube/sabr/bootstrap", StreamDto.serializer(), mapOf("url" to videoUrl), anonymous)
+        client.get("streams/youtube/sabr/bootstrap", StreamDto.serializer(), youtubeStream(videoUrl), anonymous)
 
     suspend fun streamFor(videoUrl: String, anonymous: Boolean = false): StreamDto {
-        val endpoint = when (ContentSource.of(videoUrl)) {
+        val source = ContentSource.of(videoUrl)
+        val endpoint = when (source) {
             ContentSource.YouTube -> "streams/youtube/sabr"
             ContentSource.BiliBili -> "streams/bilibili"
             ContentSource.NicoNico -> "streams/niconico"
@@ -185,6 +186,10 @@ class TypeTypeApi(private val client: ApiClient) {
                 ApiFailure(FailureCategory.Contract, null, "unsupported_source", "This video source is not supported", null),
             )
         }
-        return client.get(endpoint, StreamDto.serializer(), mapOf("url" to videoUrl), anonymous)
+        val query = if (source == ContentSource.YouTube) youtubeStream(videoUrl) else mapOf("url" to videoUrl)
+        return client.get(endpoint, StreamDto.serializer(), query, anonymous)
     }
+
+    // A server that knows liveSabr adds the SABR formats of a running live to its HLS playlist.
+    private fun youtubeStream(videoUrl: String) = mapOf("url" to videoUrl, "liveSabr" to "true")
 }

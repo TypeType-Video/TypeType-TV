@@ -86,7 +86,7 @@ fun PlayerContent(
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    val state = rememberPlayerUiState(player, handle.isRecording)
+    val state = rememberPlayerUiState(player, handle.isRecording, liveOverSabr = handle.isLive && !handle.adaptsInPlace)
     val session = remember(player) { PlayerSession(player, state, startWithControls) }
     RemotePlaybackEffect(player, state, session, video)
     val captionIndex = choices.captionIndex
@@ -174,7 +174,7 @@ fun PlayerContent(
     ) {
         val chatAvailable = handle.isLive && (video?.source == ContentSource.YouTube || video?.id?.let(TwitchUrls::channelLogin) != null)
         val chatUrl = video?.id?.takeIf { choices.chatOn && chatAvailable && !state.isEnded }
-        val heights = if (handle.isLive) state.trackHeights else handle.heights
+        val heights = if (handle.adaptsInPlace) state.trackHeights else handle.heights
         val opening = !state.hasFirstFrame && !state.isPlaying && !choices.audioOnly
         // With the live chat on, the picture keeps the left part of the screen and the chat its own column,
         // as YouTube's TV app does, so no message covers the stream.
