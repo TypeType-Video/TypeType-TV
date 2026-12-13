@@ -7,7 +7,13 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import java.io.IOException
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.flow.MutableStateFlow
+import video.typetype.tv.data.net.ApiJson
+import video.typetype.tv.data.net.RawResponse
+import video.typetype.tv.data.net.refusedByYoutube
+import video.typetype.tv.data.net.repairDelayMillis
 
 // Retries failed media loads inside the player, so a network hiccup or a busy server never throws the buffer away: SABR
 // "not ready yet" answers follow the server's pace, temporary server errors back off, and a lost connection is waited
@@ -16,15 +22,18 @@ import java.util.concurrent.ConcurrentHashMap
 @UnstableApi
 class MediaLoadErrorPolicy(
     private val online: () -> Boolean = { true },
+    private val youtubeRepair: MutableStateFlow<Boolean> = MutableStateFlow(false),
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     private val delegate: LoadErrorHandlingPolicy = DefaultLoadErrorHandlingPolicy(),
 ) : LoadErrorHandlingPolicy by delegate {
     private val firstFailureAt = ConcurrentHashMap<Long, Long>()
+    private val refusedLoads: MutableSet<Long> = Collections.newSetFromMap(ConcurrentHashMap())
 
     override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
         val failure = loadErrorInfo.exception
         val response = failure.response()
         if (response != null) {
+            youtubeDelayMs(loadErrorInfo.loadEventInfo.loadTaskId, response)?.let { return it }
             return when (response.responseCode) {
                 SabrMediaPaths.RETRY_CODE -> preparationDelayMs(loadErrorInfo.errorCount, response.responseBody)
                 in TRANSIENT_STATUSES -> backoffMs(loadErrorInfo.errorCount, MAX_STATUS_RETRIES, response.headerFields.retryAfterMs())
@@ -42,7 +51,17 @@ class MediaLoadErrorPolicy(
 
     override fun onLoadTaskConcluded(loadTaskId: Long) {
         firstFailureAt.remove(loadTaskId)
+        if (refusedLoads.remove(loadTaskId) && refusedLoads.isEmpty()) youtubeRepair.value = false
         delegate.onLoadTaskConcluded(loadTaskId)
+    }
+
+    private fun youtubeDelayMs(loadTaskId: Long, response: HttpDataSource.InvalidResponseCodeException): Long? {
+        val failure = RawResponse(response.responseCode, response.responseBody.toString(Charsets.UTF_8), null, null).toFailure(ApiJson.instance)
+        if (!failure.refusedByYoutube) return null
+        if (!failure.recovering) return C.TIME_UNSET
+        refusedLoads += loadTaskId
+        youtubeRepair.value = true
+        return failure.repairDelayMillis
     }
 
     private fun transportDelayMs(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {

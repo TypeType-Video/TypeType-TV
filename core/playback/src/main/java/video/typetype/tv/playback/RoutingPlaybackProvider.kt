@@ -7,6 +7,7 @@ import video.typetype.tv.data.TwitchUrls
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.FailureCategory
+import video.typetype.tv.data.net.refusedByYoutube
 import video.typetype.tv.data.session.Backend
 import video.typetype.tv.data.session.StreamAccess
 import kotlinx.coroutines.withTimeoutOrNull
@@ -41,7 +42,8 @@ class RoutingPlaybackProvider(
         if (request.preview || !liveSabr.suits(videoUrl, request.stream, request.maxHeight)) return null
         val opened = try {
             withTimeoutOrNull(LIVE_SABR_TIMEOUT_MILLIS) { youtube.open(context, videoUrl, request) }
-        } catch (_: IOException) {
+        } catch (failure: IOException) {
+            if ((failure as? ApiException)?.failure?.refusedByYoutube == true) throw failure
             null
         }
         if (opened == null) liveSabr.refuse(videoUrl)

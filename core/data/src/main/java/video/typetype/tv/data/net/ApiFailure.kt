@@ -26,6 +26,7 @@ data class ApiFailure(
     val plugin: String? = null,
     val youtubeUrl: String? = null,
     val youtubeConnectUrl: String? = null,
+    val recovering: Boolean = false,
 )
 
 class ApiException(

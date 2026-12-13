@@ -5,8 +5,14 @@ import dev.typetype.player.PlaybackWindow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 
-internal class PreparedSabr(val session: SabrSession, val loader: SabrWindowLoader, val firstWindow: PlaybackWindow)
+internal class PreparedSabr(
+    val session: SabrSession,
+    val loader: SabrWindowLoader,
+    val firstWindow: PlaybackWindow,
+    val youtubeRepair: MutableStateFlow<Boolean>,
+)
 
 internal data class SabrTarget(val videoId: String, val tuple: PlaybackTuple, val startMs: Long, val live: Boolean = false)
 
