@@ -30,6 +30,7 @@ class PlayerUiState {
     var isLive by mutableStateOf(false)
     var liveOffsetMillis by mutableLongStateOf(0L)
     var videoAspect by mutableFloatStateOf(DEFAULT_ASPECT)
+    val isOpening: Boolean get() = !hasFirstFrame && !isPlaying
 }
 
 const val DEFAULT_ASPECT = 16f / 9f

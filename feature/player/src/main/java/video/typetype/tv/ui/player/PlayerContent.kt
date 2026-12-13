@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +77,7 @@ fun PlayerContent(
     onOpenChannel: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
     startWithControls: Boolean = true,
+    openingMessage: Int? = null,
 ) {
     val player = handle.player
     val preferences = setup.preferences
@@ -175,7 +177,10 @@ fun PlayerContent(
         val chatAvailable = handle.isLive && (video?.source == ContentSource.YouTube || video?.id?.let(TwitchUrls::channelLogin) != null)
         val chatUrl = video?.id?.takeIf { choices.chatOn && chatAvailable && !state.isEnded }
         val heights = if (handle.adaptsInPlace) state.trackHeights else handle.heights
-        val opening = !state.hasFirstFrame && !state.isPlaying && !choices.audioOnly
+        val opening = state.isOpening && !choices.audioOnly
+        val stalled = state.isBuffering && !state.isEnded && !opening
+        val repairing by handle.youtubeRepair.collectAsState()
+        val stallMessage = rememberRepairMessage(repairing, waiting = stalled || opening, key = opening)
         // With the live chat on, the picture keeps the left part of the screen and the chat its own column,
         // as YouTube's TV app does, so no message covers the stream.
         // A side panel takes the right of the screen and the picture shrinks into what is left, whole.
@@ -204,7 +209,8 @@ fun PlayerContent(
                     openEndScreen(element, onOpenNext, onOpenPlaylist, onOpenChannel)
                 },
             )
-            BufferingSpinner(state.isBuffering && !state.isEnded && !opening, Modifier.align(Alignment.Center))
+            BufferingSpinner(stalled || openingMessage != null && !opening, Modifier.align(Alignment.Center))
+            YoutubeRepairLine((stallMessage ?: openingMessage).takeUnless { opening }, Modifier.align(Alignment.Center))
             Column(
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = Dimens.SafeEnd, top = Dimens.SafeTop + 12.dp),
                 horizontalAlignment = Alignment.End,
@@ -222,7 +228,7 @@ fun PlayerContent(
                 modifier = Modifier.align(Alignment.TopEnd).width(CHAT_WIDTH).fillMaxHeight(),
             )
         }
-        OpeningPoster(video, opening)
+        OpeningPoster(video, opening, message = openingMessage ?: stallMessage)
         val current = video
         if (current != null) {
             PlayerControlsLayer(

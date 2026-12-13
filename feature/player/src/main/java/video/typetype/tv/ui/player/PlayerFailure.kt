@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import video.typetype.tv.resources.R
+import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.theme.Type
 import video.typetype.tv.ui.components.MessageText
@@ -43,14 +44,18 @@ fun PlayerFailure(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onStartOver: (() -> Unit)? = null,
+    video: Video? = null,
 ) {
     val retry = remember { FocusRequester() }
     val blocked = message?.link?.retry == false
+    // Nothing is wrong with the video itself: keep it in view, with the reason alone.
+    val serverRefused = message?.textRes == R.string.player_youtube_blocked
     LaunchedEffect(blocked) { if (!blocked) retry.requestFocusWhenReady() }
     Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        if (serverRefused && video != null) PosterImage(video)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            TextLabel(stringResource(R.string.player_error_title), Type.Headline)
-            MessageText(message?.takeIf { it.requestId != null || it.textRes != R.string.player_error_title })
+            TextLabel(stringResource(if (serverRefused) R.string.player_youtube_blocked else R.string.player_error_title), Type.Headline)
+            MessageText(message?.takeIf { !serverRefused && (it.requestId != null || it.textRes != R.string.player_error_title) })
             if (!blocked) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(
                     label = stringResource(R.string.state_retry),

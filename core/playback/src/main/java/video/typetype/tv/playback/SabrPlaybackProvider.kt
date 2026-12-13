@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.dto.SabrSessionRequest
 import video.typetype.tv.data.dto.StreamDto
@@ -67,7 +68,7 @@ class SabrPlaybackProvider(
             playbackPositionUs = { tracker.currentMs() * MICROS_PER_MILLI },
             windowLoader = loader,
             dataSourceFactory = SabrRetryDataSource.Factory(OkHttpDataSource.Factory(backend.mediaHttp)),
-            loadErrorHandlingPolicy = MediaLoadErrorPolicy(online),
+            loadErrorHandlingPolicy = MediaLoadErrorPolicy(online, prepared.youtubeRepair),
         )
         val captions = CaptionChoice.languages(request.subtitles)
         val source = SubtitleSources.attach(media, captions, OkHttpDataSource.Factory(subtitleHttp))
@@ -86,6 +87,7 @@ class SabrPlaybackProvider(
             captionLanguages = captions.map { CaptionLanguage(it.language, it.label) },
             isLive = live != null,
             adaptsInPlace = false,
+            youtubeRepair = prepared.youtubeRepair,
         ) {
             tracker.stop()
             loader.release()
@@ -112,11 +114,13 @@ class SabrPlaybackProvider(
         val created = access.anonymousFirst { backend.sabr.createSession(target.videoId, sessionRequest, it) }
         trace?.step("session")
         val session = SabrSession(target.videoId, tuple, created, target.live)
+        val youtubeRepair = MutableStateFlow(false)
         val loader = SabrWindowLoader(
             backend.sabr,
             session,
             SabrWindowMapper(backend.apiBase),
             CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            youtubeRepair = youtubeRepair,
         )
         val firstWindow = try {
             loader.firstWindow(if (target.live) created.startTimeMs else target.startMs)
@@ -125,7 +129,7 @@ class SabrPlaybackProvider(
             throw error
         }
         trace?.step("first window")
-        return PreparedSabr(session, loader, firstWindow)
+        return PreparedSabr(session, loader, firstWindow, youtubeRepair)
     }
 
     // A preparation that failed, or was dropped, leaves the player to prepare its own session.

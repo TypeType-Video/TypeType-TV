@@ -10,7 +10,7 @@ data class RetryPolicy(
     fun isRetryable(failure: ApiFailure): Boolean = when (failure.category) {
         FailureCategory.Network -> true
         FailureCategory.RateLimited -> true
-        FailureCategory.Server -> failure.status == null || failure.status in TRANSIENT_STATUSES
+        FailureCategory.Server -> !failure.refusedByYoutube && (failure.status == null || failure.status in TRANSIENT_STATUSES)
         else -> false
     }
 

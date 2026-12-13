@@ -62,6 +62,9 @@ class NavToContentFocusTest {
         play.assertIsFocused()
         play.performKeyInput { pressKey(Key.DirectionUp) }
         rule.waitForIdle()
+        node("Refresh").assertIsFocused()
+        node("Refresh").performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
         services.assertIsFocused()
         services.performKeyInput { pressKey(Key.DirectionUp) }
         rule.waitForIdle()
@@ -75,6 +78,8 @@ class NavToContentFocusTest {
     fun theServicesMenuOpensWithOkAndBackClosesIt() {
         showHome(HomeSession())
         play.performKeyInput { pressKey(Key.DirectionUp) }
+        rule.waitForIdle()
+        node("Refresh").performKeyInput { pressKey(Key.DirectionRight) }
         rule.waitForIdle()
         services.performKeyInput { pressKey(Key.DirectionCenter) }
         rule.waitForIdle()

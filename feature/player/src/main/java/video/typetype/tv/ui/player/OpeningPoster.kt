@@ -29,7 +29,12 @@ import video.typetype.tv.ui.components.TextLabel
 private const val POSTER_ALPHA = 0.32f
 
 @Composable
-fun OpeningPoster(video: Video?, visible: Boolean, modifier: Modifier = Modifier) {
+internal fun PosterImage(video: Video) {
+    AsyncImage(video.thumbnailUrl, null, Modifier.fillMaxSize().alpha(POSTER_ALPHA), contentScale = ContentScale.Crop)
+}
+
+@Composable
+fun OpeningPoster(video: Video?, visible: Boolean, modifier: Modifier = Modifier, message: Int? = null) {
     AnimatedVisibility(
         visible = visible,
         enter = EnterTransition.None,
@@ -38,12 +43,7 @@ fun OpeningPoster(video: Video?, visible: Boolean, modifier: Modifier = Modifier
     ) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (video != null) {
-                AsyncImage(
-                    video.thumbnailUrl,
-                    null,
-                    Modifier.fillMaxSize().alpha(POSTER_ALPHA),
-                    contentScale = ContentScale.Crop,
-                )
+                PosterImage(video)
                 Column(
                     Modifier
                         .align(Alignment.BottomStart)
@@ -55,6 +55,7 @@ fun OpeningPoster(video: Video?, visible: Boolean, modifier: Modifier = Modifier
                 }
             }
             BufferingSpinner(true, Modifier.align(Alignment.Center))
+            YoutubeRepairLine(message, Modifier.align(Alignment.Center))
         }
     }
 }
