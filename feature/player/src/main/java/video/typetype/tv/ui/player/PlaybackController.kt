@@ -3,6 +3,7 @@ package video.typetype.tv.ui.player
 import android.content.Context
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.PlaybackException
@@ -23,7 +24,10 @@ import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PlaybackSetup
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.ApiException
+import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.Connectivity
+import video.typetype.tv.data.net.refusedByYoutube
+import video.typetype.tv.data.net.repairDelayMillis
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.playback.PlaybackRequests
 import video.typetype.tv.playback.PlayerHandle
@@ -70,6 +74,12 @@ class PlaybackController(
     var qualityCap by mutableStateOf<Int?>(null)
         private set
 
+    var repairing by mutableStateOf(false)
+        private set
+
+    var openings by mutableIntStateOf(0)
+        private set
+
     private var audioTrack: String? = null
     private var setupLoaded = false
     private var resumeFromMs: Long? = if (fromStart) 0L else null
@@ -100,10 +110,14 @@ class PlaybackController(
         launch()
     }
 
-    fun retry() = launch()
+    fun retry() {
+        phase = PlaybackPhase.Opening
+        launch()
+    }
 
     fun startOver() {
         resumeFromMs = 0L
+        phase = PlaybackPhase.Opening
         launch()
     }
 
@@ -117,6 +131,11 @@ class PlaybackController(
         }
         resumeFromMs = failed.player.currentPosition.coerceAtLeast(0L)
         failed.release()
+        error?.let(PlaybackFailureClassifier::youtubeRefusal)?.let { refusal ->
+            phase = if (refusal.recovering) PlaybackPhase.Opening else PlaybackPhase.Failed(failureMessage(ApiException(refusal)))
+            if (refusal.recovering) launch()
+            return
+        }
         val liveOverSabr = failed.isLive && !failed.adaptsInPlace
         if (liveOverSabr) provider.liveSabrFailed(videoId)
         val verdict = error?.takeUnless { liveOverSabr }?.let { PlaybackFailureClassifier.classify(it) }
@@ -184,6 +203,8 @@ class PlaybackController(
     private fun launch() {
         job?.cancel()
         val previous = (phase as? PlaybackPhase.Playing)?.handle
+        repairing = false
+        openings++
         job = scope.launch(main) {
             previous?.player?.pause()
             connect()
@@ -192,7 +213,7 @@ class PlaybackController(
     }
 
     private suspend fun connect() {
-        val startedAt = clock()
+        var startedAt = clock()
         var attempt = 0
         while (true) {
             try {
@@ -202,16 +223,32 @@ class PlaybackController(
                 resumeFromMs = null
                 return
             } catch (failure: IOException) {
+                val refusal = (failure as? ApiException)?.failure?.takeIf { it.recovering }
+                if (refusal != null) {
+                    awaitRepair(refusal)
+                    attempt = 0
+                    startedAt = clock()
+                    continue
+                }
                 attempt++
                 val refused = (failure as? ApiException)?.failure?.code == RESUME_REFUSED
                 if (refused || !policy.isRecoverable(failure) || policy.isExhausted(clock() - startedAt)) {
-                    phase = PlaybackPhase.Failed(failureMessage(failure), canStartOver = openedAtMs > 0)
+                    phase = PlaybackPhase.Failed(failureMessage(failure), canStartOver = openedAtMs > 0 && (failure as? ApiException)?.failure?.refusedByYoutube != true)
                     return
                 }
-                phase = PlaybackPhase.Reconnecting(attempt, offline = !connectivity.online.value)
+                if (!repairing || !connectivity.online.value) phase = PlaybackPhase.Reconnecting(attempt, offline = !connectivity.online.value)
                 waitBeforeRetry(attempt, startedAt)
             }
         }
+    }
+
+    // The setup read while YouTube refuses the server has no stream: read again, it brings back the captions, the
+    // sponsor segments and the manifest of a live.
+    private suspend fun awaitRepair(refusal: ApiFailure) {
+        repairing = true
+        setupLoaded = setup.stream != null
+        if (phase !is PlaybackPhase.Playing) phase = PlaybackPhase.Opening
+        delay(refusal.repairDelayMillis)
     }
 
     private suspend fun openOnce(): PlayerHandle {
@@ -243,7 +280,9 @@ class PlaybackController(
 
     private val recoveredListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_READY) inPlaceAttempts = 0
+            if (playbackState != Player.STATE_READY) return
+            inPlaceAttempts = 0
+            repairing = false
         }
     }
 

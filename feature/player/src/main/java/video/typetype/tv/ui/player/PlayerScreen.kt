@@ -15,6 +15,7 @@ import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.Video
 import video.typetype.tv.navigation.Route
 import video.typetype.tv.data.net.Connectivity
+import video.typetype.tv.data.net.throughYoutubeRepair
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.ui.util.tryLoad
 
@@ -45,11 +46,12 @@ fun PlayerScreen(
     // A playlist plays its own videos first; the related ones only follow its last video, as on the web.
     val upcoming = playlist?.upcoming(videoId).orEmpty()
     LaunchedEffect(videoId, upcoming.isEmpty()) {
-        if (upcoming.isEmpty()) related = runCatching { repository.related(videoId) }.getOrDefault(emptyList())
+        if (upcoming.isEmpty()) related = runCatching { throughYoutubeRepair { repository.related(videoId) } }.getOrDefault(emptyList())
     }
     val queue = upcoming.ifEmpty { related }
-    LaunchedEffect(videoId) { comments = tryLoad({}) { repository.bulletComments(videoId) }.orEmpty() }
+    LaunchedEffect(videoId) { comments = tryLoad({}) { throughYoutubeRepair { repository.bulletComments(videoId) } }.orEmpty() }
     DisposableEffect(controller) { onDispose { controller.release() } }
+    val repairMessage = rememberRepairMessage(controller.repairing, waiting = true, key = controller.openings)
     when (val phase = controller.phase) {
         is PlaybackPhase.Playing -> {
             FrameDropWatch(phase.handle.player) { controller.framesStruggling(phase.handle) }
@@ -69,6 +71,7 @@ fun PlayerScreen(
                 onPlayerError = { error -> controller.onPlayerError(phase.handle, error) },
                 onOpenNext = onOpenNext,
                 modifier = modifier,
+                openingMessage = repairMessage,
                 onOpenChannel = onOpenChannel,
                 onOpenPlaylist = onOpenPlaylist,
             )
@@ -79,7 +82,8 @@ fun PlayerScreen(
             onRetry = controller::retry,
             onStartOver = controller::startOver.takeIf { phase.canStartOver },
             modifier = modifier,
+            video = controller.video ?: preview,
         )
-        PlaybackPhase.Opening -> OpeningPoster(controller.video ?: preview, visible = true, modifier = modifier)
+        PlaybackPhase.Opening -> OpeningPoster(controller.video ?: preview, visible = true, modifier = modifier, message = repairMessage)
     }
 }

@@ -69,6 +69,20 @@ class PlaybackControllerTest {
 
     private fun gone() = ApiException(ApiFailure(FailureCategory.NotFound, 404, "content_unavailable", "gone", "req-1"))
 
+    private fun refused(recovering: Boolean) = ApiException(
+        ApiFailure(FailureCategory.Server, 503, "provider_access_blocked", "refused", "req-2", retryAfterMillis = 0L, recovering = recovering),
+    )
+
+    private fun httpError(status: Int) = androidx.media3.common.PlaybackException(
+        "failed",
+        androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException(
+            status, "status", null, emptyMap(),
+            androidx.media3.datasource.DataSpec(android.net.Uri.parse("https://typetype.example/api/media/x")),
+            """{"requestId":"req-77"}""".toByteArray(),
+        ),
+        androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+    )
+
     private fun controller(
         provider: PlaybackProvider,
         connectivity: Connectivity = AlwaysOnline,
@@ -170,13 +184,7 @@ class PlaybackControllerTest {
         val controller = controller(provider).also { it.start() }
         awaitPhase(controller) { it is PlaybackPhase.Playing }
         val first = (controller.phase as PlaybackPhase.Playing).handle
-        val rejection = androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException(
-            422, "status", null, emptyMap(),
-            androidx.media3.datasource.DataSpec(android.net.Uri.parse("https://typetype.example/api/media/x")),
-            """{"requestId":"req-77"}""".toByteArray(),
-        )
-        val error = androidx.media3.common.PlaybackException("failed", rejection, androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { controller.onPlayerError(first, error) }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { controller.onPlayerError(first, httpError(422)) }
         awaitPhase(controller) { it is PlaybackPhase.Failed }
         val failed = controller.phase as PlaybackPhase.Failed
         assertEquals(R.string.player_error_rejected, failed.message.textRes)
@@ -218,5 +226,28 @@ class PlaybackControllerTest {
         runBlocking { delay(300) }
         assertTrue((controller.phase as PlaybackPhase.Playing).handle === first)
         assertEquals(1, provider.opens)
+    }
+
+    @Test
+    fun aRepairKeepsTheOpeningScreenUntilTheVideoStarts() {
+        val provider = provider(refused(true), refused(true), refused(true))
+        val controller = controller(provider, policy = RecoveryPolicy(windowMillis = 200, baseDelayMillis = 10, maxDelayMillis = 20))
+            .also { it.start() }
+        awaitPhase(controller) {
+            assertTrue(it is PlaybackPhase.Opening || it is PlaybackPhase.Playing)
+            it is PlaybackPhase.Playing
+        }
+        assertEquals(4, provider.opens)
+    }
+
+    @Test
+    fun aServerThatCannotRepairSaysSoAndCanBeTriedAgain() {
+        val provider = provider(refused(true), refused(false))
+        val controller = controller(provider).also { it.start() }
+        awaitPhase(controller) { it is PlaybackPhase.Failed }
+        assertEquals(R.string.player_youtube_blocked, (controller.phase as PlaybackPhase.Failed).message.textRes)
+        assertEquals(2, provider.opens)
+        controller.retry()
+        awaitPhase(controller) { it is PlaybackPhase.Playing }
     }
 }

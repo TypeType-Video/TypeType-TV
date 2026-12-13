@@ -8,7 +8,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import video.typetype.tv.data.net.ApiException
+import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.ApiJson
+import video.typetype.tv.data.net.RawResponse
+import video.typetype.tv.data.net.refusedByYoutube
 
 sealed interface PlaybackVerdict {
     data object Transient : PlaybackVerdict
@@ -31,6 +34,20 @@ object PlaybackFailureClassifier {
             PlaybackVerdict.Transient
         }
     }
+
+    // YouTube refuses the server itself, seen by the window loader or by a media load.
+    fun youtubeRefusal(error: PlaybackException): ApiFailure? =
+        generateSequence<Throwable>(error) { it.cause?.takeUnless { cause -> cause === it } }
+            .take(MAX_DEPTH)
+            .mapNotNull { cause ->
+                when (cause) {
+                    is ApiException -> cause.failure
+                    is HttpDataSource.InvalidResponseCodeException ->
+                        RawResponse(cause.responseCode, cause.responseBody.toString(Charsets.UTF_8), null, null).toFailure(ApiJson.instance)
+                    else -> null
+                }
+            }
+            .firstOrNull { it.refusedByYoutube }
 
     fun isNetwork(error: PlaybackException): Boolean {
         val causes = generateSequence<Throwable>(error) { it.cause?.takeUnless { cause -> cause === it } }.take(MAX_DEPTH).toList()

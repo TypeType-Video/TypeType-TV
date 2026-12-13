@@ -105,6 +105,9 @@
     <string name="player_reconnecting_attempt">Tentative %1$d</string>
     <string name="player_error_rejected">Le serveur a refusé de fournir ce flux.</string>
     <string name="player_error_resume_refused">YouTube refuse de reprendre cette vidéo pour l\'instant. Réessaie dans un instant, ou recommence depuis le début.</string>
+    <string name="player_youtube_repairing">YouTube bloque ce serveur. Passage à une autre connexion…</string>
+    <string name="player_youtube_repairing_long">C\'est plus long que d\'habitude. Votre vidéo démarrera toute seule.</string>
+    <string name="player_youtube_blocked">YouTube bloque ce serveur en ce moment. Réessayez plus tard.</string>
     <string name="plugin_error_timeout">%1$s a mis trop de temps à répondre. Réessaie dans un instant.</string>
     <string name="plugin_error_failed">%1$s a échoué sur cette demande. Le problème vient du plugin, pas de TypeType.</string>
     <string name="plugin_error_paused">%1$s est en pause sur ce serveur après plusieurs échecs. Réessaie plus tard.</string>

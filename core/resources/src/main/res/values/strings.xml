@@ -475,6 +475,9 @@
     <string name="confirm_cancel">Cancel</string>
     <string name="player_error_rejected">The server refused to provide this stream.</string>
     <string name="player_error_resume_refused">YouTube will not resume this video right now. Try again in a moment, or start it from the beginning.</string>
+    <string name="player_youtube_repairing">YouTube is blocking this server. Switching to another connection…</string>
+    <string name="player_youtube_repairing_long">This is taking longer than usual. Your video will start on its own.</string>
+    <string name="player_youtube_blocked">YouTube is blocking this server right now. Try again later.</string>
     <string name="plugin_error_timeout">%1$s took too long to answer. Try again in a moment.</string>
     <string name="plugin_error_failed">%1$s failed on this request. The problem is in the plugin, not in TypeType.</string>
     <string name="plugin_error_paused">%1$s is paused on this server after repeated failures. Try again later.</string>
