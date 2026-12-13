@@ -250,4 +250,18 @@ class PlaybackControllerTest {
         controller.retry()
         awaitPhase(controller) { it is PlaybackPhase.Playing }
     }
+
+    @Test
+    fun aSessionTheServerForgotIsOpenedAgainOnce() {
+        val provider = provider()
+        val controller = controller(provider).also { it.start() }
+        awaitPhase(controller) { it is PlaybackPhase.Playing }
+        val first = (controller.phase as PlaybackPhase.Playing).handle
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { controller.onPlayerError(first, httpError(404)) }
+        awaitPhase(controller) { it is PlaybackPhase.Playing && it.handle !== first }
+        val second = (controller.phase as PlaybackPhase.Playing).handle
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { controller.onPlayerError(second, httpError(404)) }
+        awaitPhase(controller) { it is PlaybackPhase.Failed }
+        assertEquals(2, provider.opens)
+    }
 }

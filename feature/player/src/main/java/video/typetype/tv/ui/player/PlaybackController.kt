@@ -10,6 +10,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlaybackException
 import java.io.IOException
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,7 @@ class PlaybackController(
     private var openedAtMs = 0L
     private var job: Job? = null
     private var inPlaceAttempts = 0
+    private var lostSessionAtMs: Long? = null
 
     fun start() = launch()
 
@@ -111,6 +113,7 @@ class PlaybackController(
     }
 
     fun retry() {
+        lostSessionAtMs = null
         phase = PlaybackPhase.Opening
         launch()
     }
@@ -139,12 +142,26 @@ class PlaybackController(
         val liveOverSabr = failed.isLive && !failed.adaptsInPlace
         if (liveOverSabr) provider.liveSabrFailed(videoId)
         val verdict = error?.takeUnless { liveOverSabr }?.let { PlaybackFailureClassifier.classify(it) }
+        if (verdict is PlaybackVerdict.Permanent && sessionMayBeLost(verdict.status)) {
+            phase = PlaybackPhase.Opening
+            launch()
+            return
+        }
         if (verdict is PlaybackVerdict.Permanent) {
             phase = PlaybackPhase.Failed(UiMessage(R.string.player_error_rejected, verdict.requestId))
             return
         }
         phase = PlaybackPhase.Reconnecting(0, offline = !connectivity.online.value)
         launch()
+    }
+
+    // A server that restarted no longer knows the session of a prepared or playing video, and a new one goes on at the
+    // same place. A second refusal there is final.
+    private fun sessionMayBeLost(status: Int): Boolean {
+        val here = resumeFromMs ?: 0L
+        val again = lostSessionAtMs?.let { abs(here - it) < SAME_PLACE_MILLIS } == true
+        lostSessionAtMs = here
+        return status in LOST_SESSION_STATUSES && !again
     }
 
     // A decoder that fails while playing fails again on the same picture. The box first sets the codec aside and
@@ -301,6 +318,8 @@ class PlaybackController(
 
     private companion object {
         const val MAX_IN_PLACE_ATTEMPTS = 2
+        const val SAME_PLACE_MILLIS = 10_000L
+        val LOST_SESSION_STATUSES = setOf(404, 410)
         const val RESUME_REFUSED = "resume_refused"
     }
 }
