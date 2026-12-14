@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import video.typetype.tv.data.ChannelSummary
 import video.typetype.tv.data.MockCatalog
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.data.SubscriptionFeedPage
 import video.typetype.tv.data.SubscriptionsRepository
 import video.typetype.tv.data.Video
@@ -21,11 +22,13 @@ class SubscriptionFeedTest {
         val asked = mutableListOf<String?>()
         var failing = false
 
-        override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage {
+        override suspend fun subscriptionFeed(page: String?, groupId: String?): SubscriptionFeedPage {
             asked += page
             if (failing) throw IOException("down")
             return pages.getValue(page)
         }
+
+        override suspend fun subscriptionGroups(): List<SubscriptionGroup> = emptyList()
 
         override suspend fun subscribedChannels(): List<ChannelSummary> = emptyList()
     }
@@ -33,7 +36,7 @@ class SubscriptionFeedTest {
     private val repository = Repository(
         mapOf(null to SubscriptionFeedPage(first, "p2"), "p2" to SubscriptionFeedPage(second, null)),
     )
-    private val feed = SubscriptionFeed(repository::subscriptionFeed)
+    private val feed = SubscriptionFeed { page -> repository.subscriptionFeed(page) }
 
     @Test
     fun theNextPageAddsOnlyVideosNotShownYet() = runBlocking {

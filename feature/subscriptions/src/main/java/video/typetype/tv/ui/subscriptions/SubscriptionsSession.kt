@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import video.typetype.tv.data.ChannelSummary
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.SubscriptionFeedPage
+import video.typetype.tv.data.SubscriptionGroup
+import video.typetype.tv.ui.util.tryLoad
 
 class SubscriptionsSession(private val repository: ContentRepository) {
     var restoreId by mutableStateOf<String?>(null)
@@ -16,13 +18,42 @@ class SubscriptionsSession(private val repository: ContentRepository) {
     var channels by mutableStateOf(SubscribedChannels(repository))
         private set
 
+    var groups by mutableStateOf<List<SubscriptionGroup>>(emptyList())
+        private set
+
+    var group by mutableStateOf<SubscriptionGroup?>(null)
+        private set
+
+    suspend fun loadGroups() {
+        val current = tryLoad({}) { repository.subscriptionGroups() } ?: return
+        groups = current
+        group?.let { selected ->
+            val updated = current.find { it.id == selected.id }
+            if (updated == null) selectGroup(null) else group = updated
+        }
+    }
+
+    private var groupFeed by mutableStateOf<SubscriptionFeed?>(null)
     private var everything by mutableStateOf(allFeed())
     private var channelFeed by mutableStateOf<SubscriptionFeed?>(null)
 
-    val feed: SubscriptionFeed get() = channelFeed ?: everything
+    val feed: SubscriptionFeed get() = channelFeed ?: groupFeed ?: everything
+
+    fun selectGroup(group: SubscriptionGroup?) {
+        if (group?.id == this.group?.id && channel == null) return
+        this.group = group
+        channel = null
+        channelFeed = null
+        restoreId = null
+        groupFeed = group?.let { chosen ->
+            SubscriptionFeed { page -> repository.subscriptionFeed(page, chosen.id) }
+        }
+    }
 
     fun select(channel: ChannelSummary?) {
         if (channel?.url == this.channel?.url) return
+        group = null
+        groupFeed = null
         this.channel = channel
         restoreId = null
         channelFeed = channel?.let { chosen ->
@@ -34,9 +65,11 @@ class SubscriptionsSession(private val repository: ContentRepository) {
         restoreId = null
         channel = null
         channelFeed = null
+        group = null
+        groupFeed = null
         everything = allFeed()
         channels = SubscribedChannels(repository)
     }
 
-    private fun allFeed() = SubscriptionFeed(repository::subscriptionFeed)
+    private fun allFeed() = SubscriptionFeed { page -> repository.subscriptionFeed(page) }
 }

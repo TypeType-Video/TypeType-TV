@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import video.typetype.tv.data.ChannelSummary
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.resources.R
 import video.typetype.tv.theme.Palette
 import video.typetype.tv.theme.Shapes
@@ -55,6 +57,9 @@ internal fun ChannelStrip(
     selected: ChannelSummary?,
     onSelect: (ChannelSummary?) -> Unit,
     selectedRequester: FocusRequester,
+    groups: List<SubscriptionGroup>,
+    selectedGroup: SubscriptionGroup?,
+    onSelectGroup: (SubscriptionGroup?) -> Unit,
 ) {
     LazyRow(
         modifier = Modifier.fillMaxWidth().focusEntersAt(selectedRequester),
@@ -62,14 +67,27 @@ internal fun ChannelStrip(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
         item(key = "all") {
+            val isSelected = selected == null && selectedGroup == null
             ChannelChip(
                 label = stringResource(R.string.subscriptions_all),
                 description = stringResource(R.string.subscriptions_all_description),
                 avatarUrl = null,
                 icon = Icons.Rounded.Subscriptions,
-                selected = selected == null,
-                onClick = { onSelect(null) },
-                modifier = if (selected == null) Modifier.focusRequester(selectedRequester) else Modifier,
+                selected = isSelected,
+                onClick = { onSelectGroup(null) },
+                modifier = if (isSelected) Modifier.focusRequester(selectedRequester) else Modifier,
+            )
+        }
+        items(groups, key = { "group:${it.id}" }) { group ->
+            val isSelected = selectedGroup?.id == group.id
+            ChannelChip(
+                label = group.name,
+                description = stringResource(R.string.subscriptions_group_description, group.name),
+                avatarUrl = null,
+                icon = Icons.Rounded.Folder,
+                selected = isSelected,
+                onClick = { onSelectGroup(group) },
+                modifier = if (isSelected) Modifier.focusRequester(selectedRequester) else Modifier,
             )
         }
         if (channels == null) {
