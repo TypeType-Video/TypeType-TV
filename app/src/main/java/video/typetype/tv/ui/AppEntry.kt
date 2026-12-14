@@ -167,9 +167,15 @@ private fun AppState(container: AppContainer, state: SessionState, scope: Corout
             val remoteRoutes = remember(current.profile.id) { RemoteRoutes() }
             val remotePlayback = remember(current.profile.id) { RemotePlaybackSlot() }
             if (!guest) {
-                RemoteControlHost(services.remote, container.remoteIdentity, remoteRoutes, remotePlayback, screensaverShowing) {
-                    wakeRequests++
-                }
+                RemoteControlHost(
+                    link = services.remote,
+                    identity = container.remoteIdentity,
+                    routes = remoteRoutes,
+                    playback = remotePlayback,
+                    screensaverShowing = screensaverShowing,
+                    followShortLink = { code -> tryLoad({}) { repository.followShortLink(code) } },
+                    onWake = { wakeRequests++ },
+                )
             }
             ScreensaverHost(
                 screensaver,

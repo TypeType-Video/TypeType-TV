@@ -29,6 +29,7 @@ fun RemoteControlHost(
     routes: RemoteRoutes,
     playback: RemotePlaybackSlot,
     screensaverShowing: Boolean,
+    followShortLink: suspend (String) -> String?,
     onWake: () -> Unit,
 ) {
     val activity = LocalActivity.current
@@ -50,7 +51,7 @@ fun RemoteControlHost(
                     RemoteKey.Mute -> activity?.adjustVolume(AudioManager.ADJUST_TOGGLE_MUTE)
                     else -> activity?.press(command.key)
                 }
-                is RemoteCommand.Type -> routes.search(command.text)
+                is RemoteCommand.Type -> routes.receive(command.text, followShortLink)
                 is RemoteCommand.Rename -> identity.rename(command.name)
             }
         }
