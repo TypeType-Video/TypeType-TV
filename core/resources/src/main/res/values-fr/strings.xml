@@ -168,6 +168,10 @@
         <item quantity="many">%1$d vidéos</item>
     </plurals>
     <string name="subscriptions_all">Toutes</string>
+    <string name="subscriptions_choose_feed">Flux d’abonnements : %1$s</string>
+    <string name="subscriptions_choose_feed_title">Flux d’abonnements</string>
+    <string name="subscriptions_all_feeds">Tous les abonnements</string>
+    <string name="subscriptions_ungrouped">Sans groupe</string>
     <string name="subscriptions_all_description">Toutes les chaînes, affiche chaque nouvelle vidéo</string>
     <string name="subscriptions_channel_description">%1$s, affiche seulement ses vidéos</string>
     <string name="subscriptions_empty_videos_title">Pas encore de vidéos</string>
