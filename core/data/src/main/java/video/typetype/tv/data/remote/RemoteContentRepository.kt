@@ -150,6 +150,8 @@ class RemoteContentRepository(
 
     override suspend fun library(section: LibrarySection): List<Video> = watch.watch { sections.videos(section) }
 
+    override suspend fun followShortLink(code: String): String = api.shortLink(code).url
+
     override suspend fun searchIdeas(): List<String> =
         runCatching { api.searchHistory() }.getOrDefault(emptyList())
             .map { it.term.trim() }

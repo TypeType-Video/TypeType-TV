@@ -27,6 +27,7 @@ import video.typetype.tv.data.dto.PlaylistDto
 import video.typetype.tv.data.dto.SearchHistoryDto
 import video.typetype.tv.data.dto.SearchResultDto
 import video.typetype.tv.data.dto.ServiceDto
+import video.typetype.tv.data.dto.ShortLinkDto
 import video.typetype.tv.data.dto.StreamDto
 import video.typetype.tv.data.dto.SubscriptionFeedDto
 import video.typetype.tv.data.dto.UserProfileDto
@@ -86,6 +87,8 @@ class TypeTypeApi(private val client: ApiClient) {
 
     suspend fun publicPlaylist(url: String, nextPage: String? = null): PublicPlaylistDto =
         client.get("playlist", PublicPlaylistDto.serializer(), mapOf("url" to url, "nextpage" to nextPage))
+
+    suspend fun shortLink(code: String): ShortLinkDto = client.get("links/b23/$code", ShortLinkDto.serializer())
 
     suspend fun channelPodcasts(channelUrl: String): ChannelPodcastsDto =
         client.get("podcasts", ChannelPodcastsDto.serializer(), mapOf("url" to channelUrl))

@@ -31,6 +31,9 @@ interface ContentRepository : VideoActivityRepository, PresenceSink, Subscriptio
         page: String? = null,
     ): SearchResults
 
+    // The page a b23.tv share link leads to.
+    suspend fun followShortLink(code: String): String? = null
+
     suspend fun libraryTabs(): List<LibrarySection>
 
     suspend fun library(section: LibrarySection): List<Video>
