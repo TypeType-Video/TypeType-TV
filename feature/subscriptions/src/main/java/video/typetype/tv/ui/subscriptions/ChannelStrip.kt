@@ -17,8 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Subscriptions
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +56,9 @@ internal fun ChannelStrip(
     selected: ChannelSummary?,
     onSelect: (ChannelSummary?) -> Unit,
     selectedRequester: FocusRequester,
-    groups: List<SubscriptionGroup>,
     selectedGroup: SubscriptionGroup?,
-    onSelectGroup: (SubscriptionGroup?) -> Unit,
+    ungrouped: Boolean,
+    onOpenPicker: () -> Unit,
 ) {
     LazyRow(
         modifier = Modifier.fillMaxWidth().focusEntersAt(selectedRequester),
@@ -67,26 +66,17 @@ internal fun ChannelStrip(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
         item(key = "all") {
-            val isSelected = selected == null && selectedGroup == null
-            ChannelChip(
-                label = stringResource(R.string.subscriptions_all),
-                description = stringResource(R.string.subscriptions_all_description),
-                avatarUrl = null,
-                icon = Icons.Rounded.Subscriptions,
-                selected = isSelected,
-                onClick = { onSelectGroup(null) },
-                modifier = if (isSelected) Modifier.focusRequester(selectedRequester) else Modifier,
+            val isSelected = selected == null
+            val label = selectedGroup?.name ?: stringResource(
+                if (ungrouped) R.string.subscriptions_ungrouped else R.string.subscriptions_all,
             )
-        }
-        items(groups, key = { "group:${it.id}" }) { group ->
-            val isSelected = selectedGroup?.id == group.id
             ChannelChip(
-                label = group.name,
-                description = stringResource(R.string.subscriptions_group_description, group.name),
+                label = label,
+                description = stringResource(R.string.subscriptions_choose_feed, label),
                 avatarUrl = null,
-                icon = Icons.Rounded.Folder,
+                icon = Icons.Rounded.ArrowDropDown,
                 selected = isSelected,
-                onClick = { onSelectGroup(group) },
+                onClick = onOpenPicker,
                 modifier = if (isSelected) Modifier.focusRequester(selectedRequester) else Modifier,
             )
         }

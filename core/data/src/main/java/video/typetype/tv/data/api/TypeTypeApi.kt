@@ -66,11 +66,11 @@ class TypeTypeApi(private val client: ApiClient) {
     suspend fun shorts(limit: Int = 20): HomeRecommendationsDto =
         client.get("recommendations/shorts", HomeRecommendationsDto.serializer(), mapOf("service" to "0", "limit" to limit.toString()))
 
-    suspend fun subscriptionsFeed(limit: Int = 24, cursor: String? = null, groupId: String? = null): SubscriptionFeedDto =
+    suspend fun subscriptionsFeed(limit: Int = 24, cursor: String? = null, groupId: String? = null, ungrouped: Boolean = false): SubscriptionFeedDto =
         client.get(
             "subscriptions/feed",
             SubscriptionFeedDto.serializer(),
-            mapOf("limit" to limit.toString(), "cursor" to cursor, "groupId" to groupId),
+            mapOf("limit" to limit.toString(), "cursor" to cursor, "groupId" to groupId, "ungrouped" to ungrouped.takeIf { it }?.toString()),
         )
 
     suspend fun subscriptionGroups(): List<SubscriptionGroupDto> =

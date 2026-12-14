@@ -96,10 +96,12 @@ class RemoteSubscriptionsTest {
 
         val first = subscriptions.subscriptionFeed(groupId = group.id)
         subscriptions.subscriptionFeed(first.nextPage, group.id)
+        subscriptions.subscriptionFeed(ungrouped = true)
         subscriptions.subscriptionFeed()
 
-        assertEquals(listOf("daily", "daily", null), feedRequests.map { it.requestUrl?.queryParameter("groupId") })
-        assertEquals(listOf(null, "c2", null), feedRequests.map { it.requestUrl?.queryParameter("cursor") })
+        assertEquals(listOf(null, null, "true", null), feedRequests.map { it.requestUrl?.queryParameter("ungrouped") })
+        assertEquals(listOf("daily", "daily", null, null), feedRequests.map { it.requestUrl?.queryParameter("groupId") })
+        assertEquals(listOf(null, "c2", null, null), feedRequests.map { it.requestUrl?.queryParameter("cursor") })
     }
 
     @Test

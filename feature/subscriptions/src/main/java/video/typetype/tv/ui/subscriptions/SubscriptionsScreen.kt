@@ -46,6 +46,7 @@ fun SubscriptionsScreen(
 ) {
     val feed = session.feed
     val channels = session.channels
+    var pickerOpen by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val selectedChip = remember { FocusRequester() }
     val restorer = remember { FocusRequester() }
@@ -63,7 +64,7 @@ fun SubscriptionsScreen(
         }
     }
     LaunchedEffect(channels, attempt) { channels.load() }
-    LaunchedEffect(channels, attempt) { session.loadGroups() }
+    LaunchedEffect(channels, attempt, pickerOpen) { session.loadGroups() }
     LaunchedEffect(feed, attempt) { feed.load() }
     LaunchedEffect(Unit) { if (restoreId == null) selectedChip.requestFocusWhenReady() }
     Box(modifier.fillMaxSize()) {
@@ -104,7 +105,7 @@ fun SubscriptionsScreen(
                 item(key = "channels", span = { GridItemSpan(maxLineSpan) }) {
                     ChannelStrip(
                         channels.channels, session.channel, session::select, selectedChip,
-                        session.groups, session.group, session::selectGroup,
+                        session.group, session.ungrouped, onOpenPicker = { pickerOpen = true },
                     )
                 }
                 feedItems(
@@ -118,6 +119,12 @@ fun SubscriptionsScreen(
                     restorer = restorer,
                 )
             }
+        }
+    }
+    if (pickerOpen) {
+        SubscriptionGroupPicker(session.groups, session.group, session.ungrouped, onDismiss = { pickerOpen = false }) { group, ungrouped ->
+            pickerOpen = false
+            session.selectGroup(group, ungrouped)
         }
     }
 }

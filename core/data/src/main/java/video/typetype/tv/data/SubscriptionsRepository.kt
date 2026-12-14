@@ -1,7 +1,7 @@
 package video.typetype.tv.data
 
 interface SubscriptionsRepository {
-    suspend fun subscriptionFeed(page: String? = null, groupId: String? = null): SubscriptionFeedPage
+    suspend fun subscriptionFeed(page: String? = null, groupId: String? = null, ungrouped: Boolean = false): SubscriptionFeedPage
 
     suspend fun subscriptionGroups(): List<SubscriptionGroup>
 

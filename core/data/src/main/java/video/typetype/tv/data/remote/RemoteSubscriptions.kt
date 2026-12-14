@@ -18,10 +18,10 @@ class RemoteSubscriptions(
     private val branding: DeArrowBranding,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) : SubscriptionsRepository {
-    override suspend fun subscriptionFeed(page: String?, groupId: String?): SubscriptionFeedPage {
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage {
         // The server answers 202 while it builds the first snapshot of the feed.
         repeat(MAX_PREPARING_RESPONSES) {
-            val dto = api.subscriptionsFeed(PAGE_SIZE, page, groupId)
+            val dto = api.subscriptionsFeed(PAGE_SIZE, page, groupId, ungrouped)
             if (dto.code != PREPARING_CODE) {
                 val videos = branding.apply(filter.allowed(dto.videos.mapNotNull { it.toVideo() }))
                 return SubscriptionFeedPage(videos, dto.nextpage?.takeIf { it.isNotBlank() && it != page })

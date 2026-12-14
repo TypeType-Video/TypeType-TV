@@ -92,7 +92,7 @@ class RemoteContentRepository(
     override suspend fun recommendedRows(cursor: String?, services: Set<ContentSource>): RecommendedPage =
         homeFeed.recommendedRows(cursor, services)
 
-    override suspend fun subscriptionFeed(page: String?, groupId: String?): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page, groupId) }
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page, groupId, ungrouped) }
 
     override suspend fun subscriptionGroups(): List<SubscriptionGroup> = watch.watch { subscriptions.subscriptionGroups() }
 
