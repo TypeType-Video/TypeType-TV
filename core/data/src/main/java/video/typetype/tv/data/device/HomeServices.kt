@@ -29,9 +29,9 @@ class HomeServices(private val store: DeviceStore) {
         if (next.isEmpty()) return false
         val builtIns = ContentSource.extractors.filter { it in next }
         store.putText(KEY, if (builtIns.isEmpty()) NONE else builtIns.joinToString(SEPARATOR) { it.name })
-        val plugins = availableState.value.filterIsInstance<PluginService>()
-        if (plugins.isNotEmpty()) {
-            val hidden = plugins.filter { it !in next }.map { it.serviceId }
+        if (source is PluginService) {
+            val hidden = if (source in next) hiddenPluginIds() - source.serviceId
+            else hiddenPluginIds() + source.serviceId
             store.putText(HIDDEN_PLUGINS_KEY, hidden.joinToString(SEPARATOR))
         }
         state.value = next
@@ -48,13 +48,15 @@ class HomeServices(private val store: DeviceStore) {
             }.toSet()
             saved.ifEmpty { ContentSource.extractors.toSet() }
         }
-        val hiddenPlugins = store.text(HIDDEN_PLUGINS_KEY, "")
-            .split(SEPARATOR)
-            .mapNotNull { it.toIntOrNull() }
-            .toSet()
-        val shownPlugins: Set<VideoService> = plugins.filter { it.serviceId !in hiddenPlugins }.toSet()
-        return (builtIns + shownPlugins).ifEmpty { (ContentSource.extractors + plugins).toSet() }
+        val hiddenPlugins = hiddenPluginIds()
+        val shownPlugins = plugins.filter { it.serviceId !in hiddenPlugins }
+        return (builtIns + shownPlugins).ifEmpty { ContentSource.extractors.toSet() }
     }
+
+    private fun hiddenPluginIds(): Set<Int> = store.text(HIDDEN_PLUGINS_KEY, "")
+        .split(SEPARATOR)
+        .mapNotNull { it.toIntOrNull() }
+        .toSet()
 
     private companion object {
         const val KEY = "home-services"

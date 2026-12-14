@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
@@ -128,13 +132,19 @@ fun HomeServicesMenu(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                available.forEachIndexed { index, source ->
-                    ServiceToggle(
-                        source = source,
-                        on = source in chosen,
-                        onToggle = { if (!onToggle(source)) refused++ },
-                        modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
-                    )
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 240.dp),
+                    contentPadding = PaddingValues(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    itemsIndexed(available, key = { _, source -> source.serviceId }) { index, source ->
+                        ServiceToggle(
+                            source = source,
+                            on = source in chosen,
+                            onToggle = { if (!onToggle(source)) refused++ },
+                            modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                        )
+                    }
                 }
                 FadeVisibility(refused > 0) {
                     TextLabel(
@@ -183,7 +193,8 @@ private fun ServicesButton(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            shown.forEach { ServiceMark(it, 18) }
+            shown.take(3).forEach { ServiceMark(it, 18) }
+            if (shown.size > 3) BasicText("+${shown.size - 3}", style = Type.Button, color = { text }, maxLines = 1)
             BasicText(stringResource(R.string.home_services_button), style = Type.Button, color = { text }, maxLines = 1)
             Glyph(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, { text }, 20)
         }

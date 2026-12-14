@@ -16,14 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImageContent
 import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.PluginService
 import video.typetype.tv.data.VideoService
@@ -68,13 +68,13 @@ fun ServiceMark(source: VideoService, sizeDp: Int, modifier: Modifier = Modifier
         is PluginService -> {
             val iconUrl = source.iconUrl
             if (iconUrl != null) {
-                val fallback = rememberVectorPainter(Icons.Rounded.Extension)
-                AsyncImage(
+                val tint = if (active) PluginMark else Palette.TextLow
+                SubcomposeAsyncImage(
                     model = iconUrl,
                     contentDescription = null,
-                    placeholder = fallback,
-                    error = fallback,
-                    fallback = fallback,
+                    loading = { Glyph(Icons.Rounded.Extension, tint, sizeDp) },
+                    error = { Glyph(Icons.Rounded.Extension, tint, sizeDp) },
+                    success = { SubcomposeAsyncImageContent() },
                     contentScale = ContentScale.Fit,
                     modifier = modifier.size(sizeDp.dp).clip(RoundedCornerShape(3.dp)),
                 )

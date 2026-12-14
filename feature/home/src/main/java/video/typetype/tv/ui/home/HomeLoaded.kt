@@ -35,6 +35,7 @@ import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.Shelf
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.VideoService
+import video.typetype.tv.data.PluginService
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.Backdrop
 import video.typetype.tv.ui.components.CardListing
@@ -104,12 +105,17 @@ internal fun HomeLoaded(
     val after = content.shelves.drop(slot)
     val middle = recommended?.visible.orEmpty()
     val skeletons = if (recommended?.pending == true) PENDING_SKELETON_SHELVES else 0
-    val later = session.later.visible(content.later)
+    val extraPluginRows = (chosen - session.services.orEmpty())
+        .filterIsInstance<PluginService>()
+        .sortedBy { it.serviceId }
+        .map { it.trendingShelfId }
+    val laterIds = content.later + extraPluginRows
+    val later = session.later.visible(laterIds)
     val laterShelfIndex = slot + middle.size + after.size
     val laterItem = ITEMS_BEFORE_SHELVES + before.size + skeletons + middle.size + after.size
-    LaunchedEffect(content, laterItem) {
+    LaunchedEffect(content, laterIds, chosen, laterItem) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
-            session.later.visible(content.later).forEachIndexed { index, id ->
+            session.later.visible(laterIds).forEachIndexed { index, id ->
                 if (laterItem + index <= last + LATER_AHEAD) {
                     session.later.request(id, scope) { repository.homeShelf(id, chosen) }
                 }

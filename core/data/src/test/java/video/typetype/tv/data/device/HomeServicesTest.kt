@@ -98,6 +98,22 @@ class HomeServicesTest {
     }
 
     @Test
+    fun togglingOtherServicesKeepsAnUnavailablePluginHidden() {
+        val kick = PluginService(1000, "Kick")
+        val rumble = PluginService(1001, "Rumble")
+        val services = HomeServices(store)
+        services.offer(listOf(kick, rumble))
+        assertTrue(services.toggle(kick))
+        services.offer(listOf(rumble))
+
+        assertTrue(services.toggle(ContentSource.BiliBili))
+        assertTrue(services.toggle(rumble))
+        services.offer(listOf(kick, rumble))
+
+        assertEquals(setOf(ContentSource.YouTube, ContentSource.NicoNico), services.current.value)
+    }
+
+    @Test
     fun aPluginCanBeTheOnlyShownService() {
         val kick = PluginService(1000, "Kick", listOf("kick.com"))
         val services = HomeServices(store)

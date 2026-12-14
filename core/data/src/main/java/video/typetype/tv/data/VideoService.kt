@@ -13,6 +13,8 @@ data class PluginService(
     val urlHosts: List<String> = emptyList(),
     val iconUrl: String? = null,
 ) : VideoService {
+    val trendingShelfId: String get() = "trending-plugin-$serviceId"
+
     fun owns(videoUrl: String): Boolean {
         if (urlHosts.isEmpty()) return false
         val host = videoUrl.toHttpUrlOrNull()?.host?.lowercase() ?: return false

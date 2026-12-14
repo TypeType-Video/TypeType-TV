@@ -91,7 +91,7 @@ fun ServiceToggle(
             ServiceMark(
                 source = source,
                 sizeDp = 20,
-                modifier = Modifier.alpha(if (on || focused) 1f else 0.55f),
+                modifier = Modifier.alpha(if (on || focused) 1f else 0.7f),
                 active = on,
             )
             BasicText(name, modifier = Modifier.weight(1f), style = Type.Button, color = { text }, maxLines = 1)

@@ -88,7 +88,7 @@ internal class HomeLaterShelves(
         fun trendingId(source: VideoService): String = when (source) {
             ContentSource.YouTube -> "trending"
             is ContentSource -> "trending-${source.name.lowercase()}"
-            is PluginService -> "trending-plugin-${source.serviceId}"
+            is PluginService -> source.trendingShelfId
         }
 
         fun recommendedId(source: ContentSource): String = "recommended-${source.name.lowercase()}"
