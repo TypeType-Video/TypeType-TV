@@ -64,7 +64,8 @@ fun SubscriptionsScreen(
         }
     }
     LaunchedEffect(channels, attempt) { channels.load() }
-    LaunchedEffect(channels, attempt, pickerOpen) { session.loadGroups() }
+    var pickerOpens by remember { mutableIntStateOf(0) }
+    LaunchedEffect(channels, attempt, pickerOpens) { session.loadGroups() }
     LaunchedEffect(feed, attempt) { feed.load() }
     LaunchedEffect(Unit) { if (restoreId == null) selectedChip.requestFocusWhenReady() }
     Box(modifier.fillMaxSize()) {
@@ -105,7 +106,11 @@ fun SubscriptionsScreen(
                 item(key = "channels", span = { GridItemSpan(maxLineSpan) }) {
                     ChannelStrip(
                         channels.channels, session.channel, session::select, selectedChip,
-                        session.group, session.ungrouped, onOpenPicker = { pickerOpen = true },
+                        session.group, session.ungrouped, session.groups.isNotEmpty(),
+                        onOpenPicker = {
+                            pickerOpen = true
+                            pickerOpens++
+                        },
                     )
                 }
                 feedItems(

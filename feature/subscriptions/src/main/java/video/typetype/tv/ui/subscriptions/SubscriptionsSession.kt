@@ -30,6 +30,7 @@ class SubscriptionsSession(private val repository: ContentRepository) {
     suspend fun loadGroups() {
         val current = tryLoad({}) { repository.subscriptionGroups() } ?: return
         groups = current
+        if (current.isEmpty() && ungrouped) selectGroup(null)
         group?.let { selected ->
             val updated = current.find { it.id == selected.id }
             if (updated == null) selectGroup(null) else group = updated
@@ -49,16 +50,11 @@ class SubscriptionsSession(private val repository: ContentRepository) {
         channel = null
         channelFeed = null
         restoreId = null
-        groupFeed = if (group != null || ungrouped) {
-            SubscriptionFeed { page -> repository.subscriptionFeed(page, group?.id, ungrouped) }
-        } else null
+        groupFeed = selectedFeed(group, ungrouped)
     }
 
     fun select(channel: ChannelSummary?) {
         if (channel?.url == this.channel?.url) return
-        group = null
-        ungrouped = false
-        groupFeed = null
         this.channel = channel
         restoreId = null
         channelFeed = channel?.let { chosen ->
@@ -70,12 +66,15 @@ class SubscriptionsSession(private val repository: ContentRepository) {
         restoreId = null
         channel = null
         channelFeed = null
-        group = null
-        ungrouped = false
-        groupFeed = null
+        groupFeed = selectedFeed(group, ungrouped)
         everything = allFeed()
         channels = SubscribedChannels(repository)
     }
+
+    private fun selectedFeed(group: SubscriptionGroup?, ungrouped: Boolean): SubscriptionFeed? =
+        if (group != null || ungrouped) {
+            SubscriptionFeed { page -> repository.subscriptionFeed(page, group?.id, ungrouped) }
+        } else null
 
     private fun allFeed() = SubscriptionFeed { page -> repository.subscriptionFeed(page) }
 }

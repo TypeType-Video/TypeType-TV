@@ -12,11 +12,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -39,34 +43,46 @@ internal fun SubscriptionGroupPicker(
     onDismiss: () -> Unit,
     onSelect: (SubscriptionGroup?, Boolean) -> Unit,
 ) {
-    val selectedIndex = when {
-        ungrouped -> 1
-        selectedGroup != null -> groups.indexOfFirst { it.id == selectedGroup.id }.let { if (it < 0) 0 else it + 2 }
-        else -> 0
+    val keys = listOf("all", "ungrouped") + groups.map { "group:${it.id}" }
+    val selectedKey = when {
+        ungrouped -> "ungrouped"
+        selectedGroup != null -> "group:${selectedGroup.id}"
+        else -> "all"
     }
     val labels = listOf(
         stringResource(R.string.subscriptions_all_feeds),
         stringResource(R.string.subscriptions_ungrouped),
     ) + groups.map { it.name }
     TvOverlay(onDismiss) {
-        val selectedRequester = remember { FocusRequester() }
-        LaunchedEffect(Unit) { selectedRequester.requestFocusWhenReady() }
+        val requester = remember { FocusRequester() }
+        var focusedKey by remember { mutableStateOf(selectedKey) }
+        val focusKey = focusedKey.takeIf { it in keys } ?: "all"
+        val state = rememberLazyListState(initialFirstVisibleItemIndex = keys.indexOf(focusKey))
+        LaunchedEffect(Unit) { requester.requestFocusWhenReady() }
+        LaunchedEffect(keys) {
+            if (focusedKey !in keys) {
+                state.scrollToItem(0)
+                requester.requestFocusWhenReady()
+            }
+        }
         Column(
             Modifier.width(420.dp).clip(Shapes.Panel).background(Palette.Surface).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TextLabel(stringResource(R.string.subscriptions_choose_feed_title), Type.Headline)
             LazyColumn(
-                state = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex),
+                state = state,
                 modifier = Modifier.heightIn(max = 280.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                itemsIndexed(labels) { index, label ->
-                    val isSelected = index == selectedIndex
+                itemsIndexed(labels, key = { index, _ -> keys[index] }) { index, label ->
+                    val key = keys[index]
+                    val isSelected = key == selectedKey
                     FocusSurface(
                         onClick = { onSelect(groups.getOrNull(index - 2), index == 1) },
                         modifier = Modifier.fillMaxWidth()
-                            .then(if (isSelected) Modifier.focusRequester(selectedRequester) else Modifier)
+                            .then(if (key == focusKey) Modifier.focusRequester(requester) else Modifier)
+                            .onFocusChanged { if (it.isFocused) focusedKey = key }
                             .semantics { selected = isSelected },
                         shape = Shapes.Chip,
                         focusedScale = 1f,

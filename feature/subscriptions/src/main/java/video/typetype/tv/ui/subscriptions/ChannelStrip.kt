@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,7 @@ internal fun ChannelStrip(
     selectedRequester: FocusRequester,
     selectedGroup: SubscriptionGroup?,
     ungrouped: Boolean,
+    hasGroups: Boolean,
     onOpenPicker: () -> Unit,
 ) {
     LazyRow(
@@ -72,11 +74,12 @@ internal fun ChannelStrip(
             )
             ChannelChip(
                 label = label,
-                description = stringResource(R.string.subscriptions_choose_feed, label),
+                description = if (hasGroups) stringResource(R.string.subscriptions_choose_feed, label)
+                else stringResource(R.string.subscriptions_all_description),
                 avatarUrl = null,
-                icon = Icons.Rounded.ArrowDropDown,
+                icon = if (hasGroups) Icons.Rounded.ArrowDropDown else Icons.Rounded.Subscriptions,
                 selected = isSelected,
-                onClick = onOpenPicker,
+                onClick = { if (hasGroups && selected == null) onOpenPicker() else onSelect(null) },
                 modifier = if (isSelected) Modifier.focusRequester(selectedRequester) else Modifier,
             )
         }

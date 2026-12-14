@@ -61,6 +61,38 @@ class SubscriptionFeedTest {
     }
 
     @Test
+    fun leavingAChannelAndRefreshingKeepTheChosenGroup() = runBlocking {
+        val group = SubscriptionGroup("daily", "Daily")
+        val mock = MockContentRepository(0)
+        val repository = object : ContentRepository by mock {
+            val requested = mutableListOf<String?>()
+            override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage {
+                requested += groupId
+                return SubscriptionFeedPage(emptyList(), null)
+            }
+        }
+        val session = SubscriptionsSession(repository)
+        session.selectGroup(group)
+        session.select(mock.subscribedChannels().first())
+        session.select(null)
+        session.feed.load()
+        session.refresh()
+        session.feed.load()
+
+        assertEquals(group, session.group)
+        assertEquals(listOf(group.id, group.id), repository.requested)
+    }
+
+    @Test
+    fun deletingTheLastGroupClearsUngrouped() = runBlocking {
+        val session = SubscriptionsSession(MockContentRepository(0))
+        session.selectGroup(null, ungrouped = true)
+        session.loadGroups()
+
+        assertFalse(session.ungrouped)
+    }
+
+    @Test
     fun theNextPageAddsOnlyVideosNotShownYet() = runBlocking {
         feed.load()
         feed.loadMore()

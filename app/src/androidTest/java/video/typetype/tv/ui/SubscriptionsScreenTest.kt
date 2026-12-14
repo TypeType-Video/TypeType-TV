@@ -28,7 +28,7 @@ class SubscriptionsScreenTest {
 
     private val repository = MockContentRepository(0)
     private val opened = mutableListOf<Video>()
-    private val all = "Subscription feed: All"
+    private val all = "All channels, shows every new video"
 
     private fun show() {
         rule.setContent {
