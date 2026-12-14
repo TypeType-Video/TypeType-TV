@@ -36,8 +36,16 @@ fun HomeScreen(
 ) {
     var failure by remember { mutableStateOf<UiMessage?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    var pluginsReady by remember(repository) { mutableStateOf(false) }
+    val available by services.available.collectAsState()
     val chosen by services.current.collectAsState()
-    LaunchedEffect(attempt, chosen, session.refreshes) {
+    LaunchedEffect(repository) {
+        val plugins = runCatching { repository.homePluginServices() }.getOrDefault(emptyList())
+        services.offer(plugins)
+        pluginsReady = true
+    }
+    LaunchedEffect(pluginsReady, attempt, chosen, session.refreshes) {
+        if (!pluginsReady) return@LaunchedEffect
         if (session.isCurrent(chosen)) return@LaunchedEffect
         val replacing = session.content != null
         val refreshing = replacing && session.services == chosen
@@ -75,6 +83,7 @@ fun HomeScreen(
                     content = content,
                     session = session,
                     repository = repository,
+                    available = available,
                     chosen = chosen,
                     onToggle = services::toggle,
                     onOpen = onOpen,

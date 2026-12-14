@@ -279,6 +279,7 @@
     <string name="source_twitch">Twitch</string>
     <string name="shelf_trending_bilibili">Trending on Bilibili</string>
     <string name="shelf_trending_niconico">Trending on NicoNico</string>
+    <string name="shelf_trending_service">Trending on %1$s</string>
     <string name="shelf_recommended_bilibili">Recommended on Bilibili</string>
     <string name="shelf_recommended_niconico">Recommended on NicoNico</string>
     <string name="home_services_button">Services</string>

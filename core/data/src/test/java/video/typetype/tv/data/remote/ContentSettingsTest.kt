@@ -77,4 +77,15 @@ class ContentSettingsTest {
         )
         assertEquals(listOf(PluginService(1001, "PeerTube")), services.searchablePlugins())
     }
+
+    @Test
+    fun onlyAvailablePluginServicesThatTrendAreOfferedOnHome() {
+        val services = listOf(
+            ServiceDto(0, "YouTube", "builtin", listOf("trending"), true),
+            ServiceDto(1000, "Paused", "plugin", listOf("trending"), false),
+            ServiceDto(1001, "Kick", "plugin", listOf("search", "trending"), true, listOf("kick.com"), "/plugins/icons/1001"),
+            ServiceDto(1002, "SearchOnly", "plugin", listOf("search"), true),
+        )
+        assertEquals(listOf(PluginService(1001, "Kick", listOf("kick.com"), "/plugins/icons/1001")), services.homePlugins())
+    }
 }

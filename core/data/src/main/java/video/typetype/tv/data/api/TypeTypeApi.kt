@@ -50,7 +50,7 @@ class TypeTypeApi(private val client: ApiClient) {
     suspend fun homeRecommendations(
         limit: Int = 30,
         cursor: String? = null,
-        source: ContentSource = ContentSource.YouTube,
+        source: VideoService = ContentSource.YouTube,
     ): HomeRecommendationsDto =
         client.get(
             "recommendations/home",
@@ -67,7 +67,7 @@ class TypeTypeApi(private val client: ApiClient) {
     suspend fun subscriptionsFeed(limit: Int = 24, cursor: String? = null): SubscriptionFeedDto =
         client.get("subscriptions/feed", SubscriptionFeedDto.serializer(), mapOf("limit" to limit.toString(), "cursor" to cursor))
 
-    suspend fun trending(source: ContentSource = ContentSource.YouTube): List<VideoItemDto> =
+    suspend fun trending(source: VideoService = ContentSource.YouTube): List<VideoItemDto> =
         client.get("trending", ListSerializer(VideoItemDto.serializer()), mapOf("service" to source.serviceId.toString()))
 
     suspend fun services(): List<ServiceDto> = client.get("services", ListSerializer(ServiceDto.serializer()))

@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.PluginService
 
 class HomeServicesTest {
     private class MemoryStore : DeviceStore {
@@ -67,5 +68,46 @@ class HomeServicesTest {
     fun anUnknownSavedValueFallsBackToEveryService() {
         store.putText("home-services", "Vimeo")
         assertEquals(ContentSource.extractors.toSet(), HomeServices(store).current.value)
+    }
+
+    @Test
+    fun offeredPluginsDefaultToShownEvenWhenBuiltInsWereFiltered() {
+        val kick = PluginService(1000, "Kick", listOf("kick.com"))
+        val rumble = PluginService(1001, "Rumble", listOf("rumble.com"))
+        val services = HomeServices(store)
+        services.toggle(ContentSource.BiliBili)
+        services.toggle(ContentSource.NicoNico)
+
+        services.offer(listOf(kick, rumble))
+        assertEquals(ContentSource.extractors + listOf(kick, rumble), services.available.value)
+        assertEquals(setOf(ContentSource.YouTube, kick, rumble), services.current.value)
+    }
+
+    @Test
+    fun aPluginCanBeHiddenAndKeptHiddenAcrossSessions() {
+        val kick = PluginService(1000, "Kick", listOf("kick.com"))
+        val rumble = PluginService(1001, "Rumble", listOf("rumble.com"))
+        val services = HomeServices(store)
+        services.offer(listOf(kick, rumble))
+        assertTrue(services.toggle(kick))
+        assertEquals(ContentSource.extractors.toSet() + rumble, services.current.value)
+
+        val restored = HomeServices(store)
+        restored.offer(listOf(kick, rumble))
+        assertEquals(ContentSource.extractors.toSet() + rumble, restored.current.value)
+    }
+
+    @Test
+    fun aPluginCanBeTheOnlyShownService() {
+        val kick = PluginService(1000, "Kick", listOf("kick.com"))
+        val services = HomeServices(store)
+        services.offer(listOf(kick))
+        ContentSource.extractors.forEach { assertTrue(services.toggle(it)) }
+        assertEquals(setOf(kick), services.current.value)
+        assertFalse(services.toggle(kick))
+
+        val restored = HomeServices(store)
+        restored.offer(listOf(kick))
+        assertEquals(setOf(kick), restored.current.value)
     }
 }

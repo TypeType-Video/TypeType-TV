@@ -30,11 +30,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.ContentRepository
-import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.Shelf
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.Backdrop
 import video.typetype.tv.ui.components.CardListing
@@ -61,8 +61,9 @@ internal fun HomeLoaded(
     content: HomeContent,
     session: HomeSession,
     repository: ContentRepository,
-    chosen: Set<ContentSource>,
-    onToggle: (ContentSource) -> Boolean,
+    available: List<VideoService>,
+    chosen: Set<VideoService>,
+    onToggle: (VideoService) -> Boolean,
     onOpen: (Video) -> Unit,
     onPlay: (Video) -> Unit,
 ) {
@@ -220,6 +221,7 @@ internal fun HomeLoaded(
         // Only at the top of the home: down in the rows the button would sit over them.
         FadeVisibility(focusedCard == null, Modifier.align(Alignment.TopEnd)) {
             HomeServicesMenu(
+                available = available,
                 chosen = chosen,
                 onToggle = onToggle,
                 entry = session.servicesEntry,

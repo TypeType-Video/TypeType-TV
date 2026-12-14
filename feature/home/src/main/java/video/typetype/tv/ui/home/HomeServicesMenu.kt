@@ -42,7 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.resources.R
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.theme.Palette
@@ -54,6 +54,7 @@ import video.typetype.tv.ui.components.Glyph
 import video.typetype.tv.ui.components.ServiceMark
 import video.typetype.tv.ui.components.ServiceToggle
 import video.typetype.tv.ui.components.TextLabel
+import video.typetype.tv.ui.components.displayName
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 private const val REFUSED_HINT_MILLIS = 2_500L
@@ -65,8 +66,9 @@ private val MENU_WIDTH = 240.dp
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun HomeServicesMenu(
-    chosen: Set<ContentSource>,
-    onToggle: (ContentSource) -> Boolean,
+    available: List<VideoService>,
+    chosen: Set<VideoService>,
+    onToggle: (VideoService) -> Boolean,
     entry: FocusRequester,
     below: FocusRequester,
     refreshing: Boolean,
@@ -105,6 +107,7 @@ fun HomeServicesMenu(
                 modifier = Modifier.focusProperties { down = below },
             )
             ServicesButton(
+                available = available,
                 chosen = chosen,
                 open = open,
                 onClick = { open = !open },
@@ -125,7 +128,7 @@ fun HomeServicesMenu(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ContentSource.extractors.forEachIndexed { index, source ->
+                available.forEachIndexed { index, source ->
                     ServiceToggle(
                         source = source,
                         on = source in chosen,
@@ -146,13 +149,19 @@ fun HomeServicesMenu(
 }
 
 @Composable
-private fun ServicesButton(chosen: Set<ContentSource>, open: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ServicesButton(
+    available: List<VideoService>,
+    chosen: Set<VideoService>,
+    open: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val container by animateColorAsState(if (focused) Palette.TextHigh else Palette.Glass, tween(160), label = "services-button")
     val text by animateColorAsState(if (focused) Palette.Ink else Palette.TextHigh, tween(160), label = "services-text")
-    val shown = ContentSource.extractors.filter { it in chosen }
-    val names = shown.map { stringResource(it.labelRes) }.joinToString()
+    val shown = available.filter { it in chosen }
+    val names = shown.map { it.displayName() }.joinToString()
     val description = stringResource(R.string.home_services_menu, names)
     val state = stringResource(if (open) R.string.home_services_open else R.string.home_services_closed)
     FocusSurface(
