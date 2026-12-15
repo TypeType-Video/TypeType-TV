@@ -1,9 +1,9 @@
 package video.typetype.tv.data.remote
 
-import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.RecommendedPage
 import video.typetype.tv.data.Shelf
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ServerWatch
 
@@ -17,7 +17,7 @@ internal class HomeFeed(
     private val homes = TtlCache<String, HomeContent>(TTL_MILLIS, CHOICES, clock)
     private val shelves = TtlCache<String, Shelf>(TTL_MILLIS, SHELVES, clock)
 
-    suspend fun home(services: Set<ContentSource>, refresh: Boolean = false): HomeContent {
+    suspend fun home(services: Set<VideoService>, refresh: Boolean = false): HomeContent {
         val key = key(services)
         if (!refresh) homes.fresh(key)?.let { return it }
         return try {
@@ -27,13 +27,13 @@ internal class HomeFeed(
         }
     }
 
-    suspend fun shelf(id: String, services: Set<ContentSource>): Shelf? {
+    suspend fun shelf(id: String, services: Set<VideoService>): Shelf? {
         val key = "$id:${key(services)}"
         shelves.fresh(key)?.let { return it }
         return watch.watch { loader.laterShelf(id, services) }?.also { shelves.put(key, it) }
     }
 
-    suspend fun recommendedRows(cursor: String?, services: Set<ContentSource>): RecommendedPage =
+    suspend fun recommendedRows(cursor: String?, services: Set<VideoService>): RecommendedPage =
         watch.watch { loader.recommendedRows(cursor, services) }
 
     fun clear() {
@@ -41,7 +41,7 @@ internal class HomeFeed(
         shelves.clear()
     }
 
-    private fun key(services: Set<ContentSource>) = ContentSource.extractors.filter { it in services }.joinToString(",")
+    private fun key(services: Set<VideoService>) = services.map { it.serviceId }.sorted().joinToString(",")
 
     private companion object {
         const val TTL_MILLIS = 2 * 60_000L

@@ -322,6 +322,7 @@
     <string name="shelf_liked">Vidéos aimées</string>
     <string name="shelf_trending_bilibili">Tendances sur Bilibili</string>
     <string name="shelf_trending_niconico">Tendances sur NicoNico</string>
+    <string name="shelf_trending_service">Tendances sur %1$s</string>
     <string name="shelf_recommended_bilibili">Recommandé sur Bilibili</string>
     <string name="shelf_recommended_niconico">Recommandé sur NicoNico</string>
     <string name="shelf_twitch_live">En direct sur Twitch</string>

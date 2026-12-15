@@ -13,7 +13,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
+import java.io.IOException
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.device.HomeServices
 import video.typetype.tv.ui.components.ScreenFailure
@@ -36,11 +38,21 @@ fun HomeScreen(
 ) {
     var failure by remember { mutableStateOf<UiMessage?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    val available by services.available.collectAsState()
     val chosen by services.current.collectAsState()
-    LaunchedEffect(attempt, chosen, session.refreshes) {
-        if (session.isCurrent(chosen)) return@LaunchedEffect
+    // With built-in services selected, plugin discovery only adds later rows.
+    val leadingServices = chosen.filterIsInstance<ContentSource>().toSet().ifEmpty { chosen }
+    LaunchedEffect(repository) {
+        try {
+            services.offer(repository.homePluginServices())
+        } catch (_: IOException) {
+            // Built-in content can still load when the services endpoint is unavailable.
+        }
+    }
+    LaunchedEffect(leadingServices, attempt, session.refreshes) {
+        if (session.isCurrent(leadingServices)) return@LaunchedEffect
         val replacing = session.content != null
-        val refreshing = replacing && session.services == chosen
+        val refreshing = replacing && session.services == leadingServices
         val wanted = session.refreshes
         if (replacing) {
             session.reloading = true
@@ -48,8 +60,8 @@ fun HomeScreen(
         }
         failure = null
         try {
-            val loaded = tryLoad({ if (!replacing) failure = it }) { repository.home(chosen, refresh = refreshing) }
-            if (loaded != null) session.show(loaded, chosen, wanted)
+            val loaded = tryLoad({ if (!replacing) failure = it }) { repository.home(leadingServices, refresh = refreshing) }
+            if (loaded != null) session.show(loaded, leadingServices, wanted)
         } finally {
             session.reloading = false
         }
@@ -75,6 +87,7 @@ fun HomeScreen(
                     content = content,
                     session = session,
                     repository = repository,
+                    available = available,
                     chosen = chosen,
                     onToggle = services::toggle,
                     onOpen = onOpen,
