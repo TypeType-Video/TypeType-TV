@@ -29,6 +29,7 @@ import video.typetype.tv.data.SavedPlaylist
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.SearchResults
 import video.typetype.tv.data.ChannelSummary
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.data.SubscriptionFeedPage
 import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.PlaybackSetup
@@ -91,7 +92,9 @@ class RemoteContentRepository(
     override suspend fun recommendedRows(cursor: String?, services: Set<VideoService>): RecommendedPage =
         homeFeed.recommendedRows(cursor, services)
 
-    override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page) }
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page, groupId, ungrouped) }
+
+    override suspend fun subscriptionGroups(): List<SubscriptionGroup> = watch.watch { subscriptions.subscriptionGroups() }
 
     override suspend fun subscribedChannels(): List<ChannelSummary> = watch.watch { subscriptions.subscribedChannels() }
 

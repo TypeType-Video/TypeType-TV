@@ -5,6 +5,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import video.typetype.tv.data.dto.AccountDto
+import video.typetype.tv.data.dto.SubscriptionGroupDto
 import video.typetype.tv.data.dto.BlockedItemDto
 import video.typetype.tv.data.dto.BulletCommentsDto
 import video.typetype.tv.data.dto.ChannelPageDto
@@ -65,8 +66,15 @@ class TypeTypeApi(private val client: ApiClient) {
     suspend fun shorts(limit: Int = 20): HomeRecommendationsDto =
         client.get("recommendations/shorts", HomeRecommendationsDto.serializer(), mapOf("service" to "0", "limit" to limit.toString()))
 
-    suspend fun subscriptionsFeed(limit: Int = 24, cursor: String? = null): SubscriptionFeedDto =
-        client.get("subscriptions/feed", SubscriptionFeedDto.serializer(), mapOf("limit" to limit.toString(), "cursor" to cursor))
+    suspend fun subscriptionsFeed(limit: Int = 24, cursor: String? = null, groupId: String? = null, ungrouped: Boolean = false): SubscriptionFeedDto =
+        client.get(
+            "subscriptions/feed",
+            SubscriptionFeedDto.serializer(),
+            mapOf("limit" to limit.toString(), "cursor" to cursor, "groupId" to groupId, "ungrouped" to ungrouped.takeIf { it }?.toString()),
+        )
+
+    suspend fun subscriptionGroups(): List<SubscriptionGroupDto> =
+        client.get("subscriptions/groups", ListSerializer(SubscriptionGroupDto.serializer()))
 
     suspend fun trending(source: VideoService = ContentSource.YouTube): List<VideoItemDto> =
         client.get("trending", ListSerializer(VideoItemDto.serializer()), mapOf("service" to source.serviceId.toString()))

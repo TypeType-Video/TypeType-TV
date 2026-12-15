@@ -33,6 +33,9 @@ data class SubscriptionRequest(
 )
 
 @Serializable
+data class SubscriptionGroupDto(val id: String, val name: String)
+
+@Serializable
 data class SubscriptionDto(
     val channelUrl: String = "",
     val name: String = "",

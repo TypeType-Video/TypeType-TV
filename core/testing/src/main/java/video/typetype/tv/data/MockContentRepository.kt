@@ -125,11 +125,13 @@ class MockContentRepository(
         }
     }
 
-    override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage {
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage {
         delay(latencyMillis / 2)
         val all = MockCatalog.all
         return if (page == null) SubscriptionFeedPage(all.take(12), "2") else SubscriptionFeedPage(all.drop(12), null)
     }
+
+    override suspend fun subscriptionGroups(): List<SubscriptionGroup> = emptyList()
 
     override suspend fun subscribedChannels(): List<ChannelSummary> =
         MockCatalog.all.map { it.channel }.distinctBy { it.id }

@@ -46,13 +46,14 @@ fun SubscriptionsScreen(
 ) {
     val feed = session.feed
     val channels = session.channels
+    var pickerOpen by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val selectedChip = remember { FocusRequester() }
     val restorer = remember { FocusRequester() }
-    val restoreId = remember { session.restoreId }
-    var pendingRestore by remember { mutableStateOf(restoreId != null) }
+    val restoreId = remember(feed) { session.restoreId }
+    var pendingRestore by remember(feed) { mutableStateOf(restoreId != null) }
     // After a video is hidden from the feed, the focus goes to the one that took its place.
-    var focusAfterHiding by remember { mutableStateOf<String?>(null) }
+    var focusAfterHiding by remember(feed) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // A channel's own page is not the feed: nothing is hidden from it.
     val listing = if (session.channel != null) null else remember(feed) {
@@ -63,11 +64,13 @@ fun SubscriptionsScreen(
         }
     }
     LaunchedEffect(channels, attempt) { channels.load() }
+    var pickerOpens by remember { mutableIntStateOf(0) }
+    LaunchedEffect(channels, attempt, pickerOpens) { session.loadGroups() }
     LaunchedEffect(feed, attempt) { feed.load() }
     LaunchedEffect(Unit) { if (restoreId == null) selectedChip.requestFocusWhenReady() }
     Box(modifier.fillMaxSize()) {
         InkBackground()
-        if (channels.channels?.isEmpty() == true) {
+        if (channels.channels?.isEmpty() == true && session.groups.isEmpty()) {
             EmptyPane(
                 icon = Icons.Rounded.Groups,
                 titleRes = R.string.subscriptions_empty_channels_title,
@@ -90,7 +93,7 @@ fun SubscriptionsScreen(
                 last >= gridState.layoutInfo.totalItemsCount - FEED_COLUMNS * PREFETCH_ROWS
             }
         }
-        LaunchedEffect(nearEnd, videos?.size) { if (nearEnd) feed.loadMore() }
+        LaunchedEffect(feed, nearEnd, videos?.size) { if (nearEnd) feed.loadMore() }
         CompositionLocalProvider(LocalCardListing provides listing) {
             LazyVerticalGrid(
                 state = gridState,
@@ -101,7 +104,14 @@ fun SubscriptionsScreen(
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 item(key = "channels", span = { GridItemSpan(maxLineSpan) }) {
-                    ChannelStrip(channels.channels, session.channel, session::select, selectedChip)
+                    ChannelStrip(
+                        channels.channels, session.channel, session::select, selectedChip,
+                        session.group, session.ungrouped, session.groups.isNotEmpty(),
+                        onOpenPicker = {
+                            pickerOpen = true
+                            pickerOpens++
+                        },
+                    )
                 }
                 feedItems(
                     feed = feed,
@@ -114,6 +124,12 @@ fun SubscriptionsScreen(
                     restorer = restorer,
                 )
             }
+        }
+    }
+    if (pickerOpen) {
+        SubscriptionGroupPicker(session.groups, session.group, session.ungrouped, onDismiss = { pickerOpen = false }) { group, ungrouped ->
+            pickerOpen = false
+            session.selectGroup(group, ungrouped)
         }
     }
 }
