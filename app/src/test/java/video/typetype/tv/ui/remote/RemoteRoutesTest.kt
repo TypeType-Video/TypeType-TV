@@ -3,6 +3,8 @@ package video.typetype.tv.ui.remote
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import video.typetype.tv.data.Channel
+import video.typetype.tv.data.Video
 import video.typetype.tv.navigation.MockNavigator
 import video.typetype.tv.navigation.Route
 import video.typetype.tv.ui.search.SearchSession
@@ -38,4 +40,20 @@ class RemoteRoutesTest {
             assertEquals(text, search.query)
         }
     }
+
+    @Test
+    fun aQueuedVideoPlaysAtOnceWhenNothingPlaysAndWaitsOtherwise() {
+        val first = video("https://www.youtube.com/watch?v=a")
+        routes.enqueue(first, next = false)
+        assertEquals(Route.Player(first.id, preview = first), navigator.current)
+        assertEquals(emptyList<Video>(), routes.queue.videos)
+        val second = video("https://www.youtube.com/watch?v=b")
+        val third = video("https://www.youtube.com/watch?v=c")
+        routes.enqueue(second, next = false)
+        routes.enqueue(third, next = true)
+        assertEquals(Route.Player(first.id, preview = first), navigator.current)
+        assertEquals(listOf(third, second), routes.queue.videos)
+    }
+
+    private fun video(url: String) = Video(url, "Title", Channel("", "Channel", "", ""), 60, genre = "", description = "")
 }

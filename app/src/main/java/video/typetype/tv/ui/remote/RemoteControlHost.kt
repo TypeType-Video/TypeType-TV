@@ -53,6 +53,7 @@ fun RemoteControlHost(
                 }
                 is RemoteCommand.Type -> routes.receive(command.text, followShortLink)
                 is RemoteCommand.Rename -> identity.rename(command.name)
+                is RemoteCommand.Queue -> routes.enqueue(command.video, command.next)
             }
         }
     }

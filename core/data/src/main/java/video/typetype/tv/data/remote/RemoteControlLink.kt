@@ -8,13 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.serialization.SerializationException
+import video.typetype.tv.data.Channel
 import video.typetype.tv.data.RemoteCommand
 import video.typetype.tv.data.RemoteKey
 import video.typetype.tv.data.RemoteLinkStatus
 import video.typetype.tv.data.RemoteTvState
+import video.typetype.tv.data.Video
 import video.typetype.tv.data.api.RemoteControlApi
 import video.typetype.tv.data.api.RemoteControlRefused
 import video.typetype.tv.data.dto.RemoteCommandDto
+import video.typetype.tv.data.dto.RemoteQueuedVideoDto
 import video.typetype.tv.data.dto.RemoteTvStateDto
 import video.typetype.tv.data.dto.RemoteVideoDto
 import video.typetype.tv.data.net.ApiException
@@ -84,6 +87,7 @@ class RemoteControlLink(
                 "key" -> RemoteKey.entries.firstOrNull { it.wire == dto.key }?.let(RemoteCommand::Press)
                 "text" -> dto.text?.let(RemoteCommand::Type)
                 "rename" -> dto.name?.trim()?.takeIf(String::isNotEmpty)?.let(RemoteCommand::Rename)
+                "queue", "queue_next" -> dto.video?.toVideo()?.let { RemoteCommand.Queue(it, next = dto.kind == "queue_next") }
                 else -> null
             }
         }
@@ -99,3 +103,15 @@ private fun RemoteTvState.toDto(deviceId: String) = RemoteTvStateDto(
     durationMs = durationMs,
     playing = playing,
 )
+
+private fun RemoteQueuedVideoDto.toVideo(): Video? = url.takeIf { it.startsWith("http") }?.let {
+    Video(
+        id = it,
+        title = title,
+        channel = Channel(id = "", name = channel, handle = "", subscribers = ""),
+        durationSeconds = durationSeconds.coerceAtLeast(0),
+        genre = "",
+        description = "",
+        thumbnailUrl = thumbnail.takeIf { thumb -> thumb.startsWith("http") },
+    )
+}

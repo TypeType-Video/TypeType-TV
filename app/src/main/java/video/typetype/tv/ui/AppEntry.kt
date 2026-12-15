@@ -47,6 +47,7 @@ import video.typetype.tv.ui.auth.ReconnectScreen
 import video.typetype.tv.ui.auth.SetupScreen
 import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.remote.LocalRemotePlayback
+import video.typetype.tv.ui.remote.LocalWatchQueue
 import video.typetype.tv.ui.remote.RemoteControlHost
 import video.typetype.tv.ui.remote.RemotePlaybackSlot
 import video.typetype.tv.ui.remote.RemoteRoutes
@@ -184,7 +185,7 @@ private fun AppState(container: AppContainer, state: SessionState, scope: Corout
                 wakeRequests = wakeRequests,
                 onShowing = { screensaverShowing = it },
             ) {
-                CompositionLocalProvider(LocalRemotePlayback provides remotePlayback) { AppRoot(
+                CompositionLocalProvider(LocalRemotePlayback provides remotePlayback, LocalWatchQueue provides remoteRoutes.queue) { AppRoot(
                     repository = repository,
                     playback = playback,
                     connectivity = container.connectivity,

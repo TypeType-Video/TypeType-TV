@@ -17,6 +17,7 @@ import video.typetype.tv.navigation.Route
 import video.typetype.tv.data.net.Connectivity
 import video.typetype.tv.data.net.throughYoutubeRepair
 import video.typetype.tv.playback.PlaybackProvider
+import video.typetype.tv.ui.remote.LocalWatchQueue
 import video.typetype.tv.ui.util.tryLoad
 
 @Composable
@@ -43,8 +44,11 @@ fun PlayerScreen(
     var comments by remember(videoId) { mutableStateOf<List<BulletComment>>(emptyList()) }
     LaunchedEffect(videoId) { controller.start() }
     LaunchedEffect(videoId) { playlist?.loadAhead(videoId) }
-    // A playlist plays its own videos first; the related ones only follow its last video, as on the web.
-    val upcoming = playlist?.upcoming(videoId).orEmpty()
+    val watchQueue = LocalWatchQueue.current
+    LaunchedEffect(videoId) { watchQueue?.started(videoId) }
+    // The videos queued from a phone come first, then the rest of a playlist; the related ones only follow the last of
+    // them, as on the web.
+    val upcoming = watchQueue?.videos.orEmpty() + playlist?.upcoming(videoId).orEmpty()
     LaunchedEffect(videoId, upcoming.isEmpty()) {
         if (upcoming.isEmpty()) related = runCatching { throughYoutubeRepair { repository.related(videoId) } }.getOrDefault(emptyList())
     }
