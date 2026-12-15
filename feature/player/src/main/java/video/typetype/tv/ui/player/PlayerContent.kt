@@ -124,7 +124,6 @@ fun PlayerContent(
     HoldScreensaver(state.isPlaying && !choices.audioOnly)
 
     val autoAdvance = !state.isLive && preferences.autoplay && next != null && !session.upNext.dismissed
-    val currentAutoAdvance by rememberUpdatedState(autoAdvance)
     WarmNextVideo(next, autoAdvance, state)
     val countdownSeconds = preferences.autoplayCountdownSeconds
     val upNextWindow = { UpNextTimeline.windowMillis(state.durationMillis, countdownSeconds) }
@@ -152,11 +151,7 @@ fun PlayerContent(
             session.notice.dismiss()
         }
     }
-    LaunchedEffect(state.isEnded) {
-        if (!state.isEnded) return@LaunchedEffect
-        session.controlsVisible = false
-        if (currentAutoAdvance) next?.let(onOpenNext)
-    }
+    AdvanceAtEndEffect(state, session, next, autoAdvance, onOpenNext)
 
     BackHandler(enabled = session.handlesBack(upNextVisible)) { session.back(upNextVisible) }
     val playPrevious = previousAction(player, previous, onOpenNext)

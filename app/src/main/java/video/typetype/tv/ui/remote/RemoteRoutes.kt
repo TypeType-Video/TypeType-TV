@@ -8,11 +8,12 @@ import androidx.compose.runtime.setValue
 import video.typetype.tv.data.LinkTarget
 import video.typetype.tv.data.PastedLinks
 import video.typetype.tv.data.RemoteScreen
+import video.typetype.tv.data.Video
 import video.typetype.tv.navigation.MockNavigator
 import video.typetype.tv.navigation.Route
 import video.typetype.tv.ui.search.SearchSession
 
-class RemoteRoutes {
+class RemoteRoutes(val queue: WatchQueue = WatchQueue()) {
     private var navigator by mutableStateOf<MockNavigator?>(null)
     private var search: SearchSession? = null
 
@@ -43,6 +44,12 @@ class RemoteRoutes {
 
     fun open(url: String) {
         navigator?.push(Route.Player(url))
+    }
+
+    // With nothing playing, a queued video starts right away instead of waiting in a queue nobody sees.
+    fun enqueue(video: Video, next: Boolean) {
+        val target = navigator ?: return
+        if (target.current is Route.Player) queue.add(video, next) else target.push(Route.Player(video.id, preview = video))
     }
 
     internal fun bind(navigator: MockNavigator?, search: SearchSession?) {
