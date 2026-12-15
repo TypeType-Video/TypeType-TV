@@ -29,6 +29,7 @@ import video.typetype.tv.data.SavedPlaylist
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.SearchResults
 import video.typetype.tv.data.ChannelSummary
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.data.SubscriptionFeedPage
 import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.PlaybackSetup
@@ -84,14 +85,16 @@ class RemoteContentRepository(
     private val subscriptions = RemoteSubscriptions(api, library, filter, branding)
     private val activity = RemoteVideoActivity(library, api, userSettings) { homeFeed.clear() }
 
-    override suspend fun home(services: Set<ContentSource>, refresh: Boolean): HomeContent = homeFeed.home(services, refresh)
+    override suspend fun home(services: Set<VideoService>, refresh: Boolean): HomeContent = homeFeed.home(services, refresh)
 
-    override suspend fun homeShelf(id: String, services: Set<ContentSource>): Shelf? = homeFeed.shelf(id, services)
+    override suspend fun homeShelf(id: String, services: Set<VideoService>): Shelf? = homeFeed.shelf(id, services)
 
-    override suspend fun recommendedRows(cursor: String?, services: Set<ContentSource>): RecommendedPage =
+    override suspend fun recommendedRows(cursor: String?, services: Set<VideoService>): RecommendedPage =
         homeFeed.recommendedRows(cursor, services)
 
-    override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page) }
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page, groupId, ungrouped) }
+
+    override suspend fun subscriptionGroups(): List<SubscriptionGroup> = watch.watch { subscriptions.subscriptionGroups() }
 
     override suspend fun subscribedChannels(): List<ChannelSummary> = watch.watch { subscriptions.subscribedChannels() }
 
@@ -124,6 +127,8 @@ class RemoteContentRepository(
         get() = if (twitchContent != null) ContentSource.entries else ContentSource.extractors
 
     override suspend fun pluginServices() = plugins.searchable()
+
+    override suspend fun homePluginServices() = plugins.home()
 
     override suspend fun search(query: String, source: VideoService, kind: SearchKind, page: String?): SearchResults = watch.watch {
         val twitch = twitchContent.takeIf { source == ContentSource.Twitch }

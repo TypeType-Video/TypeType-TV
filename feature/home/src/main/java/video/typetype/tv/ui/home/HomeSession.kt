@@ -5,10 +5,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
-import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.VideoService
 
 data class HomeAnchor(val shelfIndex: Int, val itemIndex: Int)
 
@@ -20,7 +20,7 @@ class HomeSession {
     var anchor by mutableStateOf<HomeAnchor?>(null)
 
     // The services `content` was loaded for; another choice reloads the home while the current one stays on screen.
-    var services by mutableStateOf<Set<ContentSource>?>(null)
+    var services by mutableStateOf<Set<VideoService>?>(null)
         private set
     var reloading by mutableStateOf(false)
     val later = LaterRows()
@@ -33,12 +33,12 @@ class HomeSession {
         refreshes++
     }
 
-    fun isCurrent(chosen: Set<ContentSource>): Boolean = content != null && services == chosen && shownRefresh == refreshes
+    fun isCurrent(chosen: Set<VideoService>): Boolean = content != null && services == chosen && shownRefresh == refreshes
 
     // Kept with the session so paged and retried rows survive opening a video and coming back.
     private var recommended: Pair<HomeContent, RecommendedShelves>? = null
 
-    fun show(loaded: HomeContent, chosen: Set<ContentSource>, refresh: Int) {
+    fun show(loaded: HomeContent, chosen: Set<VideoService>, refresh: Int) {
         if ((services != null && services != chosen) || refresh != shownRefresh) anchor = null
         content = loaded
         services = chosen

@@ -99,6 +99,10 @@
 
     <string name="library_title">Library</string>
     <string name="subscriptions_all">All</string>
+    <string name="subscriptions_choose_feed">Subscription feed: %1$s</string>
+    <string name="subscriptions_choose_feed_title">Subscription feed</string>
+    <string name="subscriptions_all_feeds">All subscriptions</string>
+    <string name="subscriptions_ungrouped">Ungrouped</string>
     <string name="subscriptions_all_description">All channels, shows every new video</string>
     <string name="subscriptions_channel_description">%1$s, shows only its videos</string>
     <string name="subscriptions_empty_videos_title">No videos yet</string>
@@ -279,6 +283,7 @@
     <string name="source_twitch">Twitch</string>
     <string name="shelf_trending_bilibili">Trending on Bilibili</string>
     <string name="shelf_trending_niconico">Trending on NicoNico</string>
+    <string name="shelf_trending_service">Trending on %1$s</string>
     <string name="shelf_recommended_bilibili">Recommended on Bilibili</string>
     <string name="shelf_recommended_niconico">Recommended on NicoNico</string>
     <string name="home_services_button">Services</string>

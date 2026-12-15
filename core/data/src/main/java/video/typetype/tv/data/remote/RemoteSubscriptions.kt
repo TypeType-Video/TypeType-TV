@@ -2,6 +2,7 @@ package video.typetype.tv.data.remote
 
 import kotlinx.coroutines.delay
 import video.typetype.tv.data.ChannelSummary
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.data.SubscriptionFeedPage
 import video.typetype.tv.data.SubscriptionsRepository
 import video.typetype.tv.data.api.LibraryWriteApi
@@ -17,10 +18,10 @@ class RemoteSubscriptions(
     private val branding: DeArrowBranding,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) : SubscriptionsRepository {
-    override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage {
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage {
         // The server answers 202 while it builds the first snapshot of the feed.
         repeat(MAX_PREPARING_RESPONSES) {
-            val dto = api.subscriptionsFeed(PAGE_SIZE, page)
+            val dto = api.subscriptionsFeed(PAGE_SIZE, page, groupId, ungrouped)
             if (dto.code != PREPARING_CODE) {
                 val videos = branding.apply(filter.allowed(dto.videos.mapNotNull { it.toVideo() }))
                 return SubscriptionFeedPage(videos, dto.nextpage?.takeIf { it.isNotBlank() && it != page })
@@ -28,6 +29,14 @@ class RemoteSubscriptions(
             pause((dto.retryAfterMs ?: MAX_RETRY_MILLIS).coerceIn(MIN_RETRY_MILLIS, MAX_RETRY_MILLIS))
         }
         throw ApiException(ApiFailure(FailureCategory.Server, 202, PREPARING_CODE, "Subscription feed not ready", null))
+    }
+
+    override suspend fun subscriptionGroups(): List<SubscriptionGroup> = try {
+        api.subscriptionGroups()
+            .filter { it.id.isNotBlank() && it.name.isNotBlank() }
+            .map { SubscriptionGroup(it.id, it.name) }
+    } catch (e: ApiException) {
+        if (e.failure.status == 404) emptyList() else throw e
     }
 
     override suspend fun subscribedChannels(): List<ChannelSummary> =

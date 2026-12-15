@@ -30,6 +30,9 @@ class RemoteSubscriptionsTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path.orEmpty()
                 return when {
+                    path == "/api/subscriptions/groups" -> MockResponse().setBody(
+                        """[{"id":"daily","name":"Daily","hiddenFromAll":true}]""",
+                    )
                     path.startsWith("/api/subscriptions/feed") -> feed(request)
                     path.startsWith("/api/subscriptions") -> MockResponse().setBody(
                         """[{"channelUrl":"https://www.youtube.com/channel/UCb","name":"beta","avatarUrl":"https://i.example/b.jpg","subscribedAt":2},
@@ -84,6 +87,21 @@ class RemoteSubscriptionsTest {
         assertNull(second.nextPage)
         assertEquals("c2", feedRequests.last().requestUrl?.queryParameter("cursor"))
         assertEquals("30", feedRequests.last().requestUrl?.queryParameter("limit"))
+    }
+
+    @Test
+    fun webGroupsAreAvailableAndTheSelectedGroupSurvivesPagination() = runBlocking {
+        val group = subscriptions.subscriptionGroups().single()
+        assertEquals("Daily", group.name)
+
+        val first = subscriptions.subscriptionFeed(groupId = group.id)
+        subscriptions.subscriptionFeed(first.nextPage, group.id)
+        subscriptions.subscriptionFeed(ungrouped = true)
+        subscriptions.subscriptionFeed()
+
+        assertEquals(listOf(null, null, "true", null), feedRequests.map { it.requestUrl?.queryParameter("ungrouped") })
+        assertEquals(listOf("daily", "daily", null, null), feedRequests.map { it.requestUrl?.queryParameter("groupId") })
+        assertEquals(listOf(null, "c2", null, null), feedRequests.map { it.requestUrl?.queryParameter("cursor") })
     }
 
     @Test
