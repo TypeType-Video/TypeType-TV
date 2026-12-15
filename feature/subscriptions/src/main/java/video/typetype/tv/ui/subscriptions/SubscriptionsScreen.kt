@@ -66,6 +66,7 @@ fun SubscriptionsScreen(
     LaunchedEffect(channels, attempt) { channels.load() }
     var pickerOpens by remember { mutableIntStateOf(0) }
     LaunchedEffect(channels, attempt, pickerOpens) { session.loadGroups() }
+    LaunchedEffect(session.groups) { if (session.groups.isEmpty()) pickerOpen = false }
     LaunchedEffect(feed, attempt) { feed.load() }
     LaunchedEffect(Unit) { if (restoreId == null) selectedChip.requestFocusWhenReady() }
     Box(modifier.fillMaxSize()) {

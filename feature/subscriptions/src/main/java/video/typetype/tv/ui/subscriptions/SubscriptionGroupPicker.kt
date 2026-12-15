@@ -56,9 +56,14 @@ internal fun SubscriptionGroupPicker(
     TvOverlay(onDismiss) {
         val requester = remember { FocusRequester() }
         var focusedKey by remember { mutableStateOf(selectedKey) }
+        // The dialog focuses its first row as it opens: follow focus moves only once the chosen row has focus.
+        var placed by remember { mutableStateOf(false) }
         val focusKey = focusedKey.takeIf { it in keys } ?: "all"
         val state = rememberLazyListState(initialFirstVisibleItemIndex = keys.indexOf(focusKey))
-        LaunchedEffect(Unit) { requester.requestFocusWhenReady() }
+        LaunchedEffect(Unit) {
+            requester.requestFocusWhenReady()
+            placed = true
+        }
         LaunchedEffect(keys) {
             if (focusedKey !in keys) {
                 state.scrollToItem(0)
@@ -82,7 +87,7 @@ internal fun SubscriptionGroupPicker(
                         onClick = { onSelect(groups.getOrNull(index - 2), index == 1) },
                         modifier = Modifier.fillMaxWidth()
                             .then(if (key == focusKey) Modifier.focusRequester(requester) else Modifier)
-                            .onFocusChanged { if (it.isFocused) focusedKey = key }
+                            .onFocusChanged { if (it.isFocused && placed) focusedKey = key }
                             .semantics { selected = isSelected },
                         shape = Shapes.Chip,
                         focusedScale = 1f,
