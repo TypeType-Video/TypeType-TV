@@ -47,7 +47,7 @@ import video.typetype.tv.ui.components.Glyph
 import video.typetype.tv.ui.components.PillButton
 import video.typetype.tv.ui.components.SearchInput
 import video.typetype.tv.ui.components.SearchKeyboard
-import video.typetype.tv.ui.components.SystemKeyboardKeys
+import video.typetype.tv.ui.components.SearchBar
 import video.typetype.tv.ui.util.LocalSystemKeyboard
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.components.TvOverlay
@@ -80,8 +80,20 @@ internal fun ChannelSearchPanel(channelName: String, initial: String, onSearch: 
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TextLabel(stringResource(R.string.channel_search_title, channelName), Type.Headline, maxLines = 1)
+            val systemKeyboard = LocalSystemKeyboard.current
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                QueryLine(text, Modifier.weight(1f))
+                if (systemKeyboard) {
+                    SearchBar(
+                        query = text,
+                        onQueryChange = { text = it },
+                        onSearch = { onSearch(text) },
+                        placeholder = stringResource(R.string.search_placeholder),
+                        field = firstKey,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    QueryLine(text, Modifier.weight(1f))
+                }
                 PillButton(
                     label = stringResource(R.string.channel_search),
                     icon = Icons.Rounded.Search,
@@ -89,16 +101,7 @@ internal fun ChannelSearchPanel(channelName: String, initial: String, onSearch: 
                     emphasized = true,
                 )
             }
-            if (LocalSystemKeyboard.current) {
-                SystemKeyboardKeys(
-                    query = text,
-                    onQueryChange = { text = it },
-                    onSearch = { onSearch(text) },
-                    onClear = { text = "" },
-                    firstKey = firstKey,
-                    rightEdgeTarget = null,
-                )
-            } else {
+            if (!systemKeyboard) {
                 SearchKeyboard(
                     onCharacter = { text = SearchInput.append(text, it) },
                     onDelete = { text = SearchInput.delete(text) },

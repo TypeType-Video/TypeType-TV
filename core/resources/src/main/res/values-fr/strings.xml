@@ -121,7 +121,10 @@
     <string name="search_space">Espace</string>
     <string name="search_delete">Effacer</string>
     <string name="search_clear">Tout effacer</string>
-    <string name="search_system_keyboard">Écrire avec le clavier du système</string>
+    <string name="search_bar_hint">Rechercher sur %1$s</string>
+    <string name="search_bar_type">OK pour écrire</string>
+    <string name="search_suggestions">SUGGESTIONS</string>
+    <string name="search_trending">TENDANCES</string>
     <string name="search_recent">RECHERCHES RÉCENTES</string>
     <string name="search_empty_title">Aucun résultat</string>
     <string name="search_empty_body">Essayez un mot plus court, ou cherchez par genre ou par chaîne.</string>
