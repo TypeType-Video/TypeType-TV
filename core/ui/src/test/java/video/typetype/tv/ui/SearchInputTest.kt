@@ -3,6 +3,8 @@ package video.typetype.tv.ui
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
+import video.typetype.tv.ui.components.KeyboardLayout
 import video.typetype.tv.ui.components.SearchInput
 
 class SearchInputTest {
@@ -33,12 +35,24 @@ class SearchInputTest {
     }
 
     @Test
-    fun `keyboard layout contains every letter and digit once`() {
-        assertEquals(36, SearchInput.KEYS.length)
-        assertEquals(36, SearchInput.KEYS.toSet().size)
-        assertTrue(('a'..'z').all { it in SearchInput.KEYS })
-        assertTrue(('0'..'9').all { it in SearchInput.KEYS })
-        assertEquals(0, SearchInput.KEYS.length % SearchInput.KEYS_PER_ROW)
+    fun `every keyboard layout has each letter and digit once`() {
+        KeyboardLayout.entries.forEach { layout ->
+            val keys = layout.rows.joinToString("")
+            assertEquals(layout.name, 36, keys.length)
+            assertTrue(layout.name, (('a'..'z') + ('0'..'9')).all { it in keys })
+            assertTrue(layout.name, layout.rows.all { it.length <= KeyboardLayout.WIDEST_ROW })
+        }
+    }
+
+    @Test
+    fun `the keyboard follows the system language`() {
+        assertEquals(KeyboardLayout.Azerty, KeyboardLayout.forLocale(Locale.FRANCE))
+        assertEquals(KeyboardLayout.Azerty, KeyboardLayout.forLocale(Locale.forLanguageTag("nl-BE")))
+        assertEquals(KeyboardLayout.Qwerty, KeyboardLayout.forLocale(Locale.CANADA_FRENCH))
+        assertEquals(KeyboardLayout.Qwertz, KeyboardLayout.forLocale(Locale.GERMANY))
+        assertEquals(KeyboardLayout.Qwertz, KeyboardLayout.forLocale(Locale.forLanguageTag("fr-CH")))
+        assertEquals(KeyboardLayout.Qwerty, KeyboardLayout.forLocale(Locale.US))
+        assertEquals(KeyboardLayout.Qwerty, KeyboardLayout.forLocale(Locale.JAPAN))
     }
 
     @Test

@@ -2,8 +2,6 @@ package video.typetype.tv.ui.components
 
 // The rules for typing a search, shared by every on-screen keyboard.
 object SearchInput {
-    const val KEYS = "abcdefghijklmnopqrstuvwxyz0123456789"
-    const val KEYS_PER_ROW = 9
     const val MAX_LENGTH = 40
 
     fun append(query: String, character: Char): String {
