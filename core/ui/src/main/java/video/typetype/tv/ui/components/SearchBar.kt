@@ -75,15 +75,15 @@ fun SearchBar(
     var editing by remember { mutableStateOf(false) }
     LaunchedEffect(editing) { if (editing) keyboard?.show() }
     val typeHint = stringResource(R.string.search_bar_type)
-    val container = if (focused) Palette.TextHigh else Palette.Surface
-    val content = if (focused) Palette.Ink else Palette.TextHigh
+    val container = if (focused) Palette.SurfaceRaised else Palette.Surface
+    val content = Palette.TextHigh
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(64.dp)
             .clip(Shapes.Button)
             .background(container)
-            .border(2.dp, if (focused) Palette.TextHigh else Palette.SurfaceRaised, Shapes.Button)
+            .border(2.dp, if (focused) Palette.TextLow else Palette.SurfaceRaised, Shapes.Button)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
