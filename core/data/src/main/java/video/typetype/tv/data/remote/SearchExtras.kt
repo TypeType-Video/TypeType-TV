@@ -1,5 +1,6 @@
 package video.typetype.tv.data.remote
 
+import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.api.TypeTypeApi
@@ -18,15 +19,24 @@ internal class SearchExtras(
             .distinct()
             .take(IDEA_LIMIT)
 
+    // TypeType-Live serves Twitch apart from the extractor, and the server has no suggestions or trending for it.
     suspend fun suggestions(query: String, source: VideoService): List<String> =
-        api.suggestions(query.trim(), source)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.equals(query.trim(), ignoreCase = true) }
-            .distinct()
-            .take(SUGGESTION_LIMIT)
+        if (source == ContentSource.Twitch) {
+            emptyList()
+        } else {
+            api.suggestions(query.trim(), source)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.equals(query.trim(), ignoreCase = true) }
+                .distinct()
+                .take(SUGGESTION_LIMIT)
+        }
 
     suspend fun trending(source: VideoService): List<Video> =
-        branding.apply(filter.allowed(api.trending(source).mapNotNull { it.toVideo() })).take(TRENDING_LIMIT)
+        if (source == ContentSource.Twitch) {
+            emptyList()
+        } else {
+            branding.apply(filter.allowed(api.trending(source).mapNotNull { it.toVideo() })).take(TRENDING_LIMIT)
+        }
 
     private companion object {
         const val IDEA_LIMIT = 8
