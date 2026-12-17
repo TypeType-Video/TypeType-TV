@@ -1,6 +1,7 @@
 package video.typetype.tv.ui.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
@@ -23,6 +24,7 @@ internal fun SettingsGroup.icon(): ImageVector = when (id) {
     "content" -> Icons.Rounded.Dashboard
     "blocked" -> Icons.Rounded.Block
     "twitch" -> Icons.Rounded.LiveTv
+    "interface" -> Icons.Rounded.Keyboard
     "performance" -> Icons.Rounded.Bolt
     "screensaver" -> Icons.Rounded.Bedtime
     "remote" -> Icons.Rounded.SettingsRemote

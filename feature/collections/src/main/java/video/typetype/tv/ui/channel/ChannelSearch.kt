@@ -47,6 +47,8 @@ import video.typetype.tv.ui.components.Glyph
 import video.typetype.tv.ui.components.PillButton
 import video.typetype.tv.ui.components.SearchInput
 import video.typetype.tv.ui.components.SearchKeyboard
+import video.typetype.tv.ui.components.SystemKeyboardKeys
+import video.typetype.tv.ui.util.LocalSystemKeyboard
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.components.TvOverlay
 import video.typetype.tv.ui.util.requestFocusWhenReady
@@ -87,13 +89,24 @@ internal fun ChannelSearchPanel(channelName: String, initial: String, onSearch: 
                     emphasized = true,
                 )
             }
-            SearchKeyboard(
-                onCharacter = { text = SearchInput.append(text, it) },
-                onDelete = { text = SearchInput.delete(text) },
-                onClear = { text = "" },
-                firstKey = firstKey,
-                rightEdgeTarget = null,
-            )
+            if (LocalSystemKeyboard.current) {
+                SystemKeyboardKeys(
+                    query = text,
+                    onQueryChange = { text = it },
+                    onSearch = { onSearch(text) },
+                    onClear = { text = "" },
+                    firstKey = firstKey,
+                    rightEdgeTarget = null,
+                )
+            } else {
+                SearchKeyboard(
+                    onCharacter = { text = SearchInput.append(text, it) },
+                    onDelete = { text = SearchInput.delete(text) },
+                    onClear = { text = "" },
+                    firstKey = firstKey,
+                    rightEdgeTarget = null,
+                )
+            }
         }
     }
 }

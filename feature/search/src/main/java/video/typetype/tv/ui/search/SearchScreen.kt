@@ -52,6 +52,8 @@ import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.components.SearchInput
 import video.typetype.tv.ui.components.SearchKeyboard
+import video.typetype.tv.ui.components.SystemKeyboardKeys
+import video.typetype.tv.ui.util.LocalSystemKeyboard
 import video.typetype.tv.ui.components.VoiceKey
 import video.typetype.tv.ui.util.requestFocusWhenReady
 import video.typetype.tv.ui.util.trapFocusDown
@@ -180,14 +182,27 @@ fun SearchScreen(
                 Column(Modifier.width(480.dp).trapFocusDown()) {
                     QueryField(session.query, ideas, voice)
                     Spacer(Modifier.height(12.dp))
-                    SearchKeyboard(
-                        onCharacter = { session.query = SearchInput.append(session.query, it) },
-                        onDelete = { session.query = SearchInput.delete(session.query) },
-                        onClear = { session.query = "" },
-                        firstKey = firstKey,
-                        rightEdgeTarget = if (hasEntry) resultsEntry else null,
-                        voice = if (voice.available) VoiceKey(voice.listening, onVoice) else null,
-                    )
+                    val voiceKey = if (voice.available) VoiceKey(voice.listening, onVoice) else null
+                    if (LocalSystemKeyboard.current) {
+                        SystemKeyboardKeys(
+                            query = session.query,
+                            onQueryChange = { session.query = it },
+                            onSearch = { moveFocusToResults = true },
+                            onClear = { session.query = "" },
+                            firstKey = firstKey,
+                            rightEdgeTarget = if (hasEntry) resultsEntry else null,
+                            voice = voiceKey,
+                        )
+                    } else {
+                        SearchKeyboard(
+                            onCharacter = { session.query = SearchInput.append(session.query, it) },
+                            onDelete = { session.query = SearchInput.delete(session.query) },
+                            onClear = { session.query = "" },
+                            firstKey = firstKey,
+                            rightEdgeTarget = if (hasEntry) resultsEntry else null,
+                            voice = voiceKey,
+                        )
+                    }
                 }
                 Crossfade(
                     targetState = state,
