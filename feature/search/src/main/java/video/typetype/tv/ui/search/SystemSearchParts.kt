@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -46,16 +49,22 @@ private val WordShape = RoundedCornerShape(12.dp)
 /** The services as logos inside the search bar; the chosen one is lit, OK on another searches there. */
 @Composable
 internal fun ServicePicker(sources: List<VideoService>, current: VideoService, onSelect: (VideoService) -> Unit) {
-    Row(
-        Modifier.clip(Shapes.Button).background(Palette.Ink).padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    // Past a few services the capsule keeps its width: the next logo peeks at its edge and scrolls in with the focus.
+    val start = sources.indexOf(current).coerceAtLeast(0)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - SHOWN_SERVICES + 1).coerceAtLeast(0))
+    val width = if (sources.size > SHOWN_SERVICES) Modifier.width(PickerSlot * (SHOWN_SERVICES + 0.5f)) else Modifier
+    LazyRow(
+        state = state,
+        modifier = Modifier.clip(Shapes.Button).background(Palette.Ink).then(width),
+        contentPadding = PaddingValues(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(PickerGap),
     ) {
-        sources.forEach { source ->
+        items(sources, key = { it.serviceId }) { source ->
             val chosen = source == current
             val description = stringResource(R.string.search_source, source.displayName())
             FocusSurface(
                 onClick = { onSelect(source) },
-                modifier = Modifier.size(42.dp).semantics {
+                modifier = Modifier.size(PickerMark).semantics {
                     role = Role.RadioButton
                     selected = chosen
                     contentDescription = description
@@ -68,13 +77,18 @@ internal fun ServicePicker(sources: List<VideoService>, current: VideoService, o
                     chosen -> Palette.SurfaceRaised
                     else -> Palette.Ink
                 }
-                Box(Modifier.size(42.dp).background(back), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(PickerMark).background(back), contentAlignment = Alignment.Center) {
                     ServiceMark(source, 22, active = chosen || focused)
                 }
             }
         }
     }
 }
+
+private const val SHOWN_SERVICES = 3
+private val PickerMark = 42.dp
+private val PickerGap = 6.dp
+private val PickerSlot = PickerMark + PickerGap
 
 /** The kinds of result as plain words: the open one is bright, the focused one sits on white. */
 @Composable
