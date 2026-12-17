@@ -1,7 +1,6 @@
 package video.typetype.tv.ui.search
 
 import video.typetype.tv.ui.util.tryLoad
-import video.typetype.tv.ui.components.ScreenFailure
 import video.typetype.tv.ui.util.UiMessage
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.Crossfade
@@ -45,14 +44,12 @@ import kotlinx.coroutines.launch
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PluginService
-import video.typetype.tv.data.SearchResults
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.Video
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.components.SearchInput
 import video.typetype.tv.ui.components.SearchKeyboard
-import video.typetype.tv.ui.components.SystemKeyboardKeys
 import video.typetype.tv.ui.util.LocalSystemKeyboard
 import video.typetype.tv.ui.components.VoiceKey
 import video.typetype.tv.ui.util.requestFocusWhenReady
@@ -60,15 +57,7 @@ import video.typetype.tv.ui.util.trapFocusDown
 import java.io.IOException
 
 private const val SEARCH_DEBOUNCE_MILLIS = 180L
-
-private sealed interface ResultsState {
-    data object Idle : ResultsState
-    data object Loading : ResultsState
-    data class Loaded(val pager: SearchPager) : ResultsState {
-        val results: SearchResults get() = pager.first
-    }
-    data class Failed(val message: UiMessage) : ResultsState
-}
+private const val SUGGESTION_DEBOUNCE_MILLIS = 250L
 
 @Composable
 fun SearchScreen(
@@ -143,6 +132,32 @@ fun SearchScreen(
         state = found?.let { ResultsState.Loaded(SearchPager(repository, query, source, kind, it, scope)) }
             ?: ResultsState.Failed(failed ?: UiMessage(R.string.load_error_generic))
     }
+    val systemKeyboard = LocalSystemKeyboard.current
+    var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
+    var trending by remember { mutableStateOf<List<Video>>(emptyList()) }
+    LaunchedEffect(systemKeyboard, session.query, session.source) {
+        suggestions = emptyList()
+        if (!systemKeyboard || session.query.isBlank()) return@LaunchedEffect
+        delay(SUGGESTION_DEBOUNCE_MILLIS)
+        suggestions = tryLoad({}) { repository.searchSuggestions(session.query, session.source) }.orEmpty()
+    }
+    LaunchedEffect(systemKeyboard, session.source) {
+        trending = if (systemKeyboard) tryLoad({}) { repository.searchTrending(session.source) }.orEmpty() else emptyList()
+    }
+    val actions = ResultsActions(
+        onOpen = {
+            session.restoreVideoId = it.id
+            onOpen(it)
+        },
+        onOpenPlaylist = onOpenPlaylist,
+        onOpenChannel = onOpenChannel,
+        onRetry = { searchAttempt++ },
+        onRestored = { pendingRestore = false },
+    )
+    val pickIdea = { idea: String ->
+        session.query = idea
+        moveFocusToResults = true
+    }
     LaunchedEffect(state, moveFocusToResults) {
         val loaded = state as? ResultsState.Loaded
         if (moveFocusToResults && loaded != null) {
@@ -165,6 +180,20 @@ fun SearchScreen(
             },
     ) {
         InkBackground()
+        if (systemKeyboard) {
+            SystemSearchLayout(
+                session = session,
+                state = state,
+                content = SystemSearchContent(repository.searchSources + plugins, ideas, suggestions, trending),
+                focus = SystemSearchFocus(firstKey, kindTab, resultsEntry),
+                voice = if (voice.available) VoiceKey(voice.listening, onVoice) else null,
+                restoreId = restoreId?.takeIf { pendingRestore },
+                actions = actions,
+                onSearch = { moveFocusToResults = true },
+                onPick = pickIdea,
+            )
+            return@Box
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -183,26 +212,14 @@ fun SearchScreen(
                     QueryField(session.query, ideas, voice)
                     Spacer(Modifier.height(12.dp))
                     val voiceKey = if (voice.available) VoiceKey(voice.listening, onVoice) else null
-                    if (LocalSystemKeyboard.current) {
-                        SystemKeyboardKeys(
-                            query = session.query,
-                            onQueryChange = { session.query = it },
-                            onSearch = { moveFocusToResults = true },
-                            onClear = { session.query = "" },
-                            firstKey = firstKey,
-                            rightEdgeTarget = if (hasEntry) resultsEntry else null,
-                            voice = voiceKey,
-                        )
-                    } else {
-                        SearchKeyboard(
-                            onCharacter = { session.query = SearchInput.append(session.query, it) },
-                            onDelete = { session.query = SearchInput.delete(session.query) },
-                            onClear = { session.query = "" },
-                            firstKey = firstKey,
-                            rightEdgeTarget = if (hasEntry) resultsEntry else null,
-                            voice = voiceKey,
-                        )
-                    }
+                    SearchKeyboard(
+                        onCharacter = { session.query = SearchInput.append(session.query, it) },
+                        onDelete = { session.query = SearchInput.delete(session.query) },
+                        onClear = { session.query = "" },
+                        firstKey = firstKey,
+                        rightEdgeTarget = if (hasEntry) resultsEntry else null,
+                        voice = voiceKey,
+                    )
                 }
                 Crossfade(
                     targetState = state,
@@ -210,58 +227,18 @@ fun SearchScreen(
                     modifier = Modifier.weight(1f).fillMaxHeight().trapFocusDown(),
                     label = "search-results",
                 ) { current ->
-                    when (current) {
-                        ResultsState.Idle -> {
-                            val ideasScroll = rememberScrollState()
-                            MessagePanel(
-                                title = stringResource(R.string.search_start_title),
-                                body = stringResource(R.string.search_start_body),
-                                scroll = ideasScroll,
-                            ) {
-                                RecentSearches(
-                                    queries = ideas,
-                                    onPick = {
-                                        session.query = it
-                                        moveFocusToResults = true
-                                    },
-                                    entry = resultsEntry,
-                                    onFirstFocused = { scope.launch { ideasScroll.animateScrollTo(0) } },
-                                )
-                            }
-                        }
-                        ResultsState.Loading -> ResultsSkeleton(Modifier.padding(top = 26.dp))
-                        is ResultsState.Failed -> ScreenFailure(current.message, onRetry = { searchAttempt++ })
-                        is ResultsState.Loaded -> if (current.results.size == 0) {
-                            MessagePanel(
-                                title = stringResource(R.string.search_empty_title),
-                                body = stringResource(R.string.search_empty_body),
-                            )
-                        } else if (current.results.playlists.isNotEmpty()) {
-                            PlaylistResults(
-                                current.pager.playlists,
-                                onOpen = { onOpenPlaylist(it.url) },
+                    ResultsPane(current, entry = resultsEntry, restoreId = restoreId?.takeIf { pendingRestore }, actions = actions) {
+                        val ideasScroll = rememberScrollState()
+                        MessagePanel(
+                            title = stringResource(R.string.search_start_title),
+                            body = stringResource(R.string.search_start_body),
+                            scroll = ideasScroll,
+                        ) {
+                            RecentSearches(
+                                queries = ideas,
+                                onPick = pickIdea,
                                 entry = resultsEntry,
-                                paging = CollectionPaging(current.pager.loadingMore, current.pager::loadMore),
-                            )
-                        } else if (current.results.channels.isNotEmpty()) {
-                            ChannelResults(
-                                current.pager.channels,
-                                onOpen = { onOpenChannel(it.url) },
-                                entry = resultsEntry,
-                                paging = CollectionPaging(current.pager.loadingMore, current.pager::loadMore),
-                            )
-                        } else {
-                            ResultList(
-                                results = current.pager.videos,
-                                loadingMore = current.pager.loadingMore,
-                                onNearEnd = current.pager::loadMore,
-                                onOpen = {
-                                    session.restoreVideoId = it.id
-                                    onOpen(it)
-                                },
-                                entry = resultsEntry,
-                                restoreId = restoreId?.takeIf { pendingRestore },
-                                onRestored = { pendingRestore = false },
+                                onFirstFocused = { scope.launch { ideasScroll.animateScrollTo(0) } },
                             )
                         }
                     }
