@@ -81,6 +81,7 @@ class RemoteContentRepository(
     private val homeFeed = HomeFeed(HomeLoader(api, filter, branding, texts, recommenderOffered), watch, clock)
     private val playlists = PublicPlaylistSource(api, library, filter, branding)
     private val sections = LibrarySections(api, playlists, filter)
+    private val searchExtras = SearchExtras(api, filter, branding)
 
     private val subscriptions = RemoteSubscriptions(api, library, filter, branding)
     private val activity = RemoteVideoActivity(library, api, userSettings) { homeFeed.clear() }
@@ -157,12 +158,11 @@ class RemoteContentRepository(
 
     override suspend fun followShortLink(code: String): String = api.shortLink(code).url
 
-    override suspend fun searchIdeas(): List<String> =
-        runCatching { api.searchHistory() }.getOrDefault(emptyList())
-            .map { it.term.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(IDEA_LIMIT)
+    override suspend fun searchIdeas(): List<String> = searchExtras.ideas()
+
+    override suspend fun searchSuggestions(query: String, source: VideoService): List<String> = searchExtras.suggestions(query, source)
+
+    override suspend fun searchTrending(source: VideoService): List<Video> = searchExtras.trending(source)
 
     override suspend fun settings(): List<SettingsGroup> =
         deviceSections.fold(watch.watch { settingsSource.groups(api) }) { groups, section -> section.addTo(groups, texts) }
@@ -322,6 +322,5 @@ class RemoteContentRepository(
         const val STREAM_TTL_MILLIS = 5 * 60_000L
         const val COMMENT_ENTRIES = 8
         const val RELATED_LIMIT = 14
-        const val IDEA_LIMIT = 8
     }
 }

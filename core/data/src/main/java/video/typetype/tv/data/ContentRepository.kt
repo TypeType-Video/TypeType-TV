@@ -42,6 +42,10 @@ interface ContentRepository : VideoActivityRepository, PresenceSink, Subscriptio
 
     suspend fun searchIdeas(): List<String>
 
+    suspend fun searchSuggestions(query: String, source: VideoService): List<String> = emptyList()
+
+    suspend fun searchTrending(source: VideoService): List<Video> = emptyList()
+
     suspend fun settings(): List<SettingsGroup>
 
     suspend fun startupPreferences(): StartupPreferences
