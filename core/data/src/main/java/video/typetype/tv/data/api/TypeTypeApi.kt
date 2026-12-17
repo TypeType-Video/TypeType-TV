@@ -110,8 +110,8 @@ class TypeTypeApi(private val client: ApiClient) {
     suspend fun searchHistory(): List<SearchHistoryDto> =
         client.get("search-history", ListSerializer(SearchHistoryDto.serializer()))
 
-    suspend fun suggestions(query: String): List<String> =
-        client.get("suggestions", ListSerializer(String.serializer()), mapOf("query" to query, "service" to "0"))
+    suspend fun suggestions(query: String, source: VideoService = ContentSource.YouTube): List<String> =
+        client.get("suggestions", ListSerializer(String.serializer()), mapOf("query" to query, "service" to source.serviceId.toString()))
 
     suspend fun history(limit: Int = 60, offset: Int = 0): List<LibraryVideoDto> =
         client.get(

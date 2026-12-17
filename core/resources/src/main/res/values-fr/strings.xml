@@ -121,6 +121,10 @@
     <string name="search_space">Espace</string>
     <string name="search_delete">Effacer</string>
     <string name="search_clear">Tout effacer</string>
+    <string name="search_bar_hint">Rechercher sur %1$s</string>
+    <string name="search_bar_type">OK pour écrire</string>
+    <string name="search_suggestions">SUGGESTIONS</string>
+    <string name="search_trending">TENDANCES</string>
     <string name="search_recent">RECHERCHES RÉCENTES</string>
     <string name="search_empty_title">Aucun résultat</string>
     <string name="search_empty_body">Essayez un mot plus court, ou cherchez par genre ou par chaîne.</string>
@@ -253,6 +257,11 @@
     <string name="settings_notifications_mark_read_summary">Efface les notifications de nouvelles vidéos de ce compte.</string>
     <string name="settings_group_blocked">Chaînes bloquées</string>
     <string name="settings_group_performance">Performances</string>
+    <string name="settings_group_interface">Interface</string>
+    <string name="settings_search_keyboard">Clavier de recherche</string>
+    <string name="settings_search_keyboard_summary">Le clavier TypeType suit la langue de la télé. Celui du système permet aussi d\'écrire depuis un téléphone.</string>
+    <string name="settings_search_keyboard_typetype">Clavier TypeType</string>
+    <string name="settings_search_keyboard_system">Clavier du système</string>
     <string name="settings_animated_avatar">Photo de profil animée</string>
     <string name="settings_animated_avatar_summary">Anime la photo dans la barre du haut. Désactivez-la sur une box lente.</string>
     <string name="settings_video_previews">Aperçus vidéo</string>

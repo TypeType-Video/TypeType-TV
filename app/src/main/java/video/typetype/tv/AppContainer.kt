@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PresenceReport
 import video.typetype.tv.data.device.CodecSettings
+import video.typetype.tv.data.device.InterfaceSettings
 import video.typetype.tv.data.device.PerformanceSettings
 import video.typetype.tv.data.device.PreferencesDeviceStore
 import video.typetype.tv.data.device.RemoteIdentity
@@ -66,6 +67,7 @@ class AppContainer(context: Context) {
     val updateSettings by lazy { UpdateSettings(PreferencesDeviceStore(appContext, PreferencesDeviceStore.UPDATES)) }
     private val codecSettings by lazy { CodecSettings(PreferencesDeviceStore(appContext)) }
     val screensaver by lazy { ScreensaverSettings(PreferencesDeviceStore(appContext)) }
+    val interfaceSettings by lazy { InterfaceSettings(PreferencesDeviceStore(appContext)) }
     val homeServices by lazy { HomeServices(PreferencesDeviceStore(appContext)) }
     val remoteIdentity by lazy {
         RemoteIdentity(PreferencesDeviceStore(appContext)) {
@@ -114,7 +116,7 @@ class AppContainer(context: Context) {
         watch = backend.watch,
         userSettings = userSettings,
         access = access,
-        deviceSections = listOf(performance, screensaver, remoteIdentity, updateSettings, codecSettings),
+        deviceSections = listOf(performance, interfaceSettings, screensaver, remoteIdentity, updateSettings, codecSettings),
         recommenderOffered = backend.instance.recommender.let { it.installed && it.enabled },
         twitch = RemoteTwitchRepository(backend.api.twitch, backend.apiBase, backend.instance.twitch.enabled),
     )

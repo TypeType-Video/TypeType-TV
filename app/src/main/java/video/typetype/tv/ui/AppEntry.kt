@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import video.typetype.tv.data.device.SearchKeyboardChoice
+import video.typetype.tv.ui.util.LocalSystemKeyboard
 import video.typetype.tv.AppContainer
 import video.typetype.tv.data.AccountBadge
 import video.typetype.tv.data.AccountInitials
@@ -156,6 +158,7 @@ private fun AppState(container: AppContainer, state: SessionState, scope: Corout
             val repository = services.repository
             val playback = services.playback
             val performance by container.performance.current.collectAsState()
+            val searchKeyboard by container.interfaceSettings.searchKeyboard.collectAsState()
             val guest = current.profile.id.startsWith("guest")
             var accountName by remember(current.profile.id) { mutableStateOf(current.profile.publicUsername) }
             LaunchedEffect(current.profile.id) {
@@ -185,7 +188,11 @@ private fun AppState(container: AppContainer, state: SessionState, scope: Corout
                 wakeRequests = wakeRequests,
                 onShowing = { screensaverShowing = it },
             ) {
-                CompositionLocalProvider(LocalRemotePlayback provides remotePlayback, LocalWatchQueue provides remoteRoutes.queue) { AppRoot(
+                CompositionLocalProvider(
+                    LocalRemotePlayback provides remotePlayback,
+                    LocalWatchQueue provides remoteRoutes.queue,
+                    LocalSystemKeyboard provides (searchKeyboard == SearchKeyboardChoice.System),
+                ) { AppRoot(
                     repository = repository,
                     playback = playback,
                     connectivity = container.connectivity,

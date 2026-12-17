@@ -81,6 +81,10 @@
     <string name="search_space">Space</string>
     <string name="search_delete">Delete</string>
     <string name="search_clear">Clear</string>
+    <string name="search_bar_hint">Search on %1$s</string>
+    <string name="search_bar_type">OK to type</string>
+    <string name="search_suggestions">SUGGESTIONS</string>
+    <string name="search_trending">TRENDING</string>
     <string name="search_recent">RECENT SEARCHES</string>
     <string name="voice_search">Search by voice</string>
     <string name="voice_stop">Stop listening</string>
@@ -385,6 +389,11 @@
     <string name="channel_sort_oldest">Oldest</string>
     <string name="settings_group_blocked">Blocked channels</string>
     <string name="settings_group_performance">Performance</string>
+    <string name="settings_group_interface">Interface</string>
+    <string name="settings_search_keyboard">Search keyboard</string>
+    <string name="settings_search_keyboard_summary">The TypeType keyboard follows the language of the TV. The system one also lets a phone type.</string>
+    <string name="settings_search_keyboard_typetype">TypeType keyboard</string>
+    <string name="settings_search_keyboard_system">System keyboard</string>
     <string name="settings_animated_avatar">Animated profile picture</string>
     <string name="settings_animated_avatar_summary">Plays an animated picture in the top bar. Turn it off on a slow box.</string>
     <string name="settings_video_previews">Video previews</string>

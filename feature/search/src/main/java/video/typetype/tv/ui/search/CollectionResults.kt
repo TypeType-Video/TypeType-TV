@@ -56,27 +56,7 @@ fun PlaylistResults(
     paging: CollectionPaging = CollectionPaging(),
 ) {
     CollectionList(playlists, modifier, entry, paging, key = { it.url }) { playlist, rowModifier ->
-        // A Twitch category has lives, not a fixed number of videos.
-        val count = if (playlist.count > 0) stringResource(R.string.playlist_video_count, playlist.count.toString()) else ""
-        val description = stringResource(
-            R.string.card_description,
-            playlist.title,
-            listOf(playlistByline(playlist), count).filter { it.isNotBlank() }.joinToString(", "),
-        )
-        CollectionRow(onClick = { onOpen(playlist) }, description = description, modifier = rowModifier) {
-            Box(Modifier.width(152.dp).aspectRatio(16f / 9f).clip(Shapes.Card).background(Palette.Surface)) {
-                playlist.thumbnailUrl?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-            }
-            Column(Modifier.weight(1f)) {
-                TextLabel(playlist.title, Type.Title, maxLines = 2)
-                Spacer(Modifier.height(4.dp))
-                TextLabel(
-                    metaLine(playlistByline(playlist), count),
-                    Type.Meta,
-                    maxLines = 1,
-                )
-            }
-        }
+        PlaylistRow(playlist, { onOpen(playlist) }, rowModifier)
     }
 }
 
@@ -89,25 +69,7 @@ fun ChannelResults(
     paging: CollectionPaging = CollectionPaging(),
 ) {
     CollectionList(channels, modifier, entry, paging, key = { it.url }) { channel, rowModifier ->
-        val audienceRes = if (TwitchUrls.channelLogin(channel.url) != null) R.string.channel_followers else R.string.detail_subscribers
-        val subscribers = if (channel.subscribers.isBlank()) "" else stringResource(audienceRes, channel.subscribers)
-        val description = if (subscribers.isBlank()) channel.name else stringResource(R.string.card_description, channel.name, subscribers)
-        CollectionRow(onClick = { onOpen(channel) }, description = description, modifier = rowModifier) {
-            Box(Modifier.size(72.dp).clip(CircleShape).background(Palette.SurfaceRaised), contentAlignment = Alignment.Center) {
-                TextLabel(channel.name.take(1).uppercase(), Type.Headline)
-                channel.avatarUrl?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-            }
-            Column(Modifier.weight(1f)) {
-                TextLabel(channel.name, Type.Title, maxLines = 1)
-                if (channel.subscribers.isNotBlank()) {
-                    TextLabel(subscribers, Type.Meta, maxLines = 1)
-                }
-                if (channel.description.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    TextLabel(channel.description, Type.Meta.copy(color = Palette.TextLow), maxLines = 2)
-                }
-            }
-        }
+        ChannelRow(channel, { onOpen(channel) }, rowModifier)
     }
 }
 
@@ -163,6 +125,54 @@ private fun CollectionRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             content()
+        }
+    }
+}
+
+@Composable
+internal fun PlaylistRow(playlist: PublicPlaylist, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    // A Twitch category has lives, not a fixed number of videos.
+    val count = if (playlist.count > 0) stringResource(R.string.playlist_video_count, playlist.count.toString()) else ""
+    val description = stringResource(
+        R.string.card_description,
+        playlist.title,
+        listOf(playlistByline(playlist), count).filter { it.isNotBlank() }.joinToString(", "),
+    )
+    CollectionRow(onClick = onOpen, description = description, modifier = modifier) {
+        Box(Modifier.width(152.dp).aspectRatio(16f / 9f).clip(Shapes.Card).background(Palette.Surface)) {
+            playlist.thumbnailUrl?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        }
+        Column(Modifier.weight(1f)) {
+            TextLabel(playlist.title, Type.Title, maxLines = 2)
+            Spacer(Modifier.height(4.dp))
+            TextLabel(
+                metaLine(playlistByline(playlist), count),
+                Type.Meta,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ChannelRow(channel: ChannelSummary, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val audienceRes = if (TwitchUrls.channelLogin(channel.url) != null) R.string.channel_followers else R.string.detail_subscribers
+    val subscribers = if (channel.subscribers.isBlank()) "" else stringResource(audienceRes, channel.subscribers)
+    val description = if (subscribers.isBlank()) channel.name else stringResource(R.string.card_description, channel.name, subscribers)
+    CollectionRow(onClick = onOpen, description = description, modifier = modifier) {
+        Box(Modifier.size(72.dp).clip(CircleShape).background(Palette.SurfaceRaised), contentAlignment = Alignment.Center) {
+            TextLabel(channel.name.take(1).uppercase(), Type.Headline)
+            channel.avatarUrl?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        }
+        Column(Modifier.weight(1f)) {
+            TextLabel(channel.name, Type.Title, maxLines = 1)
+            if (channel.subscribers.isNotBlank()) {
+                TextLabel(subscribers, Type.Meta, maxLines = 1)
+            }
+            if (channel.description.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                TextLabel(channel.description, Type.Meta.copy(color = Palette.TextLow), maxLines = 2)
+            }
         }
     }
 }
