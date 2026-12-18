@@ -34,7 +34,7 @@ class LibraryFocusTest {
 
     @Test
     fun leftFromTheVideosReturnsToTheOpenSection() {
-        rule.setContent { LibraryScreen(MockContentRepository(latencyMillis = 0), LibrarySession(), onOpen = {}) }
+        rule.setContent { LibraryScreen(MockContentRepository(latencyMillis = 0), LibrarySession(), onOpen = {}, onOpenInPlaylist = { _, _ -> }, onPlayInPlaylist = { _, _ -> }) }
         rule.waitUntil(5_000) { rule.onAllNodes(tabs).fetchSemanticsNodes().size >= 3 }
         val tab = rule.onAllNodes(tabs)[1]
         tab.requestFocus()

@@ -5,6 +5,8 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import video.typetype.tv.data.SubtitleTrack
 import video.typetype.tv.data.dto.StreamDto
 
@@ -28,8 +30,12 @@ class PlayerHandle(
     val captionLanguages: List<CaptionLanguage> = emptyList(),
     val isLive: Boolean = false,
     val isRecording: Boolean = false,
+    // An HLS live switches quality by itself; a live over SABR plays one quality and is opened again for another.
+    val adaptsInPlace: Boolean = isLive,
     val audioTracks: List<AudioTrackChoice> = emptyList(),
     val audioTrackId: String? = null,
+    // True while the server is changing the connection YouTube refuses: the buffer plays on, then the picture waits.
+    val youtubeRepair: StateFlow<Boolean> = MutableStateFlow(false),
     private val onRelease: () -> Unit = {},
 ) {
     // The decoder starts once media arrives, after the handle exists; the statistics can be opened at any time.
@@ -81,4 +87,7 @@ interface PlaybackProvider {
 
     // A decoder of this codec failed while playing. Returns true when the next open will use another codec.
     fun decoderFailed(mimeType: String): Boolean = false
+
+    // A live stopped playing over SABR: the next open uses its HLS playlist.
+    fun liveSabrFailed(videoUrl: String) = Unit
 }

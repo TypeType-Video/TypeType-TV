@@ -1,6 +1,6 @@
 package video.typetype.tv.data
 
-enum class LandingPage { Home, History, Favorites, WatchLater }
+enum class LandingPage { Home, History, Liked, WatchLater }
 
 data class StartupPreferences(
     val landing: LandingPage = LandingPage.Home,

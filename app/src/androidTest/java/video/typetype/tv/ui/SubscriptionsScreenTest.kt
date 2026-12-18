@@ -5,7 +5,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -15,8 +17,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.MockCatalog
 import video.typetype.tv.data.MockContentRepository
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.data.Video
 import video.typetype.tv.ui.subscriptions.SubscriptionsScreen
 import video.typetype.tv.ui.subscriptions.SubscriptionsSession
@@ -32,7 +36,7 @@ class SubscriptionsScreenTest {
 
     private fun show() {
         rule.setContent {
-            SubscriptionsScreen(session = remember { SubscriptionsSession(repository) }, onOpen = { opened += it })
+            SubscriptionsScreen(session = remember { SubscriptionsSession(repository) }, onOpen = { opened += it }, onHidden = {})
         }
         rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodes(hasContentDescription(all) and isFocused()).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -73,6 +77,25 @@ class SubscriptionsScreenTest {
         rule.onAllNodes(hasContentDescription(chip)).onFirst().assertIsSelected()
         rule.waitUntil(TIMEOUT_MILLIS) { !shown(other.title) }
         assertTrue(shown(MockCatalog.all.first().title))
+    }
+
+    @Test
+    fun theFeedPickerOpensOnTheChosenGroup() {
+        val space = SubscriptionGroup("space", "Space")
+        val grouped = object : ContentRepository by repository {
+            override suspend fun subscriptionGroups() = listOf(SubscriptionGroup("art", "Art"), space)
+        }
+        val session = SubscriptionsSession(grouped).apply { selectGroup(space) }
+        val chip = "Subscription feed: Space"
+        rule.setContent { SubscriptionsScreen(session = remember { session }, onOpen = {}, onHidden = {}) }
+        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodes(hasContentDescription(chip) and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+
+        press(Key.DirectionCenter)
+
+        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodes(hasText("All subscriptions")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitForIdle()
+        val row = (hasText("Space") or hasAnyDescendant(hasText("Space"))) and !hasContentDescription(chip)
+        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodes(row and isFocused()).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private companion object {

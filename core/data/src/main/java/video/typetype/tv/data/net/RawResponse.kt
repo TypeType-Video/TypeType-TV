@@ -33,9 +33,10 @@ data class RawResponse(
             code = parsed.text("code"),
             message = parsed.text("error") ?: parsed.text("detail") ?: "HTTP $status",
             requestId = parsed.text("requestId") ?: requestId,
-            retryAfterMillis = retryAfterMillis,
+            retryAfterMillis = retryAfterMillis ?: parsed.text("retryAfterMs")?.toLongOrNull(),
             plugin = runCatching { parsed?.get("plugin")?.jsonObject }.getOrNull().text("name"),
             youtubeUrl = parsed.text("youtubeUrl")?.takeIf { it.startsWith(YOUTUBE_WATCH) },
+            recovering = parsed.text("recovering") == "true",
         )
     }
 

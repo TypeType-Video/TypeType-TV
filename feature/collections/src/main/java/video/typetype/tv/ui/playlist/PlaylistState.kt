@@ -12,6 +12,8 @@ import video.typetype.tv.data.Video
 import video.typetype.tv.ui.util.UiMessage
 import video.typetype.tv.ui.util.describeLoadFailure
 import java.io.IOException
+import video.typetype.tv.navigation.PlaylistQueue
+import video.typetype.tv.navigation.QueuePage
 
 @Stable
 class PlaylistState(
@@ -70,6 +72,14 @@ class PlaylistState(
             }
         }
     }
+
+    // The queue copies what is loaded and goes on with the same pages: it outlives this screen while the videos play.
+    fun queue(shuffleSeed: Long? = null): PlaylistQueue = PlaylistQueue(
+        first = videos,
+        cursor = nextPage,
+        loadPage = { cursor -> fetch(cursor).let { QueuePage(it.videos, it.nextPage) } },
+        shuffleSeed = shuffleSeed,
+    )
 
     private suspend fun fetch(cursor: String?): PublicPlaylistPage = when (kind) {
         CollectionKind.Playlist -> repository.publicPlaylist(url, cursor)

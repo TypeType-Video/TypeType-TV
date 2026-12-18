@@ -14,6 +14,8 @@ import org.junit.Before
 import org.junit.Test
 import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.HomeContent
+import video.typetype.tv.data.PluginService
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.data.api.TypeTypeApi
 import video.typetype.tv.data.net.ApiClient
 import video.typetype.tv.data.net.RetryPolicy
@@ -31,11 +33,13 @@ class HomeServicesLoadTest {
     private fun items(vararg urls: String) = urls.joinToString(",", "[", "]", transform = ::item)
 
     private fun history(vararg urls: String) = urls.joinToString(",", "[", "]") {
-        """{"url":"$it","title":"T","duration":300,"progress":100,"channelName":"C"}"""
+        """{"url":"$it","title":"T","duration":300,"progress":100,"channelName":"C","hiddenFromContinue":${it == youtube("hidden")}}"""
     }
 
     private val bilibili = "https://www.bilibili.com/video/BV1aa411c7aa"
     private val nico = "https://www.nicovideo.jp/watch/sm9"
+    private val kick = "https://kick.com/xqc/videos/abc"
+    private val kickPlugin = PluginService(1000, "Kick", listOf("kick.com", "www.kick.com"), "/plugins/icons/1000")
 
     @Before
     fun start() {
@@ -51,13 +55,15 @@ class HomeServicesLoadTest {
                         val urls = listOf(youtube("a"), bilibili).joinToString(",") { "\"$it\"" }
                         """{"items":${items(youtube("a"), bilibili)},"rows":[{"id":"topic","title":"T","reason":"watched","videoUrls":[$urls]}]}"""
                     } else when (service) {
+                        "1000" -> """{"items":${items(kick)}}"""
                         "6" -> """{"items":${items(nico)}}"""
                         "5" -> """{"items":${items(bilibili)}}"""
                         else -> """{"items":${items(youtube("a"), youtube("b"), bilibili)}}"""
                     }
-                    "history" -> history(youtube("h"), nico)
-                    "subscriptions/feed" -> """{"videos":${items(youtube("s"), bilibili)}}"""
+                    "history" -> history(youtube("hidden"), youtube("h"), nico, kick)
+                    "subscriptions/feed" -> """{"videos":${items(youtube("s"), bilibili, kick)}}"""
                     "trending" -> when (service) {
+                        "1000" -> items(kick)
                         "5" -> items(bilibili, youtube("x"))
                         "6" -> items(nico)
                         else -> items(youtube("t"))
@@ -90,7 +96,7 @@ class HomeServicesLoadTest {
         )
     }
 
-    private fun load(vararg services: ContentSource): HomeContent = runBlocking { loader().load(services.toSet()) }
+    private fun load(vararg services: VideoService): HomeContent = runBlocking { loader().load(services.toSet()) }
 
     private fun paths() = synchronized(asked) { asked.map { it.substringBefore('?') }.filterNot { it.startsWith("blocked") || it == "settings" } }
 
@@ -148,5 +154,24 @@ class HomeServicesLoadTest {
     @Test
     fun anEmptyLaterRowIsLeftOut() = runBlocking {
         assertNull(loader().laterShelf("watch-later", setOf(ContentSource.YouTube)))
+    }
+
+    @Test
+    fun pluginServicesAppearAsLaterTrendingShelvesAndKeepTheirHistory() = runBlocking {
+        val content = load(ContentSource.YouTube, kickPlugin)
+        assertTrue("trending-plugin-1000" in content.later)
+        assertTrue(kick in content.shelves.single { it.id == "continue" }.videos.map { it.id })
+        val shelf = loader().laterShelf("trending-plugin-1000", setOf(ContentSource.YouTube, kickPlugin))
+        assertEquals(listOf(kick), shelf?.videos?.map { it.id })
+        assertTrue(synchronized(asked) { asked.any { it.startsWith("trending?service=1000") } })
+    }
+
+    @Test
+    fun aPluginAloneLoadsItsOwnHomeWithoutDuplicateLaterShelf() {
+        val content = load(kickPlugin)
+        assertTrue("service=1000" in synchronized(asked) { asked.first { it.startsWith("recommendations/home") } })
+        assertEquals(listOf(kick), content.featured.map { it.id })
+        assertEquals(listOf(kick), content.shelves.single { it.id == "continue" }.videos.map { it.id })
+        assertEquals(listOf("watch-later", "favorites"), content.later)
     }
 }

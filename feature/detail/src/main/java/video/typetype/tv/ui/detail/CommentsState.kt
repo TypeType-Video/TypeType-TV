@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.Comment
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.ContentSource
 import java.io.IOException
 
 @Stable
@@ -16,6 +17,10 @@ class CommentsState(
     private val repository: ContentRepository,
     private val scope: CoroutineScope,
 ) {
+    // YouTube only translates its own comments.
+    val translations: CommentTranslations? =
+        if (ContentSource.of(videoUrl) == ContentSource.YouTube) CommentTranslations(scope, repository::translateComment) else null
+
     var comments by mutableStateOf<List<Comment>>(emptyList())
         private set
 

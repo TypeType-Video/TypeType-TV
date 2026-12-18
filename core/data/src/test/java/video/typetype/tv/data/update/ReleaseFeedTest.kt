@@ -24,7 +24,7 @@ class ReleaseFeedTest {
     @After
     fun stop() = server.shutdown()
 
-    private fun asset(name: String) = """{"name":"$name","browser_download_url":"${server.url("/files/$name")}"}"""
+    private fun asset(name: String) = """{"name":"$name","browser_download_url":"${server.url("/files/$name")}","size":1200}"""
 
     @Test
     fun releasesWithTheirFilesAreRead() = runBlocking {
@@ -43,6 +43,7 @@ class ReleaseFeedTest {
         assertEquals("Beta", releases.first().notes)
         assertEquals("", releases.last().notes)
         assertEquals(server.url("/files/TypeType-TV-v0.1.0.apk").toString(), releases.last().apkUrl)
+        assertEquals(1200L, releases.last().apkBytes)
         assertEquals(setOf("TypeType-TV-v0.1.0.apk", "typetype-update.json"), releases.last().assetUrls.keys)
         val request = server.takeRequest()
         assertEquals("/repos/owner/app/releases?per_page=30", request.path)

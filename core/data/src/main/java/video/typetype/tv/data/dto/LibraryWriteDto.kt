@@ -33,6 +33,9 @@ data class SubscriptionRequest(
 )
 
 @Serializable
+data class SubscriptionGroupDto(val id: String, val name: String)
+
+@Serializable
 data class SubscriptionDto(
     val channelUrl: String = "",
     val name: String = "",
@@ -65,6 +68,9 @@ data class SavePlaylistRequest(val url: String)
 // The web sends only the address; `global` is for moderators and stays off.
 @Serializable
 data class BlockVideoRequest(val url: String)
+
+@Serializable
+data class HiddenVideoRequest(val url: String, val place: String, val hidden: Boolean)
 
 @Serializable
 data class BlockChannelRequest(

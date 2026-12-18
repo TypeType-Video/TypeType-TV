@@ -1,12 +1,13 @@
 package video.typetype.tv.ui
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -17,11 +18,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.MockCatalog
 import video.typetype.tv.data.Video
 import video.typetype.tv.resources.R
 import video.typetype.tv.ui.components.LocalVideoMenu
-import video.typetype.tv.ui.components.PlaylistContext
+import video.typetype.tv.ui.components.CardListing
 import video.typetype.tv.ui.components.VideoCard
 import video.typetype.tv.ui.components.VideoMenu
 import video.typetype.tv.data.MockContentRepository
@@ -30,7 +32,7 @@ import video.typetype.tv.ui.detail.VideoMenuPanel
 
 class VideoCardMenuTest {
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val video = MockCatalog.all.first()
     private var opened = 0
@@ -51,7 +53,7 @@ class VideoCardMenuTest {
     private var playedFromCard = mutableListOf<Video>()
 
     private fun recordingMenu(onOpen: () -> Unit = {}) = object : VideoMenu {
-        override fun open(video: Video, playlist: PlaylistContext?, onClosed: () -> Unit) {
+        override fun open(video: Video, listing: CardListing?, onClosed: () -> Unit) {
             menus += video
             onOpen()
         }
@@ -152,7 +154,7 @@ class VideoCardMenuTest {
                 repository = MockContentRepository(latencyMillis = 0),
                 actions = VideoMenuActions(onPlay = {}, onOpenChannel = {}),
                 onClose = { closes += it },
-                playlist = PlaylistContext("mock-1", "memes") { removed += it },
+                listing = CardListing.Playlist("mock-1", "memes") { removed += it },
             )
         }
         val label = InstrumentationRegistry.getInstrumentation().targetContext
@@ -162,4 +164,53 @@ class VideoCardMenuTest {
         assertEquals(listOf(video), removed)
         assertEquals(listOf(false), closes)
     }
+
+    @Test
+    fun aHiddenVideoCanBePutBackUntilTheMenuCloses() {
+        val removed = mutableListOf<Video>()
+        val closes = mutableListOf<Boolean>()
+        rule.setContent {
+            VideoMenuPanel(
+                video = video,
+                repository = MockContentRepository(latencyMillis = 0),
+                actions = VideoMenuActions(onPlay = {}, onOpenChannel = {}),
+                onClose = { closes += it },
+                listing = CardListing.Place(HiddenPlace.Continue) { removed += it },
+            )
+        }
+        val hide = text(R.string.video_menu_hide_from_continue)
+        val back = text(R.string.video_menu_back_to_continue)
+        rule.onNodeWithContentDescription(hide).performClick()
+        rule.onNodeWithContentDescription(back).performClick()
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(emptyList<Video>(), removed)
+
+        rule.onNodeWithContentDescription(hide).performClick()
+        rule.onNodeWithContentDescription(back).assertExists()
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(listOf(video), removed)
+        assertEquals(listOf(true, false), closes)
+    }
+
+    @Test
+    fun aLikeTakesTheDislikeAwayInTheMenu() {
+        rule.setContent {
+            VideoMenuPanel(
+                video = video,
+                repository = MockContentRepository(latencyMillis = 0),
+                actions = VideoMenuActions(onPlay = {}, onOpenChannel = {}),
+                onClose = {},
+            )
+        }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(text(R.string.video_dislike)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.video_undislike)).assertExists()
+        rule.onNodeWithContentDescription(text(R.string.video_like)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.video_unlike)).assertExists()
+        rule.onNodeWithContentDescription(text(R.string.video_dislike)).assertExists()
+    }
+
+    private fun text(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 }

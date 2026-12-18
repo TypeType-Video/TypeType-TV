@@ -67,7 +67,6 @@ fun PlayerPanelHost(panel: PlayerPanel?, onPanel: (PlayerPanel?) -> Unit, scene:
                 onDescription = { onPanel(PlayerPanel.Info) },
                 onComments = { onPanel(PlayerPanel.Comments) },
                 onQueue = { onPanel(PlayerPanel.Queue) },
-                onFavorite = { scene.activity.setFavorite(video, !scene.activity.activity.favorite) },
                 onWatchLater = { scene.activity.setWatchLater(video, !scene.activity.activity.watchLater) },
                 onSubscribe = { scene.activity.setSubscribed(video, !scene.activity.activity.subscribed) },
                 onPlaylists = { onPanel(PlayerPanel.Playlists) },

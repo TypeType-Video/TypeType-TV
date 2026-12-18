@@ -25,6 +25,8 @@ class HomeRecommenderTest {
     private val paths = mutableListOf<String>()
     private var home = page(rows = true)
     private var accountEnabled = true
+    private var settings = "{}"
+    private var feed = "{}"
 
     private fun item(id: String) =
         """{"id":"$id","title":"Video $id","url":"https://www.youtube.com/watch?v=$id","uploaderName":"C","uploaderUrl":"https://www.youtube.com/channel/UC$id","duration":300,"shortDescription":"About $id"}"""
@@ -48,6 +50,8 @@ class HomeRecommenderTest {
                 synchronized(paths) { paths += path }
                 val body = when (path) {
                     "recommendations/home" -> home
+                    "settings" -> settings
+                    "subscriptions/feed" -> feed
                     "recommendations/settings" -> """{"enabled":$accountEnabled}"""
                     "history", "trending", "watch-later", "favorites", "blocked/channels", "blocked/videos" -> "[]"
                     else -> "{}"
@@ -120,6 +124,27 @@ class HomeRecommenderTest {
         assertTrue(rows.shelves.isEmpty())
         assertEquals("recommended", rows.fallback?.id)
         assertEquals(1, asked("recommendations/settings"))
+    }
+
+    @Test
+    fun hiddenContinueWatchingStaysOutOfTheHero() {
+        val urls = { ids: List<String> -> ids.joinToString(",") { "\"https://www.youtube.com/watch?v=$it\"" } }
+        home = """{"items":[${listOf("seen", "new1", "new2").joinToString(",", transform = ::item)}],"rows":[
+            {"id":"again","title":"Continue","reason":"continue","videoUrls":[${urls(listOf("seen"))}]},
+            {"id":"topic","title":"Topic","reason":"topic","videoUrls":[${urls(listOf("new1", "new2"))}]}]}"""
+        assertTrue(load(offered = true).featured.any { it.title == "Video seen" })
+
+        settings = """{"hideContinueWatching":true}"""
+        val hero = load(offered = true).featured
+        assertTrue(hero.isNotEmpty())
+        assertFalse(hero.any { it.title == "Video seen" })
+    }
+
+    @Test
+    fun theHeroShowsFollowedChannelsWhileThePageIsBuilt() {
+        home = page(rows = false, preparing = true)
+        feed = """{"videos":[${item("followed")}]}"""
+        assertEquals(listOf("Video followed"), load(offered = true).featured.map { it.title })
     }
 
     @Test

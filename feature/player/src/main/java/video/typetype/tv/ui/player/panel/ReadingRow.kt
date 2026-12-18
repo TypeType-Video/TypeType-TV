@@ -23,6 +23,7 @@ fun ReadingRow(
     spoken: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.(focused: Boolean) -> Unit,
 ) {
     FocusSurface(
@@ -32,6 +33,7 @@ fun ReadingRow(
         focusedScale = 1.01f,
         ringColor = Palette.AccentSoft,
         focusLift = 0.dp,
+        onLongClick = onLongClick,
     ) { focused ->
         val container = animateColorAsState(
             targetValue = if (focused) Palette.SurfaceRaised else Palette.SurfaceOnInk,

@@ -11,7 +11,11 @@ interface VideoActivityRepository {
 
     suspend fun setWatchLater(video: Video, enabled: Boolean)
 
-    suspend fun setFavorite(video: Video, enabled: Boolean)
+    suspend fun setLiked(video: Video, enabled: Boolean)
+
+    suspend fun setDisliked(video: Video, enabled: Boolean)
+
+    suspend fun setHidden(video: Video, place: HiddenPlace, hidden: Boolean)
 
     suspend fun setSubscribed(channel: Channel, enabled: Boolean)
 

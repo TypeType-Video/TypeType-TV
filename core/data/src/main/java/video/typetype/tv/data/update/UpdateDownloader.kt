@@ -13,16 +13,17 @@ import java.security.MessageDigest
 class UpdateVerificationException : IOException("The downloaded update does not match its checksum")
 
 fun interface ApkDownload {
-    suspend fun download(url: String, sha256: String, target: File, onProgress: (Float) -> Unit)
+    // onProgress receives the bytes downloaded so far and their total, which is -1 when the server does not say.
+    suspend fun download(url: String, sha256: String, target: File, onProgress: (Long, Long) -> Unit)
 }
 
 // Streams the APK of an update to a file, a buffer at a time so the 128 MB heap never holds it, and keeps it only
 // when its SHA-256 is the one the release manifest gives.
 class UpdateDownloader(private val client: OkHttpClient) : ApkDownload {
-    override suspend fun download(url: String, sha256: String, target: File, onProgress: (Float) -> Unit): Unit =
+    override suspend fun download(url: String, sha256: String, target: File, onProgress: (Long, Long) -> Unit): Unit =
         withContext(Dispatchers.IO) { save(url, sha256, target, onProgress) }
 
-    private fun CoroutineScope.save(url: String, sha256: String, target: File, onProgress: (Float) -> Unit) {
+    private fun CoroutineScope.save(url: String, sha256: String, target: File, onProgress: (Long, Long) -> Unit) {
         target.parentFile?.mkdirs()
         val partial = File(target.path + ".part")
         try {
@@ -31,7 +32,6 @@ class UpdateDownloader(private val client: OkHttpClient) : ApkDownload {
                 val total = response.body.contentLength()
                 val digest = MessageDigest.getInstance("SHA-256")
                 var copied = 0L
-                var reported = -1
                 response.body.byteStream().use { input ->
                     partial.outputStream().use { output ->
                         val buffer = ByteArray(BUFFER_BYTES)
@@ -42,11 +42,7 @@ class UpdateDownloader(private val client: OkHttpClient) : ApkDownload {
                             output.write(buffer, 0, read)
                             digest.update(buffer, 0, read)
                             copied += read
-                            val percent = if (total > 0) (copied * 100 / total).toInt() else -1
-                            if (percent != reported) {
-                                reported = percent
-                                onProgress(percent.coerceAtLeast(0) / 100f)
-                            }
+                            onProgress(copied, total)
                         }
                     }
                 }

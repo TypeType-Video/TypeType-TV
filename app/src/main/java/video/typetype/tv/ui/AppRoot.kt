@@ -33,12 +33,11 @@ import androidx.compose.ui.Modifier
 import video.typetype.tv.data.AccountBadge
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.device.HomeServices
-import video.typetype.tv.data.LibrarySection
-import video.typetype.tv.data.LandingPage
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.Connectivity
 import video.typetype.tv.navigation.MockNavigator
 import video.typetype.tv.playback.PlaybackProvider
+import video.typetype.tv.navigation.PlaylistQueue
 import video.typetype.tv.navigation.Route
 import video.typetype.tv.navigation.TopTab
 import video.typetype.tv.navigation.routeTransition
@@ -68,7 +67,8 @@ import video.typetype.tv.ui.detail.VideoMenuPanel
 import video.typetype.tv.ui.detail.VideoMenuActions
 import video.typetype.tv.ui.components.VideoMenu
 import video.typetype.tv.ui.components.LocalVideoMenu
-import video.typetype.tv.ui.components.PlaylistContext
+import video.typetype.tv.ui.components.CardListing
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.ui.components.VideoPreviews
 import video.typetype.tv.ui.components.PlaybackPreload
 import video.typetype.tv.ui.components.LocalPlaybackPreload
@@ -103,20 +103,7 @@ fun AppRoot(
     LaunchedEffect(activeTab) {
         if (activeTab != null) lastTab = activeTab
     }
-    LaunchedEffect(repository) {
-        val startup = repository.startupPreferences()
-        if (sessions.search.query.isEmpty()) sessions.search.source = startup.searchSource
-        val section = when (startup.landing) {
-            LandingPage.History -> LibrarySection.History
-            LandingPage.Favorites -> LibrarySection.Favorites
-            LandingPage.WatchLater -> LibrarySection.WatchLater
-            LandingPage.Home -> null
-        }
-        if (section != null && navigator.current == Route.Home && navigator.stack.size == 1) {
-            sessions.library.selected = section
-            navigator.selectTab(Route.Library)
-        }
-    }
+    ApplyStartupPreferences(repository, sessions, navigator)
     BackHandler(enabled = navigator.canPop()) { navigator.pop() }
     // On a tab, the first Back takes the focus up to the tabs, as on YouTube's TV app; only the next one leaves.
     val navEntry = remember { FocusRequester() }
@@ -149,6 +136,8 @@ fun AppRoot(
         }
     }
     val openDetail: (Video) -> Unit = { navigator.push(Route.Detail(it.id, it)) }
+    val openInPlaylist: (Video, PlaylistQueue?) -> Unit = { video, queue -> navigator.push(Route.Detail(video.id, video, queue)) }
+    val playInPlaylist: (Video, PlaylistQueue) -> Unit = { video, queue -> navigator.push(Route.Player(video.id, preview = video, playlist = queue)) }
     val scope = rememberCoroutineScope()
     val prewarm = remember(repository) { StreamPrewarm(repository::prewarm, scope) }
     val playbackPreload = remember(repository, playback) {
@@ -171,8 +160,8 @@ fun AppRoot(
     }
     val videoMenu = remember(navigator) {
         object : VideoMenu {
-            override fun open(video: Video, playlist: PlaylistContext?, onClosed: () -> Unit) {
-                menuRequest = MenuRequest(video, playlist, onClosed)
+            override fun open(video: Video, listing: CardListing?, onClosed: () -> Unit) {
+                menuRequest = MenuRequest(video, listing, onClosed)
             }
 
             override fun play(video: Video) = navigator.push(Route.Player(video.id, preview = video))
@@ -223,8 +212,14 @@ fun AppRoot(
                         repository = repository,
                         session = sessions.library,
                         onOpen = openDetail,
+                        onOpenInPlaylist = openInPlaylist,
+                        onPlayInPlaylist = playInPlaylist,
                     )
-                    Route.Subscriptions -> SubscriptionsScreen(session = sessions.subscriptions, onOpen = openDetail)
+                    Route.Subscriptions -> SubscriptionsScreen(
+                        session = sessions.subscriptions,
+                        onOpen = openDetail,
+                        onHidden = { sessions.home.remove(HiddenPlace.Subscriptions, it) },
+                    )
                     Route.Live -> LiveScreen(repository = repository, session = sessions.live, onOpen = openDetail)
                     Route.Settings -> SettingsScreen(repository, sessions.settings, onSettingsAction)
                     is Route.Detail -> DetailScreen(
@@ -232,20 +227,25 @@ fun AppRoot(
                         preview = route.preview,
                         repository = repository,
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
-                        onPlay = { video, fromStart -> navigator.push(Route.Player(video.id, preview = video, fromStart = fromStart)) },
+                        onPlay = { video, fromStart ->
+                            val playlist = route.playlist?.takeIf { video.id in it }
+                            navigator.push(Route.Player(video.id, preview = video, fromStart = fromStart, playlist = playlist))
+                        },
                         onOpen = openDetail,
                     )
                     is Route.Playlist -> PlaylistScreen(
                         url = route.url,
                         kind = CollectionKind.Playlist,
                         repository = repository,
-                        onOpen = openDetail,
+                        onOpen = openInPlaylist,
+                        onPlay = playInPlaylist,
                     )
                     is Route.Podcast -> PlaylistScreen(
                         url = route.url,
                         kind = CollectionKind.Podcast,
                         repository = repository,
-                        onOpen = openDetail,
+                        onOpen = openInPlaylist,
+                        onPlay = playInPlaylist,
                     )
                     is Route.Channel -> ChannelScreen(
                         url = route.url,
@@ -259,7 +259,10 @@ fun AppRoot(
                         repository = repository,
                         playback = playback,
                         connectivity = connectivity,
-                        onOpenNext = { navigator.replaceTop(Route.Player(it.id, continued = true, preview = it)) },
+                        onOpenNext = {
+                            val playlist = route.playlist?.takeIf { queue -> it.id in queue }
+                            navigator.replaceTop(Route.Player(it.id, continued = true, preview = it, playlist = playlist))
+                        },
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
                         onOpenPlaylist = { navigator.push(Route.Playlist(it)) },
                     )
@@ -307,7 +310,7 @@ fun AppRoot(
                     video = request.video,
                     repository = repository,
                     actions = menuActions,
-                    playlist = request.playlist,
+                    listing = request.listing,
                     onClose = { returnFocus ->
                         if (returnFocus) menuClosed = request
                         menuRequest = null
@@ -319,10 +322,4 @@ fun AppRoot(
     }
 }
 
-private class MenuRequest(val video: Video, val playlist: PlaylistContext?, val onClosed: () -> Unit)
-
-private val PAGE_DOWN_KEYS = setOf(AndroidKeyEvent.KEYCODE_CHANNEL_DOWN, AndroidKeyEvent.KEYCODE_PAGE_DOWN)
-private val PAGE_KEYS = PAGE_DOWN_KEYS + setOf(AndroidKeyEvent.KEYCODE_CHANNEL_UP, AndroidKeyEvent.KEYCODE_PAGE_UP)
-
-// Channel and page keys skip this many rows at once.
-private const val PAGE_STEPS = 3
+private class MenuRequest(val video: Video, val listing: CardListing?, val onClosed: () -> Unit)

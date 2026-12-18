@@ -92,6 +92,25 @@ class RemoteControlLinkTest {
         assertNull(RemoteControlLink.decode("""{"kind":"seek"}"""))
         assertNull(RemoteControlLink.decode("""{"kind":"reboot"}"""))
         assertNull(RemoteControlLink.decode("not json"))
+        assertNull(RemoteControlLink.decode("""{"kind":"queue","url":"https://www.youtube.com/watch?v=x"}"""))
+        assertNull(RemoteControlLink.decode("""{"kind":"queue","video":{"url":"javascript:alert(1)"}}"""))
+    }
+
+    @Test
+    fun aQueuedVideoCarriesWhatTheCardShows() {
+        val queued = RemoteControlLink.decode(
+            """{"kind":"queue_next","video":{"url":"https://www.youtube.com/watch?v=x","title":"Long video","channel":"Someone",""" +
+                """"thumbnail":"https://i.ytimg.com/vi/x/hq.jpg","durationSeconds":5400}}""",
+        ) as RemoteCommand.Queue
+        assertEquals(true, queued.next)
+        assertEquals("https://www.youtube.com/watch?v=x", queued.video.id)
+        assertEquals("Long video", queued.video.title)
+        assertEquals("Someone", queued.video.channel.name)
+        assertEquals(5400, queued.video.durationSeconds)
+        assertEquals("https://i.ytimg.com/vi/x/hq.jpg", queued.video.thumbnailUrl)
+        val last = RemoteControlLink.decode("""{"kind":"queue","video":{"url":"https://www.nicovideo.jp/watch/sm9","thumbnail":""}}""")
+        assertEquals(false, (last as RemoteCommand.Queue).next)
+        assertNull(last.video.thumbnailUrl)
     }
 
     @Test

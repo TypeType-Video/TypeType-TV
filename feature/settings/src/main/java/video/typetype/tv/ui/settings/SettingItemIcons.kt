@@ -1,6 +1,7 @@
 package video.typetype.tv.ui.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.WatchLater
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
@@ -77,6 +79,7 @@ internal fun SettingItem.icon(): ImageVector = when {
         "smooth-animations" -> Icons.Rounded.Speed
         "backdrop" -> Icons.Rounded.Wallpaper
         "intro" -> Icons.Rounded.MovieFilter
+        "search-keyboard" -> Icons.Rounded.Keyboard
         "screensaver-after" -> Icons.Rounded.Timer
         "screensaver-style" -> Icons.Rounded.Animation
         "screensaver-dim" -> Icons.Rounded.Brightness4
@@ -112,7 +115,7 @@ internal fun SettingItem.icon(): ImageVector = when {
 internal fun SettingItem.Choice.iconFor(value: String): ImageVector = when (id) {
     "landing" -> when (value) {
         "history" -> Icons.Rounded.History
-        "favorites" -> Icons.Rounded.Favorite
+        "favorites" -> Icons.Rounded.ThumbUp
         "watch-later" -> Icons.Rounded.WatchLater
         else -> Icons.Rounded.Home
     }

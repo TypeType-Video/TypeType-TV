@@ -32,7 +32,7 @@ class LibraryEmptySectionTest {
         val session = LibrarySession().apply { selected = LibrarySection.Downloads }
         rule.setContent {
             Box {
-                LibraryScreen(MockContentRepository(0), session, onOpen = {})
+                LibraryScreen(MockContentRepository(0), session, onOpen = {}, onOpenInPlaylist = { _, _ -> }, onPlayInPlaylist = { _, _ -> })
                 Box(Modifier.align(Alignment.TopCenter)) { TopNav(TopTab.Library, onSelect = {}, account = AccountBadge("A")) }
             }
         }

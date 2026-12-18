@@ -36,14 +36,14 @@ class VideoActivityTest {
     fun inMemoryActivityTracksEveryAction() = runBlocking {
         val repository = InMemoryVideoActivity()
         repository.setWatchLater(video, true)
-        repository.setFavorite(video, true)
+        repository.setLiked(video, true)
         repository.setSubscribed(channel, true)
         repository.recordPlayback(video, 42_000, true)
         val state = repository.activity(video)
-        assertTrue(state.watchLater && state.favorite && state.subscribed)
+        assertTrue(state.watchLater && state.liked && state.subscribed)
         assertEquals(42_000L, state.resumePositionMs)
-        repository.setFavorite(video, false)
-        assertFalse(repository.activity(video).favorite)
-        assertNotNull(repository.activity(video))
+        repository.setDisliked(video, true)
+        assertFalse(repository.activity(video).liked)
+        assertTrue(repository.activity(video).disliked)
     }
 }

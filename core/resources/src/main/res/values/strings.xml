@@ -11,7 +11,11 @@
     <string name="nav_settings">Settings</string>
 
     <string name="card_description">%1$s, %2$s</string>
+    <string name="card_description_status">%1$s, %2$s, %3$s</string>
+    <string name="card_status_live">live now</string>
+    <string name="card_status_replay">recording of a live</string>
     <string name="badge_live">LIVE</string>
+    <string name="badge_replay">REPLAY</string>
     <string name="loading">Loading</string>
 
     <string name="home_featured">FEATURED</string>
@@ -26,8 +30,14 @@
     <string name="video_menu_remove_from_playlist">Remove from %1$s</string>
     <string name="video_menu_watch_later_add">Add to Watch later</string>
     <string name="video_menu_watch_later_remove">Remove from Watch later</string>
-    <string name="video_menu_favorite_add">Add to Favorites</string>
-    <string name="video_menu_favorite_remove">Remove from Favorites</string>
+    <string name="video_like">Like</string>
+    <string name="video_unlike">Remove like</string>
+    <string name="video_dislike">Dislike</string>
+    <string name="video_undislike">Remove dislike</string>
+    <string name="video_menu_hide_from_continue">Remove from Continue watching</string>
+    <string name="video_menu_back_to_continue">Put back in Continue watching</string>
+    <string name="video_menu_hide_from_subscriptions">Hide from subscriptions</string>
+    <string name="video_menu_back_to_subscriptions">Show in subscriptions again</string>
     <string name="video_menu_block_video">Block this video</string>
     <string name="video_menu_unblock_video">Unblock this video</string>
     <string name="video_menu_block_channel">Block this channel</string>
@@ -38,8 +48,6 @@
     <string name="detail_resume">Resume</string>
     <string name="detail_watch_later">Watch later</string>
     <string name="detail_saved">Saved</string>
-    <string name="detail_favorite">Favorite</string>
-    <string name="detail_favorited">Favorited</string>
     <string name="detail_subscribe">Subscribe</string>
     <string name="detail_subscribed">Subscribed</string>
     <string name="detail_chapters">CHAPTERS</string>
@@ -73,6 +81,10 @@
     <string name="search_space">Space</string>
     <string name="search_delete">Delete</string>
     <string name="search_clear">Clear</string>
+    <string name="search_bar_hint">Search on %1$s</string>
+    <string name="search_bar_type">OK to type</string>
+    <string name="search_suggestions">SUGGESTIONS</string>
+    <string name="search_trending">TRENDING</string>
     <string name="search_recent">RECENT SEARCHES</string>
     <string name="voice_search">Search by voice</string>
     <string name="voice_stop">Stop listening</string>
@@ -91,14 +103,36 @@
 
     <string name="library_title">Library</string>
     <string name="subscriptions_all">All</string>
+    <string name="subscriptions_choose_feed">Subscription feed: %1$s</string>
+    <string name="subscriptions_choose_feed_title">Subscription feed</string>
+    <string name="subscriptions_all_feeds">All subscriptions</string>
+    <string name="subscriptions_ungrouped">Ungrouped</string>
     <string name="subscriptions_all_description">All channels, shows every new video</string>
     <string name="subscriptions_channel_description">%1$s, shows only its videos</string>
+    <plurals name="subscriptions_new_videos">
+        <item quantity="one">%1$d new video</item>
+        <item quantity="other">%1$d new videos</item>
+    </plurals>
+    <plurals name="subscriptions_new_videos_more">
+        <item quantity="one">%1$d+ new video</item>
+        <item quantity="other">%1$d+ new videos</item>
+    </plurals>
+    <string name="subscriptions_new_videos_description">%1$s. OK shows them.</string>
+    <string name="subscriptions_new_videos_back">Press Back</string>
+    <plurals name="subscriptions_wait_title">
+        <item quantity="one">Fetching videos from your %1$d channel</item>
+        <item quantity="other">Fetching videos from your %1$d channels</item>
+    </plurals>
+    <string name="subscriptions_wait_seconds">About %1$d more seconds. You can leave this page, it keeps going.</string>
+    <string name="subscriptions_wait_almost">Almost there.</string>
+    <string name="subscriptions_wait_refused_title">YouTube is making things wait</string>
+    <string name="subscriptions_wait_refused">TypeType keeps trying by itself. You can leave this page, your videos will be here.</string>
     <string name="subscriptions_empty_videos_title">No videos yet</string>
     <string name="subscriptions_empty_videos_body">New videos from the channels you subscribe to appear here.</string>
     <string name="subscriptions_empty_channels_title">No subscriptions yet</string>
     <string name="subscriptions_empty_channels_body">Subscribe to a channel from its page to find it here.</string>
     <string name="library_history">History</string>
-    <string name="library_favorites">Favorites</string>
+    <string name="library_liked">Liked videos</string>
     <string name="library_watch_later">Watch later</string>
     <string name="library_downloads">Downloads</string>
     <plurals name="library_items">
@@ -109,8 +143,8 @@
     <string name="library_empty_body">Videos you download from the details screen appear here.</string>
     <string name="library_empty_history_title">Nothing watched yet</string>
     <string name="library_empty_history_body">The videos you watch appear here, the latest first.</string>
-    <string name="library_empty_favorites_title">No favorites yet</string>
-    <string name="library_empty_favorites_body">Add a video to your favorites from its details screen to find it here.</string>
+    <string name="library_empty_liked_title">No liked videos yet</string>
+    <string name="library_empty_liked_body">Like a video from its details screen or while it plays to find it here.</string>
     <string name="library_empty_watch_later_title">Nothing saved for later</string>
     <string name="library_empty_watch_later_body">Save a video to watch later from its details screen to find it here.</string>
     <string name="library_empty_playlist_title">This playlist is empty</string>
@@ -124,7 +158,7 @@
     <string name="settings_start_page_summary">The screen the app opens on.</string>
     <string name="settings_start_home">Home</string>
     <string name="settings_start_history">History</string>
-    <string name="settings_start_favorites">Favorites</string>
+    <string name="settings_start_liked">Liked videos</string>
     <string name="settings_start_watch_later">Watch later</string>
     <string name="settings_search_service">Search service</string>
     <string name="settings_search_service_summary">Where a new search looks first.</string>
@@ -163,7 +197,7 @@
     <string name="shelf_subscriptions">From your subscriptions</string>
     <string name="shelf_trending">Trending now</string>
     <string name="shelf_watch_later">Watch later</string>
-    <string name="shelf_favorites">Favorites</string>
+    <string name="shelf_liked">Liked videos</string>
     <string name="settings_group_instance">Instance</string>
     <string name="settings_instance_name">Name</string>
     <string name="settings_instance_address">Address</string>
@@ -271,6 +305,7 @@
     <string name="source_twitch">Twitch</string>
     <string name="shelf_trending_bilibili">Trending on Bilibili</string>
     <string name="shelf_trending_niconico">Trending on NicoNico</string>
+    <string name="shelf_trending_service">Trending on %1$s</string>
     <string name="shelf_recommended_bilibili">Recommended on Bilibili</string>
     <string name="shelf_recommended_niconico">Recommended on NicoNico</string>
     <string name="home_services_button">Services</string>
@@ -340,6 +375,8 @@
     <string name="search_kind_videos">Videos</string>
     <string name="search_kind_playlists">Playlists</string>
     <string name="search_kind_channels">Channels</string>
+    <string name="playlist_play_all">Play all</string>
+    <string name="playlist_shuffle">Shuffle</string>
     <string name="playlist_save">Save playlist</string>
     <string name="playlist_saved">Saved</string>
     <string name="playlist_video_count">%1$s videos</string>
@@ -370,6 +407,11 @@
     <string name="channel_sort_oldest">Oldest</string>
     <string name="settings_group_blocked">Blocked channels</string>
     <string name="settings_group_performance">Performance</string>
+    <string name="settings_group_interface">Interface</string>
+    <string name="settings_search_keyboard">Search keyboard</string>
+    <string name="settings_search_keyboard_summary">The TypeType keyboard follows the language of the TV. The system one also lets a phone type.</string>
+    <string name="settings_search_keyboard_typetype">TypeType keyboard</string>
+    <string name="settings_search_keyboard_system">System keyboard</string>
     <string name="settings_animated_avatar">Animated profile picture</string>
     <string name="settings_animated_avatar_summary">Plays an animated picture in the top bar. Turn it off on a slow box.</string>
     <string name="settings_video_previews">Video previews</string>
@@ -442,7 +484,23 @@
     <string name="update_installed">Installed: %1$s · %2$s</string>
     <string name="update_whats_new">What\'s new</string>
     <string name="update_check_failed">GitHub could not be reached. Check the connection, then try again.</string>
-    <string name="update_downloading">Downloading… %1$d %%</string>
+    <string name="update_title_downloading">Downloading update…</string>
+    <string name="update_installed_label">Installed</string>
+    <string name="update_new_label">New</string>
+    <string name="update_size_label">Download size</string>
+    <string name="update_connecting">Connecting…</string>
+    <string name="update_progress">%1$s of %2$s</string>
+    <string name="update_percent">%1$d%%</string>
+    <string name="update_speed">%1$s/s</string>
+    <string name="update_speed_left">%1$s/s · %2$s</string>
+    <plurals name="update_seconds_left">
+        <item quantity="one">%1$d second left</item>
+        <item quantity="other">%1$d seconds left</item>
+    </plurals>
+    <plurals name="update_minutes_left">
+        <item quantity="one">%1$d minute left</item>
+        <item quantity="other">%1$d minutes left</item>
+    </plurals>
     <string name="update_installing">Confirm on the screen Android opens. TypeType TV then closes to update; open it again afterwards.</string>
     <string name="update_failed_download">The download stopped. Check the connection, then try again.</string>
     <string name="update_failed_checksum">The download was damaged and has been deleted. Try again.</string>
@@ -465,6 +523,9 @@
     <string name="confirm_cancel">Cancel</string>
     <string name="player_error_rejected">The server refused to provide this stream.</string>
     <string name="player_error_resume_refused">YouTube will not resume this video right now. Try again in a moment, or start it from the beginning.</string>
+    <string name="player_youtube_repairing">YouTube is blocking this server. Switching to another connection…</string>
+    <string name="player_youtube_repairing_long">This is taking longer than usual. Your video will start on its own.</string>
+    <string name="player_youtube_blocked">YouTube is blocking this server right now. Try again later.</string>
     <string name="plugin_error_timeout">%1$s took too long to answer. Try again in a moment.</string>
     <string name="plugin_error_failed">%1$s failed on this request. The problem is in the plugin, not in TypeType.</string>
     <string name="plugin_error_paused">%1$s is paused on this server after repeated failures. Try again later.</string>
@@ -551,4 +612,9 @@
     <string name="comments_replies_failed">Could not load the replies. Press OK to try again.</string>
     <string name="comments_more_failed">Could not load more replies. Press OK to try again.</string>
     <string name="comments_replies_hint">Press OK to show the replies.</string>
+    <string name="comments_translate_hint">Hold OK to translate</string>
+    <string name="comments_original_hint">Translated by Google. Hold OK for the original</string>
+    <string name="comments_translating">Translating...</string>
+    <string name="comments_translate_same">Already in your language</string>
+    <string name="comments_translate_failed">Could not translate. Hold OK to try again</string>
 </resources>

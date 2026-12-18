@@ -54,6 +54,17 @@ class MappersTest {
     }
 
     @Test
+    fun marksTheRecordingsOfEndedLives() {
+        assertTrue(item().copy(isLiveContent = true).toVideo()?.isLiveRecording == true)
+        assertTrue(item().copy(isPostLive = true, duration = -1).toVideo()?.isLiveRecording == true)
+        assertFalse(item().copy(isLiveContent = true, duration = -1).toVideo()?.isLiveRecording ?: true)
+        assertFalse(item().copy(isLive = true, isLiveContent = true).toVideo()?.isLiveRecording ?: true)
+        assertFalse(item().toVideo()?.isLiveRecording ?: true)
+        val stream = StreamDto(title = "t", duration = 2_902, isLiveContent = true)
+        assertTrue(stream.toVideo("https://www.youtube.com/watch?v=abc").isLiveRecording)
+    }
+
+    @Test
     fun streamDetailExposesChaptersAndQuality() {
         val stream = StreamDto(
             title = "Detail", duration = 600, streamType = "video_stream",

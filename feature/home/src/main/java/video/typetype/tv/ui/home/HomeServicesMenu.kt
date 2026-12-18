@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
@@ -42,7 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import video.typetype.tv.data.ContentSource
+import video.typetype.tv.data.VideoService
 import video.typetype.tv.resources.R
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.theme.Palette
@@ -54,6 +58,7 @@ import video.typetype.tv.ui.components.Glyph
 import video.typetype.tv.ui.components.ServiceMark
 import video.typetype.tv.ui.components.ServiceToggle
 import video.typetype.tv.ui.components.TextLabel
+import video.typetype.tv.ui.components.displayName
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 private const val REFUSED_HINT_MILLIS = 2_500L
@@ -65,8 +70,9 @@ private val MENU_WIDTH = 240.dp
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun HomeServicesMenu(
-    chosen: Set<ContentSource>,
-    onToggle: (ContentSource) -> Boolean,
+    available: List<VideoService>,
+    chosen: Set<VideoService>,
+    onToggle: (VideoService) -> Boolean,
     entry: FocusRequester,
     below: FocusRequester,
     refreshing: Boolean,
@@ -105,6 +111,7 @@ fun HomeServicesMenu(
                 modifier = Modifier.focusProperties { down = below },
             )
             ServicesButton(
+                available = available,
                 chosen = chosen,
                 open = open,
                 onClick = { open = !open },
@@ -125,13 +132,19 @@ fun HomeServicesMenu(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ContentSource.extractors.forEachIndexed { index, source ->
-                    ServiceToggle(
-                        source = source,
-                        on = source in chosen,
-                        onToggle = { if (!onToggle(source)) refused++ },
-                        modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
-                    )
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 240.dp),
+                    contentPadding = PaddingValues(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    itemsIndexed(available, key = { _, source -> source.serviceId }) { index, source ->
+                        ServiceToggle(
+                            source = source,
+                            on = source in chosen,
+                            onToggle = { if (!onToggle(source)) refused++ },
+                            modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                        )
+                    }
                 }
                 FadeVisibility(refused > 0) {
                     TextLabel(
@@ -146,13 +159,19 @@ fun HomeServicesMenu(
 }
 
 @Composable
-private fun ServicesButton(chosen: Set<ContentSource>, open: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ServicesButton(
+    available: List<VideoService>,
+    chosen: Set<VideoService>,
+    open: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val container by animateColorAsState(if (focused) Palette.TextHigh else Palette.Glass, tween(160), label = "services-button")
     val text by animateColorAsState(if (focused) Palette.Ink else Palette.TextHigh, tween(160), label = "services-text")
-    val shown = ContentSource.extractors.filter { it in chosen }
-    val names = shown.map { stringResource(it.labelRes) }.joinToString()
+    val shown = available.filter { it in chosen }
+    val names = shown.map { it.displayName() }.joinToString()
     val description = stringResource(R.string.home_services_menu, names)
     val state = stringResource(if (open) R.string.home_services_open else R.string.home_services_closed)
     FocusSurface(
@@ -174,7 +193,8 @@ private fun ServicesButton(chosen: Set<ContentSource>, open: Boolean, onClick: (
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            shown.forEach { ServiceMark(it, 18) }
+            shown.take(3).forEach { ServiceMark(it, 18) }
+            if (shown.size > 3) BasicText("+${shown.size - 3}", style = Type.Button, color = { text }, maxLines = 1)
             BasicText(stringResource(R.string.home_services_button), style = Type.Button, color = { text }, maxLines = 1)
             Glyph(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, { text }, 20)
         }

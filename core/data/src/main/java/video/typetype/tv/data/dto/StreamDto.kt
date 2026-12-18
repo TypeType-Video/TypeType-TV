@@ -20,6 +20,8 @@ data class StreamDto(
     val tags: List<String> = emptyList(),
     val streamType: String = "video_stream",
     val isLive: Boolean = false,
+    val isPostLive: Boolean = false,
+    val isLiveContent: Boolean = false,
     val hlsUrl: String = "",
     val streamSegments: List<StreamSegmentDto> = emptyList(),
     val videoStreams: List<VideoStreamDto> = emptyList(),

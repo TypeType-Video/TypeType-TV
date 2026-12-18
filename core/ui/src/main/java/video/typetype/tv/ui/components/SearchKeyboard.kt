@@ -5,12 +5,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backspace
@@ -19,12 +21,16 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.os.ConfigurationCompat
+import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,46 +52,59 @@ fun SearchKeyboard(
     modifier: Modifier = Modifier,
     voice: VoiceKey? = null,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SearchInput.KEYS.chunked(SearchInput.KEYS_PER_ROW).forEachIndexed { rowIndex, row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEachIndexed { index, character ->
-                    val edge = if (index == row.lastIndex) Modifier.routeRightTo(rightEdgeTarget) else Modifier
-                    CharacterKey(
-                        character = character,
-                        onClick = { onCharacter(character) },
-                        modifier = (if (rowIndex == 0 && index == 0) Modifier.focusRequester(firstKey) else Modifier)
-                            .then(edge),
-                    )
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
+    val layout = remember(locale) { KeyboardLayout.forLocale(locale) }
+    BoxWithConstraints(modifier) {
+        val keyWidth = (maxWidth - KEY_GAP * (KeyboardLayout.WIDEST_ROW - 1)) / KeyboardLayout.WIDEST_ROW
+        Column(verticalArrangement = Arrangement.spacedBy(KEY_GAP)) {
+            layout.rows.forEachIndexed { rowIndex, row ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(KEY_GAP, Alignment.CenterHorizontally),
+                ) {
+                    row.forEachIndexed { index, character ->
+                        val edge = if (index == row.lastIndex) Modifier.routeRightTo(rightEdgeTarget) else Modifier
+                        CharacterKey(
+                            character = character,
+                            onClick = { onCharacter(character) },
+                            modifier = Modifier
+                                .then(if (rowIndex == FIRST_LETTER_ROW && index == 0) Modifier.focusRequester(firstKey) else Modifier)
+                                .width(keyWidth)
+                                .then(edge),
+                        )
+                    }
                 }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ActionKey(Icons.Rounded.SpaceBar, stringResource(R.string.search_space), { onCharacter(' ') })
-            ActionKey(Icons.Rounded.Backspace, stringResource(R.string.search_delete), onDelete)
-            ActionKey(
-                Icons.Rounded.Clear, stringResource(R.string.search_clear), onClear,
-                modifier = if (voice == null) Modifier.routeRightTo(rightEdgeTarget) else Modifier,
-            )
-            if (voice != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
+                ActionKey(Icons.Rounded.SpaceBar, stringResource(R.string.search_space), { onCharacter(' ') }, weight = 2f)
+                ActionKey(Icons.Rounded.Backspace, stringResource(R.string.search_delete), onDelete)
                 ActionKey(
-                    icon = if (voice.listening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                    description = stringResource(if (voice.listening) R.string.voice_stop else R.string.voice_search),
-                    onClick = voice.onClick,
-                    modifier = Modifier.routeRightTo(rightEdgeTarget),
+                    Icons.Rounded.Clear, stringResource(R.string.search_clear), onClear,
+                    modifier = if (voice == null) Modifier.routeRightTo(rightEdgeTarget) else Modifier,
                 )
+                if (voice != null) {
+                    ActionKey(
+                        icon = if (voice.listening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                        description = stringResource(if (voice.listening) R.string.voice_stop else R.string.voice_search),
+                        onClick = voice.onClick,
+                        modifier = Modifier.routeRightTo(rightEdgeTarget),
+                    )
+                }
             }
         }
     }
 }
 
+private val KEY_GAP = 6.dp
+private const val FIRST_LETTER_ROW = 1
+
 class VoiceKey(val listening: Boolean, val onClick: () -> Unit)
 
-private fun Modifier.routeRightTo(target: FocusRequester?): Modifier =
+internal fun Modifier.routeRightTo(target: FocusRequester?): Modifier =
     if (target == null) this else focusProperties { right = target }
 
 @Composable
-private fun RowScope.CharacterKey(
+private fun CharacterKey(
     character: Char,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -93,26 +112,27 @@ private fun RowScope.CharacterKey(
     KeyCap(
         onClick = onClick,
         description = character.toString(),
-        modifier = modifier.weight(1f),
+        modifier = modifier,
     ) { contentColor ->
         BasicText(character.uppercase(), style = Type.Key.copy(color = contentColor))
     }
 }
 
 @Composable
-private fun RowScope.ActionKey(
+internal fun RowScope.ActionKey(
     icon: ImageVector,
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    weight: Float = 1f,
 ) {
-    KeyCap(onClick = onClick, description = description, modifier = modifier.weight(1f)) { contentColor ->
+    KeyCap(onClick = onClick, description = description, modifier = modifier.weight(weight)) { contentColor ->
         Glyph(icon, contentColor, 22)
     }
 }
 
 @Composable
-private fun KeyCap(
+internal fun KeyCap(
     onClick: () -> Unit,
     description: String,
     modifier: Modifier = Modifier,
