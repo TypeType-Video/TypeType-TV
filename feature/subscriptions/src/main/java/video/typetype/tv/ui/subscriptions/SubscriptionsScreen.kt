@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,6 +92,7 @@ fun SubscriptionsScreen(
             )
             return@Box
         }
+        val wait by session.feedWait.collectAsState()
         val gridState = rememberLazyGridState()
         val videos = feed.videos
         val restore = focusNext ?: restoreId?.takeIf { pendingRestore }
@@ -160,6 +162,8 @@ fun SubscriptionsScreen(
                 }
                 feedItems(
                     feed = feed,
+                    wait = wait,
+                    channels = channels.channels.orEmpty(),
                     onOpen = {
                         session.restoreId = it.id
                         onOpen(it)

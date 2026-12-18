@@ -10,6 +10,8 @@ import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.ui.util.tryLoad
 
 class SubscriptionsSession(private val repository: ContentRepository) {
+    val feedWait get() = repository.feedWait
+
     var restoreId by mutableStateOf<String?>(null)
 
     var channel by mutableStateOf<ChannelSummary?>(null)
