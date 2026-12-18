@@ -24,7 +24,7 @@ class RemoteSubscriptions(
             val dto = api.subscriptionsFeed(PAGE_SIZE, page, groupId, ungrouped)
             if (dto.code != PREPARING_CODE) {
                 val videos = branding.apply(filter.allowed(dto.videos.mapNotNull { it.toVideo() }))
-                return SubscriptionFeedPage(videos, dto.nextpage?.takeIf { it.isNotBlank() && it != page })
+                return SubscriptionFeedPage(videos, dto.nextpage?.takeIf { it.isNotBlank() && it != page }, dto.refreshing)
             }
             pause((dto.retryAfterMs ?: MAX_RETRY_MILLIS).coerceIn(MIN_RETRY_MILLIS, MAX_RETRY_MILLIS))
         }

@@ -52,6 +52,7 @@ data class SubscriptionFeedDto(
     val nextpage: String? = null,
     val code: String? = null,
     val retryAfterMs: Long? = null,
+    val refreshing: Boolean = false,
 )
 
 @Serializable
