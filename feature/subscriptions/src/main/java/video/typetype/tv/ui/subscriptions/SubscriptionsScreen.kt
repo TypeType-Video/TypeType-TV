@@ -1,7 +1,9 @@
 package video.typetype.tv.ui.subscriptions
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,9 +23,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.Video
@@ -52,14 +59,14 @@ fun SubscriptionsScreen(
     val restorer = remember { FocusRequester() }
     val restoreId = remember(feed) { session.restoreId }
     var pendingRestore by remember(feed) { mutableStateOf(restoreId != null) }
-    // After a video is hidden from the feed, the focus goes to the one that took its place.
-    var focusAfterHiding by remember(feed) { mutableStateOf<String?>(null) }
+    // Where the focus goes after a video is hidden (to the one that took its place) or the newer ones are shown.
+    var focusNext by remember(feed) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // A channel's own page is not the feed: nothing is hidden from it.
     val listing = if (session.channel != null) null else remember(feed) {
         CardListing.Place(HiddenPlace.Subscriptions) { hidden ->
-            focusAfterHiding = feed.remove(hidden)?.id
-            if (focusAfterHiding == null) scope.launch { selectedChip.requestFocusWhenReady() }
+            focusNext = feed.remove(hidden)?.id
+            if (focusNext == null) scope.launch { selectedChip.requestFocusWhenReady() }
             onHidden(hidden)
         }
     }
@@ -67,7 +74,11 @@ fun SubscriptionsScreen(
     var pickerOpens by remember { mutableIntStateOf(0) }
     LaunchedEffect(channels, attempt, pickerOpens) { session.loadGroups() }
     LaunchedEffect(session.groups) { if (session.groups.isEmpty()) pickerOpen = false }
-    LaunchedEffect(feed, attempt) { feed.load() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(feed, attempt) {
+        feed.load()
+        if (session.watched) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { feed.watch() }
+    }
     LaunchedEffect(Unit) { if (restoreId == null) selectedChip.requestFocusWhenReady() }
     Box(modifier.fillMaxSize()) {
         InkBackground()
@@ -82,11 +93,11 @@ fun SubscriptionsScreen(
         }
         val gridState = rememberLazyGridState()
         val videos = feed.videos
-        val restore = focusAfterHiding ?: restoreId?.takeIf { pendingRestore }
+        val restore = focusNext ?: restoreId?.takeIf { pendingRestore }
         val restoreIndex = restore?.let { id -> videos?.indexOfFirst { it.id == id }?.let { if (it >= 0) it + 1 else -1 } }
         RestoreGridFocus(gridState, restoreIndex, restorer, selectedChip) {
             pendingRestore = false
-            focusAfterHiding = null
+            focusNext = null
         }
         val nearEnd by remember(videos?.size) {
             derivedStateOf {
@@ -95,24 +106,57 @@ fun SubscriptionsScreen(
             }
         }
         LaunchedEffect(feed, nearEnd, videos?.size) { if (nearEnd) feed.loadMore() }
+        val news = feed.news
+        val newsButton = remember { FocusRequester() }
+        var gridFocused by remember { mutableStateOf(false) }
+        var stripFocused by remember { mutableStateOf(false) }
+        var newsFocused by remember { mutableStateOf(false) }
+        val inVideos = gridFocused && !stripFocused
+        val atTop by remember { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
+        // The viewer is not among the videos yet: the newer ones take their place without a question.
+        LaunchedEffect(news) { if (news != null && !inVideos && !pendingRestore && atTop) feed.showNews() }
+        BackHandler(enabled = news != null && inVideos && !newsFocused) {
+            scope.launch {
+                gridState.scrollToItem(0)
+                newsButton.requestFocusWhenReady()
+            }
+        }
         CompositionLocalProvider(LocalCardListing provides listing) {
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Fixed(FEED_COLUMNS),
-                modifier = Modifier.fillMaxSize().padding(top = Dimens.TabContentTop).trapFocusDown(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = Dimens.TabContentTop)
+                    .onFocusChanged { gridFocused = it.hasFocus }
+                    .trapFocusDown(),
                 contentPadding = PaddingValues(start = Dimens.SafeStart, end = Dimens.SafeEnd, top = 8.dp, bottom = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.CardGap),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 item(key = "channels", span = { GridItemSpan(maxLineSpan) }) {
-                    ChannelStrip(
-                        channels.channels, session.channel, session::select, selectedChip,
-                        session.group, session.ungrouped, session.groups.isNotEmpty(),
-                        onOpenPicker = {
-                            pickerOpen = true
-                            pickerOpens++
-                        },
-                    )
+                    Column {
+                        Box(Modifier.onFocusChanged { stripFocused = it.hasFocus }) {
+                            ChannelStrip(
+                                channels.channels, session.channel, session::select, selectedChip,
+                                session.group, session.ungrouped, session.groups.isNotEmpty(),
+                                onOpenPicker = {
+                                    pickerOpen = true
+                                    pickerOpens++
+                                },
+                            )
+                        }
+                        if (news != null) {
+                            val focus = Modifier.onFocusChanged {
+                                newsFocused = it.hasFocus
+                                if (it.hasFocus) scope.launch { gridState.animateScrollToItem(0) }
+                            }
+                            FeedNewsButton(news, newsButton, focus) {
+                                feed.showNews()
+                                focusNext = feed.videos?.firstOrNull()?.id
+                            }
+                        }
+                    }
                 }
                 feedItems(
                     feed = feed,
@@ -125,6 +169,9 @@ fun SubscriptionsScreen(
                     restorer = restorer,
                 )
             }
+        }
+        if (news != null && inVideos && !atTop) {
+            FeedNewsReminder(news, Modifier.align(Alignment.TopCenter).padding(top = Dimens.TabContentTop + 8.dp))
         }
     }
     if (pickerOpen) {

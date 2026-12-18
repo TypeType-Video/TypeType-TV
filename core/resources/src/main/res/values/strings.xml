@@ -109,6 +109,16 @@
     <string name="subscriptions_ungrouped">Ungrouped</string>
     <string name="subscriptions_all_description">All channels, shows every new video</string>
     <string name="subscriptions_channel_description">%1$s, shows only its videos</string>
+    <plurals name="subscriptions_new_videos">
+        <item quantity="one">%1$d new video</item>
+        <item quantity="other">%1$d new videos</item>
+    </plurals>
+    <plurals name="subscriptions_new_videos_more">
+        <item quantity="one">%1$d+ new video</item>
+        <item quantity="other">%1$d+ new videos</item>
+    </plurals>
+    <string name="subscriptions_new_videos_description">%1$s. OK shows them.</string>
+    <string name="subscriptions_new_videos_back">Press Back</string>
     <string name="subscriptions_empty_videos_title">No videos yet</string>
     <string name="subscriptions_empty_videos_body">New videos from the channels you subscribe to appear here.</string>
     <string name="subscriptions_empty_channels_title">No subscriptions yet</string>
