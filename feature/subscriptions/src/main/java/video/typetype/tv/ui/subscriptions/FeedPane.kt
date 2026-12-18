@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import video.typetype.tv.data.ChannelSummary
+import video.typetype.tv.data.FeedWait
 import video.typetype.tv.data.Video
 import video.typetype.tv.resources.R
 import video.typetype.tv.theme.Shapes
@@ -28,6 +30,8 @@ private val MessageHeight = 380.dp
 
 internal fun LazyGridScope.feedItems(
     feed: SubscriptionFeed,
+    wait: FeedWait?,
+    channels: List<ChannelSummary>,
     onOpen: (Video) -> Unit,
     onRetry: () -> Unit,
     restoreId: String?,
@@ -37,6 +41,9 @@ internal fun LazyGridScope.feedItems(
     when {
         videos == null && feed.failure != null -> item(key = "failure", span = { GridItemSpan(maxLineSpan) }) {
             ScreenFailure(feed.failure, onRetry = onRetry, modifier = Modifier.fillMaxWidth().height(MessageHeight))
+        }
+        videos == null && wait?.isLong == true -> item(key = "wait", span = { GridItemSpan(maxLineSpan) }) {
+            FeedWaiting(wait, channels, Modifier.fillMaxWidth())
         }
         videos == null -> items(SKELETON_CARDS, key = { "skeleton-$it" }) { CardSkeleton() }
         videos.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {

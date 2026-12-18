@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import video.typetype.tv.data.MockCatalog
 import video.typetype.tv.data.SubscriptionFeedPage
@@ -64,6 +65,16 @@ class SubscriptionFeedNewsTest {
         runCurrent()
         assertEquals(2, asked.size)
         assertNull(feed.news)
+    }
+
+    @Test
+    fun aFeedThatFailedIsNotWatched() = runTest {
+        val feed = feed()
+        answer = { throw IOException("offline") }
+        feed.load()
+
+        assertTrue(watch(feed).isCompleted)
+        assertEquals(1, asked.size)
     }
 
     @Test
