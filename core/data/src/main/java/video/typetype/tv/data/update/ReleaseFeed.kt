@@ -43,7 +43,7 @@ private data class ReleaseDto(
 )
 
 @Serializable
-private data class AssetDto(val name: String, @SerialName("browser_download_url") val url: String)
+private data class AssetDto(val name: String, @SerialName("browser_download_url") val url: String, val size: Long = 0)
 
 interface ReleaseSource {
     suspend fun releases(): List<AppRelease>
@@ -85,11 +85,13 @@ class ReleaseFeed(
         if (draft) return null
         val version = AppVersion.parse(tagName) ?: return null
         val files = assets.associate { it.name to it.url }
+        val apk = assets.firstOrNull { it.name == "TypeType-TV-$tagName.apk" } ?: return null
         return AppRelease(
             version = version,
             tag = tagName,
             notes = body.orEmpty(),
-            apkUrl = files["TypeType-TV-$tagName.apk"] ?: return null,
+            apkUrl = apk.url,
+            apkBytes = apk.size,
             manifestUrl = files[MANIFEST] ?: return null,
             assetUrls = files,
         )

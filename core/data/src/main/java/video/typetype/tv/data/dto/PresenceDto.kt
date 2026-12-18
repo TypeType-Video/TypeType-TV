@@ -22,7 +22,10 @@ data class PlaybackPresenceRequest(
     val title: String,
     val thumbnail: String? = null,
     val channelName: String? = null,
+    val channelUrl: String? = null,
     val positionMs: Long,
     val durationMs: Long? = null,
+    val isLive: Boolean? = null,
+    val playbackSpeed: Float? = null,
     val paused: Boolean,
 )

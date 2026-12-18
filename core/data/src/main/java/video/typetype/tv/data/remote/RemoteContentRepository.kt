@@ -4,6 +4,7 @@ import video.typetype.tv.data.Shelf
 import video.typetype.tv.data.proxiedImage
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.HomeContent
 import video.typetype.tv.data.LiveContent
 import video.typetype.tv.data.RecommendedPage
@@ -28,6 +29,7 @@ import video.typetype.tv.data.SavedPlaylist
 import video.typetype.tv.data.SearchKind
 import video.typetype.tv.data.SearchResults
 import video.typetype.tv.data.ChannelSummary
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.data.SubscriptionFeedPage
 import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.PlaybackSetup
@@ -78,17 +80,24 @@ class RemoteContentRepository(
     private val branding = DeArrowBranding(api, apiBase, userSettings, clock)
     private val homeFeed = HomeFeed(HomeLoader(api, filter, branding, texts, recommenderOffered), watch, clock)
     private val playlists = PublicPlaylistSource(api, library, filter, branding)
+    private val sections = LibrarySections(api, playlists, filter)
+    private val searchExtras = SearchExtras(api, filter, branding)
+
     private val subscriptions = RemoteSubscriptions(api, library, filter, branding)
     private val activity = RemoteVideoActivity(library, api, userSettings) { homeFeed.clear() }
 
-    override suspend fun home(services: Set<ContentSource>, refresh: Boolean): HomeContent = homeFeed.home(services, refresh)
+    override suspend fun home(services: Set<VideoService>, refresh: Boolean): HomeContent = homeFeed.home(services, refresh)
 
-    override suspend fun homeShelf(id: String, services: Set<ContentSource>): Shelf? = homeFeed.shelf(id, services)
+    override suspend fun homeShelf(id: String, services: Set<VideoService>): Shelf? = homeFeed.shelf(id, services)
 
-    override suspend fun recommendedRows(cursor: String?, services: Set<ContentSource>): RecommendedPage =
+    override suspend fun recommendedRows(cursor: String?, services: Set<VideoService>): RecommendedPage =
         homeFeed.recommendedRows(cursor, services)
 
-    override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page) }
+    override val feedWait get() = subscriptions.feedWait
+
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage = watch.watch { subscriptions.subscriptionFeed(page, groupId, ungrouped) }
+
+    override suspend fun subscriptionGroups(): List<SubscriptionGroup> = watch.watch { subscriptions.subscriptionGroups() }
 
     override suspend fun subscribedChannels(): List<ChannelSummary> = watch.watch { subscriptions.subscribedChannels() }
 
@@ -122,6 +131,8 @@ class RemoteContentRepository(
 
     override suspend fun pluginServices() = plugins.searchable()
 
+    override suspend fun homePluginServices() = plugins.home()
+
     override suspend fun search(query: String, source: VideoService, kind: SearchKind, page: String?): SearchResults = watch.watch {
         val twitch = twitchContent.takeIf { source == ContentSource.Twitch }
         twitch?.search(query, kind, page) ?: playlists.search(query, source, kind, page)
@@ -143,34 +154,17 @@ class RemoteContentRepository(
 
     override suspend fun removeSavedPlaylist(id: String) = playlists.remove(id)
 
-    override suspend fun libraryTabs(): List<LibrarySection> {
-        val playlists = runCatching { api.playlists() }.getOrDefault(emptyList())
-            .filter { it.videoCount > 0 && !it.name.equals("Watch later", ignoreCase = true) }
-            .map { LibrarySection.Playlist(it.id, it.name, it.videoCount) }
-        val saved = runCatching { this.playlists.saved() }.getOrDefault(emptyList())
-            .map { LibrarySection.Saved(it.id, it.playlist.url, it.playlist.title, it.playlist.count.toInt()) }
-        return listOf(LibrarySection.History, LibrarySection.Favorites, LibrarySection.WatchLater) + playlists + saved
-    }
+    override suspend fun libraryTabs(): List<LibrarySection> = sections.tabs()
 
-    override suspend fun library(section: LibrarySection): List<Video> = watch.watch {
-        val watched = filter.visibility().watchedThresholdPercent
-        val items = when (section) {
-            LibrarySection.History -> api.history(HISTORY_LIMIT).map { it.toVideo(resume = true, watched) }
-            LibrarySection.Favorites -> api.favorites().map { it.toVideo(resume = false) }
-            LibrarySection.WatchLater -> api.watchLater().map { it.toVideo(resume = false) }
-            is LibrarySection.Playlist -> api.playlist(section.id).videos.map { it.toVideo(resume = true, watched) }
-            is LibrarySection.Saved -> this.playlists.page(section.url, null).videos
-            LibrarySection.Downloads -> emptyList()
-        }
-        items.filterNotNull().distinctBy { it.id }.take(LIBRARY_LIMIT)
-    }
+    override suspend fun library(section: LibrarySection): List<Video> = watch.watch { sections.videos(section) }
 
-    override suspend fun searchIdeas(): List<String> =
-        runCatching { api.searchHistory() }.getOrDefault(emptyList())
-            .map { it.term.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(IDEA_LIMIT)
+    override suspend fun followShortLink(code: String): String = api.shortLink(code).url
+
+    override suspend fun searchIdeas(): List<String> = searchExtras.ideas()
+
+    override suspend fun searchSuggestions(query: String, source: VideoService): List<String> = searchExtras.suggestions(query, source)
+
+    override suspend fun searchTrending(source: VideoService): List<Video> = searchExtras.trending(source)
 
     override suspend fun settings(): List<SettingsGroup> =
         deviceSections.fold(watch.watch { settingsSource.groups(api) }) { groups, section -> section.addTo(groups, texts) }
@@ -232,6 +226,9 @@ class RemoteContentRepository(
         if (filter.visibility().hideComments) return CommentsPage(emptyList(), null, true)
         return api.commentReplies(videoUrl, repliesPage).toCommentsPage()
     }
+
+    override suspend fun translateComment(text: String, language: String): String =
+        HtmlText.plain(api.translateComment(text, language).text)
 
     override suspend fun channel(
         url: String,
@@ -303,7 +300,11 @@ class RemoteContentRepository(
 
     override suspend fun setWatchLater(video: Video, enabled: Boolean) = activity.setWatchLater(video, enabled)
 
-    override suspend fun setFavorite(video: Video, enabled: Boolean) = activity.setFavorite(video, enabled)
+    override suspend fun setLiked(video: Video, enabled: Boolean) = activity.setLiked(video, enabled)
+
+    override suspend fun setDisliked(video: Video, enabled: Boolean) = activity.setDisliked(video, enabled)
+
+    override suspend fun setHidden(video: Video, place: HiddenPlace, hidden: Boolean) = activity.setHidden(video, place, hidden)
 
     override suspend fun setSubscribed(channel: Channel, enabled: Boolean) = activity.setSubscribed(channel, enabled)
 
@@ -322,9 +323,6 @@ class RemoteContentRepository(
         const val MILLIS_PER_SECOND = 1_000L
         const val STREAM_TTL_MILLIS = 5 * 60_000L
         const val COMMENT_ENTRIES = 8
-        const val HISTORY_LIMIT = 120
-        const val LIBRARY_LIMIT = 240
         const val RELATED_LIMIT = 14
-        const val IDEA_LIMIT = 8
     }
 }

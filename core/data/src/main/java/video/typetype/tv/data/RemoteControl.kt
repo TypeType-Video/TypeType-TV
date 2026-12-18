@@ -10,6 +10,7 @@ sealed interface RemoteCommand {
     data class Press(val key: RemoteKey) : RemoteCommand
     data class Type(val text: String) : RemoteCommand
     data class Rename(val name: String) : RemoteCommand
+    data class Queue(val video: Video, val next: Boolean) : RemoteCommand
 }
 
 enum class RemoteKey(val wire: String) {

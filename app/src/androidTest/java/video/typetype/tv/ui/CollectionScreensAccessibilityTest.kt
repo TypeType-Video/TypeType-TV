@@ -57,7 +57,7 @@ class CollectionScreensAccessibilityTest {
 
     @Test
     fun playlistNamesEveryControl() = assertEveryControlIsNamed("playlist") {
-        PlaylistScreen("https://p.example/1", CollectionKind.Playlist, repository, onOpen = {})
+        PlaylistScreen("https://p.example/1", CollectionKind.Playlist, repository, onOpen = { _, _ -> }, onPlay = { _, _ -> })
     }
 
     private companion object {

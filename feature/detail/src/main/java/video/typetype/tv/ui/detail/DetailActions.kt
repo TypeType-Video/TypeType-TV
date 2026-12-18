@@ -3,7 +3,8 @@ package video.typetype.tv.ui.detail
 class DetailActions(
     val failed: Boolean,
     val onWatchLater: (Boolean) -> Unit,
-    val onFavorite: (Boolean) -> Unit,
+    val onLike: (Boolean) -> Unit,
+    val onDislike: (Boolean) -> Unit,
     val onSubscribe: (Boolean) -> Unit,
     val onOpenChannel: () -> Unit,
     val onOpenPlaylists: () -> Unit,

@@ -29,6 +29,7 @@ import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.Shelf
 import video.typetype.tv.data.Video
+import video.typetype.tv.data.net.throughYoutubeRepair
 import video.typetype.tv.data.withResume
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.Backdrop
@@ -60,10 +61,10 @@ fun DetailScreen(
     LaunchedEffect(videoId, attempt) {
         failure = null
         if (activityFromPreview && preview != null) launch { controller.load(preview) }
-        val loaded = tryLoad({ failure = it }) { repository.video(videoId) } ?: return@LaunchedEffect
+        val loaded = tryLoad({ failure = it }) { throughYoutubeRepair { repository.video(videoId) } } ?: return@LaunchedEffect
         video = loaded
         if (!activityFromPreview) controller.load(loaded)
-        related = tryLoad({}) { repository.related(videoId) }.orEmpty()
+        related = tryLoad({}) { throughYoutubeRepair { repository.related(videoId) } }.orEmpty()
     }
     // With Play under the focus, the player's session is prepared while the page is read, from the card's own
     // details when it came from one; a page left at once prepares nothing.
@@ -135,14 +136,15 @@ private fun DetailContent(
                     actions = DetailActions(
                         failed = controller.failed,
                         onWatchLater = { controller.setWatchLater(video, it) },
-                        onFavorite = { controller.setFavorite(video, it) },
+                        onLike = { controller.setLiked(video, it) },
+                        onDislike = { controller.setDisliked(video, it) },
                         onSubscribe = { controller.setSubscribed(video, it) },
                         onOpenChannel = { if (video.channel.url.isNotBlank()) onOpenChannel(video.channel.url) },
                         onOpenPlaylists = { pickerOpen = true },
                         onRestart = { onPlay(video.copy(resumeFraction = null), true) },
                         onStartOver = {
-                            video.startOverId?.let { id ->
-                                onPlay(video.copy(id = id, isLive = false, resumeFraction = null, startOverId = null), false)
+                            video.liveRecording?.let { recording ->
+                                onPlay(video.copy(id = recording.id, isLive = false, resumeFraction = null, liveRecording = null), false)
                             }
                         },
                     ),

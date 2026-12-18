@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import video.typetype.tv.data.ChannelSummary
+import video.typetype.tv.data.SubscriptionGroup
 import video.typetype.tv.resources.R
 import video.typetype.tv.theme.Palette
 import video.typetype.tv.theme.Shapes
@@ -55,6 +57,10 @@ internal fun ChannelStrip(
     selected: ChannelSummary?,
     onSelect: (ChannelSummary?) -> Unit,
     selectedRequester: FocusRequester,
+    selectedGroup: SubscriptionGroup?,
+    ungrouped: Boolean,
+    hasGroups: Boolean,
+    onOpenPicker: () -> Unit,
 ) {
     LazyRow(
         modifier = Modifier.fillMaxWidth().focusEntersAt(selectedRequester),
@@ -62,14 +68,19 @@ internal fun ChannelStrip(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
         item(key = "all") {
+            val isSelected = selected == null
+            val label = selectedGroup?.name ?: stringResource(
+                if (ungrouped) R.string.subscriptions_ungrouped else R.string.subscriptions_all,
+            )
             ChannelChip(
-                label = stringResource(R.string.subscriptions_all),
-                description = stringResource(R.string.subscriptions_all_description),
+                label = label,
+                description = if (hasGroups) stringResource(R.string.subscriptions_choose_feed, label)
+                else stringResource(R.string.subscriptions_all_description),
                 avatarUrl = null,
-                icon = Icons.Rounded.Subscriptions,
-                selected = selected == null,
-                onClick = { onSelect(null) },
-                modifier = if (selected == null) Modifier.focusRequester(selectedRequester) else Modifier,
+                icon = if (hasGroups) Icons.Rounded.ArrowDropDown else Icons.Rounded.Subscriptions,
+                selected = isSelected,
+                onClick = { if (hasGroups && selected == null) onOpenPicker() else onSelect(null) },
+                modifier = if (isSelected) Modifier.focusRequester(selectedRequester) else Modifier,
             )
         }
         if (channels == null) {

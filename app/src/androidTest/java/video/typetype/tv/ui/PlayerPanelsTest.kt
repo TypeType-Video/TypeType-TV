@@ -70,14 +70,14 @@ class PlayerPanelsTest {
     }
 
     private val menuModel = PlayerMenuModel(
-        hasChapters = true, queueSize = 3, captionsAvailable = true, activity = VideoActivity(favorite = true),
+        hasChapters = true, queueSize = 3, captionsAvailable = true, activity = VideoActivity(watchLater = true),
         channelName = "Channel", canSubscribe = true, audioOnly = false, statsOn = true,
         speedLabel = "1.5x",
     )
 
     private fun menuActions(log: MutableList<String> = mutableListOf()) = PlayerMenuActions(
         onChapters = { log += "chapters" }, onDescription = { log += "description" }, onComments = { log += "comments" }, onQueue = { log += "queue" },
-        onFavorite = { log += "favorite" }, onWatchLater = { log += "watch-later" }, onSubscribe = { log += "subscribe" },
+        onWatchLater = { log += "watch-later" }, onSubscribe = { log += "subscribe" },
         onPlaylists = { log += "playlists" }, onSpeed = { log += "speed" }, onAudioOnly = { log += "audio-only" },
         onCaptionStyle = { log += "caption-style" }, onStats = { log += "stats" },
     )
@@ -109,7 +109,7 @@ class PlayerPanelsTest {
     fun theMenuReportsTheStateOfEachToggle() {
         rule.setContent { PlayerMenuPanel(menuModel, menuActions(), onClose = {}) }
         rule.waitForIdle()
-        rule.onNode(hasContentDescription("Favorited")).assertExists()
+        rule.onNode(hasContentDescription("Saved")).assertExists()
         rule.onNode(hasContentDescription("Subscribe to Channel")).assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Playback statistics, On"))
         rule.onNode(hasContentDescription("Playback statistics, On")).assertExists()

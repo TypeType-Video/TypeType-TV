@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import video.typetype.tv.data.api.SabrApi
@@ -19,6 +20,8 @@ import video.typetype.tv.data.dto.SabrWindowRequest
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.FailureCategory
+import video.typetype.tv.data.net.refusedByYoutube
+import video.typetype.tv.data.net.throughYoutubeRepair
 
 class SabrWindowLoader(
     private val api: SabrApi,
@@ -28,6 +31,7 @@ class SabrWindowLoader(
     private val maxPolls: Int = MAX_POLLS,
     private val windowDeadlineMillis: Long = WINDOW_DEADLINE_MILLIS,
     private val tokenRenewalWaitMillis: Long = TOKEN_RENEWAL_WAIT_MILLIS,
+    private val youtubeRepair: MutableStateFlow<Boolean> = MutableStateFlow(false),
 ) : PlaybackWindowLoader {
 
     @Volatile
@@ -35,6 +39,9 @@ class SabrWindowLoader(
 
     @Volatile
     private var serverUnavailable = false
+
+    @Volatile
+    private var repairing = false
 
     @Volatile
     private var lastWindow: PlaybackWindow? = null
@@ -77,8 +84,13 @@ class SabrWindowLoader(
     }
 
     private suspend fun seekTo(positionMs: Long): PlaybackWindow {
-        val response = api.seek(session.sessionId, sessionRequest(positionMs))
-        session.adopt(response)
+        try {
+            session.adopt(afterRepair { api.seek(session.sessionId, sessionRequest(positionMs)) })
+        } catch (failure: ApiException) {
+            // The server drops the session YouTube refused: the seek goes on in a fresh one.
+            if (!isSessionLost(failure) || !session.canRecover()) throw failure
+            createFreshSession(positionMs)
+        }
         return awaitWindow { WindowPosition(positionMs, emptyList()) }
     }
 
@@ -103,6 +115,7 @@ class SabrWindowLoader(
             renewingToken = false
             serverUnavailable = false
             withTimeoutOrNull(windowDeadlineMillis) { pollWindow(position) }?.let { return it }
+            if (repairing) continue
             val waitedMs = (System.nanoTime() - started) / NANOS_PER_MILLI
             if (!(renewingToken || serverUnavailable) || waitedMs >= tokenRenewalWaitMillis) return null
         }
@@ -127,7 +140,10 @@ class SabrWindowLoader(
                 }
                 val window = api.segments(session.sessionId, body)
                 serverUnavailable = false
-                if (window.ready) return mapper.map(window, session, lastWindow).also { lastWindow = it }
+                if (window.ready) {
+                    youtubeRepair.value = false
+                    return mapper.map(window, session, lastWindow).also { lastWindow = it }
+                }
                 renewingToken = window.blockedBy == TOKEN_SESSION_RENEWAL
                 if (recover(window, positionMs)) {
                     reported = false
@@ -138,6 +154,7 @@ class SabrWindowLoader(
                 }
             } catch (failure: ApiException) {
                 when {
+                    failure.failure.refusedByYoutube -> throw failure
                     isSessionLost(failure) && session.canRecover() -> createFreshSession(positionMs)
                     // A server that answers 5xx for a moment, or a dropped connection, is waited out within the window
                     // deadline like a window that is not ready yet: the buffer keeps playing instead of a full reload.
@@ -167,7 +184,25 @@ class SabrWindowLoader(
     }
 
     private suspend fun createFreshSession(positionMs: Long) {
-        session.adopt(api.createSession(session.videoId, sessionRequest(positionMs)), replacement = true)
+        var refused = repairing
+        val created = afterRepair(onWait = { refused = true }) { api.createSession(session.videoId, sessionRequest(positionMs)) }
+        session.adopt(created, replacement = !refused)
+    }
+
+    // Once the video plays, a repair is waited out here, so the player keeps its buffer and its last picture. Before
+    // that, the opening screen waits.
+    private suspend fun <T> afterRepair(onWait: () -> Unit = {}, call: suspend () -> T): T {
+        if (lastWindow == null) return call()
+        val answer = throughYoutubeRepair(
+            onWait = {
+                repairing = true
+                youtubeRepair.value = true
+                onWait()
+            },
+            call,
+        )
+        repairing = false
+        return answer
     }
 
     private fun isSessionLost(failure: ApiException): Boolean =
@@ -179,6 +214,7 @@ class SabrWindowLoader(
         audioTrackId = session.tuple.audioTrackId,
         startTimeMs = positionMs,
         playerTimeMs = positionMs,
+        isLive = session.live,
     )
 
     private fun windowRequest(positionMs: Long, ranges: List<PlaybackBufferedRange>) = SabrWindowRequest(

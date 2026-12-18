@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import video.typetype.tv.data.dto.SabrLiveDto
 import video.typetype.tv.data.dto.SabrSegmentDto
 import video.typetype.tv.data.dto.SabrSessionDto
 import video.typetype.tv.data.dto.SabrTrackDto
@@ -69,6 +70,21 @@ class SabrWindowMapperTest {
     @Test
     fun rejectsATrackWithoutSegments() =
         expectContract { mapper.map(window(audio = track(140).copy(segments = emptyList())), session) }
+
+    @Test
+    fun aLiveKeepsItsTracksWhileTheNextSegmentIsMade() {
+        val live = SabrLiveDto(
+            active = true, headTimeMs = 720_000, seekableStartMs = 100_000, seekableEndMs = 700_000, targetLatencyMs = 5_000,
+        )
+        val before = mapper.map(window().copy(live = live), session)
+        val waiting = window(audio = track(140).copy(segments = emptyList()), video = track(137).copy(segments = emptyList()))
+
+        val mapped = mapper.map(waiting.copy(live = live), session, before)
+
+        assertEquals(before.video, mapped.video)
+        assertEquals(720_000_000L, mapped.durationUs)
+        assertEquals(695_000_000L, mapped.live?.defaultStartPositionUs)
+    }
 
     @Test
     fun theLastWindowKeepsTheTracksAlreadySent() {

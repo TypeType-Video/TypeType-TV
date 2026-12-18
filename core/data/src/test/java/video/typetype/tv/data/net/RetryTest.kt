@@ -92,4 +92,28 @@ class RetryTest {
         assertFalse(policy.isRetryable(ApiFailure(FailureCategory.Server, 501, null, "x", null)))
         assertEquals(5_000L, policy.delayMillis(1, ApiFailure(FailureCategory.RateLimited, 429, null, "x", null, 60_000L)))
     }
+
+    @Test
+    fun aRefusedServerIsReportedAtOnceWithItsState() {
+        val body = """{"code":"provider_access_blocked","recovering":true,"retryAfterMs":2000}"""
+        server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "2").setBody(body))
+        try {
+            runBlocking { client.get("x", SabrWindowDto.serializer()) }
+            fail("expected a failure")
+        } catch (error: ApiException) {
+            assertTrue(error.failure.recovering)
+            assertEquals(2_000L, error.failure.repairDelayMillis)
+        }
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun aRepairIsAskedAgainUntilItEnds() = runBlocking {
+        val refused = """{"code":"provider_access_blocked","recovering":true,"retryAfterMs":500}"""
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(503).setBody(refused)) }
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ready":true}"""))
+        var waits = 0
+        assertTrue(throughYoutubeRepair({ waits++ }) { client.get("x", SabrWindowDto.serializer()) }.ready)
+        assertEquals(2, waits)
+    }
 }

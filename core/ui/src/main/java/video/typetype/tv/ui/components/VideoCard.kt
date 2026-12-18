@@ -48,7 +48,7 @@ fun VideoCard(
         animationSpec = tween(180),
         label = "card-title",
     )
-    val description = stringResource(R.string.card_description, video.title, video.channel.name)
+    val description = videoCardDescription(video)
     val prewarm = LocalStreamPrewarm.current
     val menu = rememberVideoMenuTarget(video)
     Column(modifier = modifier) {
@@ -99,11 +99,19 @@ fun VideoThumbnail(
                 stringResource(R.string.badge_live),
                 Modifier.align(Alignment.TopStart).padding(8.dp),
             )
-        } else if (video.durationSeconds > 0) {
-            DurationBadge(
-                formatDuration(video.durationSeconds),
-                Modifier.align(Alignment.BottomEnd).padding(8.dp),
-            )
+        } else {
+            if (video.isLiveRecording) {
+                RecordingBadge(
+                    stringResource(R.string.badge_replay),
+                    Modifier.align(Alignment.TopStart).padding(8.dp),
+                )
+            }
+            if (video.durationSeconds > 0) {
+                DurationBadge(
+                    formatDuration(video.durationSeconds),
+                    Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                )
+            }
         }
         video.resumeFraction?.let { fraction ->
             ProgressLine(fraction, Modifier.align(Alignment.BottomStart))
@@ -116,4 +124,15 @@ fun VideoThumbnail(
             ServiceBadge(source, Modifier.align(Alignment.TopEnd).padding(8.dp))
         }
     }
+}
+
+// TalkBack says what the badge shows: a live now, or the recording of one.
+@Composable
+fun videoCardDescription(video: Video): String {
+    val status = when {
+        video.isLive -> R.string.card_status_live
+        video.isLiveRecording -> R.string.card_status_replay
+        else -> return stringResource(R.string.card_description, video.title, video.channel.name)
+    }
+    return stringResource(R.string.card_description_status, video.title, video.channel.name, stringResource(status))
 }

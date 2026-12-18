@@ -9,8 +9,6 @@ import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Headphones
@@ -50,7 +48,6 @@ class PlayerMenuActions(
     val onDescription: () -> Unit,
     val onComments: () -> Unit,
     val onQueue: () -> Unit,
-    val onFavorite: () -> Unit,
     val onWatchLater: () -> Unit,
     val onSubscribe: () -> Unit,
     val onPlaylists: () -> Unit,
@@ -87,14 +84,6 @@ fun PlayerMenuPanel(
         if (model.queueSize > 0) {
             add(MenuEntry("queue", stringResource(R.string.menu_queue), Icons.Rounded.PlaylistPlay, model.queueSize.toString(), actions.onQueue))
         }
-        add(
-            MenuEntry(
-                "favorite",
-                stringResource(if (model.activity.favorite) R.string.detail_favorited else R.string.detail_favorite),
-                if (model.activity.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                onClick = actions.onFavorite,
-            ),
-        )
         add(
             MenuEntry(
                 "watch-later",

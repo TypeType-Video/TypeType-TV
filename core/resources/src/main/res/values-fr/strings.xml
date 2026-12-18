@@ -11,7 +11,13 @@
     <string name="nav_settings">Réglages</string>
     <string name="nav_live">Live</string>
     <string name="card_description">%1$s, %2$s</string>
+    <string name="card_description_status">%1$s, %2$s, %3$s</string>
+    <string name="card_status_live">en direct</string>
+    <string name="card_status_replay">rediffusion d\'un direct</string>
+    <string name="playlist_play_all">Tout lire</string>
+    <string name="playlist_shuffle">Lecture aléatoire</string>
     <string name="badge_live">EN DIRECT</string>
+    <string name="badge_replay">REDIFFUSION</string>
     <string name="badge_short">SHORT</string>
     <string name="loading">Chargement</string>
     <string name="home_featured">À LA UNE</string>
@@ -37,8 +43,6 @@
     <string name="detail_resume">Reprendre</string>
     <string name="detail_watch_later">À regarder plus tard</string>
     <string name="detail_saved">Enregistrée</string>
-    <string name="detail_favorite">Favori</string>
-    <string name="detail_favorited">En favori</string>
     <string name="detail_subscribe">S\'abonner</string>
     <string name="detail_subscribed">Abonné</string>
     <string name="detail_chapters">CHAPITRES</string>
@@ -53,8 +57,14 @@
     <string name="video_menu_remove_from_playlist">Retirer de %1$s</string>
     <string name="video_menu_watch_later_add">Ajouter à « À regarder plus tard »</string>
     <string name="video_menu_watch_later_remove">Retirer de « À regarder plus tard »</string>
-    <string name="video_menu_favorite_add">Ajouter aux favoris</string>
-    <string name="video_menu_favorite_remove">Retirer des favoris</string>
+    <string name="video_like">J\'aime</string>
+    <string name="video_unlike">Retirer le J\'aime</string>
+    <string name="video_dislike">Je n\'aime pas</string>
+    <string name="video_undislike">Retirer le « Je n\'aime pas »</string>
+    <string name="video_menu_hide_from_continue">Retirer de « Reprendre la lecture »</string>
+    <string name="video_menu_back_to_continue">Remettre dans « Reprendre la lecture »</string>
+    <string name="video_menu_hide_from_subscriptions">Masquer des abonnements</string>
+    <string name="video_menu_back_to_subscriptions">Réafficher dans les abonnements</string>
     <string name="video_menu_block_video">Bloquer cette vidéo</string>
     <string name="video_menu_unblock_video">Débloquer cette vidéo</string>
     <string name="video_menu_block_channel">Bloquer cette chaîne</string>
@@ -95,6 +105,9 @@
     <string name="player_reconnecting_attempt">Tentative %1$d</string>
     <string name="player_error_rejected">Le serveur a refusé de fournir ce flux.</string>
     <string name="player_error_resume_refused">YouTube refuse de reprendre cette vidéo pour l\'instant. Réessaie dans un instant, ou recommence depuis le début.</string>
+    <string name="player_youtube_repairing">YouTube bloque ce serveur. Passage à une autre connexion…</string>
+    <string name="player_youtube_repairing_long">C\'est plus long que d\'habitude. Votre vidéo démarrera toute seule.</string>
+    <string name="player_youtube_blocked">YouTube bloque ce serveur en ce moment. Réessayez plus tard.</string>
     <string name="plugin_error_timeout">%1$s a mis trop de temps à répondre. Réessaie dans un instant.</string>
     <string name="plugin_error_failed">%1$s a échoué sur cette demande. Le problème vient du plugin, pas de TypeType.</string>
     <string name="plugin_error_paused">%1$s est en pause sur ce serveur après plusieurs échecs. Réessaie plus tard.</string>
@@ -108,6 +121,10 @@
     <string name="search_space">Espace</string>
     <string name="search_delete">Effacer</string>
     <string name="search_clear">Tout effacer</string>
+    <string name="search_bar_hint">Rechercher sur %1$s</string>
+    <string name="search_bar_type">OK pour écrire</string>
+    <string name="search_suggestions">SUGGESTIONS</string>
+    <string name="search_trending">TENDANCES</string>
     <string name="search_recent">RECHERCHES RÉCENTES</string>
     <string name="search_empty_title">Aucun résultat</string>
     <string name="search_empty_body">Essayez un mot plus court, ou cherchez par genre ou par chaîne.</string>
@@ -136,15 +153,15 @@
     <string name="voice_permission">Autorisez le micro pour rechercher à la voix.</string>
     <string name="library_title">Bibliothèque</string>
     <string name="library_history">Historique</string>
-    <string name="library_favorites">Favoris</string>
+    <string name="library_liked">Vidéos aimées</string>
     <string name="library_watch_later">À regarder plus tard</string>
     <string name="library_downloads">Téléchargements</string>
     <string name="library_empty_title">Pas encore de téléchargements</string>
     <string name="library_empty_body">Les vidéos que vous téléchargez depuis la fiche d\'une vidéo s\'affichent ici.</string>
     <string name="library_empty_history_title">Rien regardé pour l\'instant</string>
     <string name="library_empty_history_body">Les vidéos que vous regardez s\'affichent ici, les plus récentes en premier.</string>
-    <string name="library_empty_favorites_title">Pas encore de favoris</string>
-    <string name="library_empty_favorites_body">Ajoutez une vidéo à vos favoris depuis sa fiche pour la retrouver ici.</string>
+    <string name="library_empty_liked_title">Pas encore de vidéos aimées</string>
+    <string name="library_empty_liked_body">Mettez « J\'aime » à une vidéo depuis sa fiche ou pendant la lecture pour la retrouver ici.</string>
     <string name="library_empty_watch_later_title">Rien de gardé pour plus tard</string>
     <string name="library_empty_watch_later_body">Gardez une vidéo à regarder plus tard depuis sa fiche pour la retrouver ici.</string>
     <string name="library_empty_playlist_title">Cette playlist est vide</string>
@@ -155,8 +172,32 @@
         <item quantity="many">%1$d vidéos</item>
     </plurals>
     <string name="subscriptions_all">Toutes</string>
+    <string name="subscriptions_choose_feed">Flux d’abonnements : %1$s</string>
+    <string name="subscriptions_choose_feed_title">Flux d’abonnements</string>
+    <string name="subscriptions_all_feeds">Tous les abonnements</string>
+    <string name="subscriptions_ungrouped">Sans groupe</string>
     <string name="subscriptions_all_description">Toutes les chaînes, affiche chaque nouvelle vidéo</string>
     <string name="subscriptions_channel_description">%1$s, affiche seulement ses vidéos</string>
+    <plurals name="subscriptions_new_videos">
+        <item quantity="one">%1$d nouvelle vidéo</item>
+        <item quantity="many">%1$d nouvelles vidéos</item>
+        <item quantity="other">%1$d nouvelles vidéos</item>
+    </plurals>
+    <plurals name="subscriptions_new_videos_more">
+        <item quantity="one">%1$d+ nouvelle vidéo</item>
+        <item quantity="many">%1$d+ nouvelles vidéos</item>
+        <item quantity="other">%1$d+ nouvelles vidéos</item>
+    </plurals>
+    <string name="subscriptions_new_videos_description">%1$s. OK pour les afficher.</string>
+    <string name="subscriptions_new_videos_back">Appuyez sur Retour</string>
+    <plurals name="subscriptions_wait_title">
+        <item quantity="one">On va chercher les vidéos de votre %1$d chaîne</item>
+        <item quantity="other">On va chercher les vidéos de vos %1$d chaînes</item>
+    </plurals>
+    <string name="subscriptions_wait_seconds">Encore %1$d secondes environ. Vous pouvez quitter cette page, ça continue.</string>
+    <string name="subscriptions_wait_almost">On y est presque.</string>
+    <string name="subscriptions_wait_refused_title">YouTube nous fait patienter</string>
+    <string name="subscriptions_wait_refused">On réessaie tout seul. Vous pouvez quitter cette page, vos vidéos seront ici.</string>
     <string name="subscriptions_empty_videos_title">Pas encore de vidéos</string>
     <string name="subscriptions_empty_videos_body">Les nouvelles vidéos des chaînes auxquelles vous êtes abonné s\'affichent ici.</string>
     <string name="subscriptions_empty_channels_title">Pas encore d\'abonnements</string>
@@ -169,7 +210,7 @@
     <string name="settings_start_page_summary">L\'écran sur lequel l\'app s\'ouvre.</string>
     <string name="settings_start_home">Accueil</string>
     <string name="settings_start_history">Historique</string>
-    <string name="settings_start_favorites">Favoris</string>
+    <string name="settings_start_liked">Vidéos aimées</string>
     <string name="settings_start_watch_later">À regarder plus tard</string>
     <string name="settings_search_service">Service de recherche</string>
     <string name="settings_search_service_summary">Là où une nouvelle recherche cherche en premier.</string>
@@ -236,6 +277,11 @@
     <string name="settings_notifications_mark_read_summary">Efface les notifications de nouvelles vidéos de ce compte.</string>
     <string name="settings_group_blocked">Chaînes bloquées</string>
     <string name="settings_group_performance">Performances</string>
+    <string name="settings_group_interface">Interface</string>
+    <string name="settings_search_keyboard">Clavier de recherche</string>
+    <string name="settings_search_keyboard_summary">Le clavier TypeType suit la langue de la télé. Celui du système permet aussi d\'écrire depuis un téléphone.</string>
+    <string name="settings_search_keyboard_typetype">Clavier TypeType</string>
+    <string name="settings_search_keyboard_system">Clavier du système</string>
     <string name="settings_animated_avatar">Photo de profil animée</string>
     <string name="settings_animated_avatar_summary">Anime la photo dans la barre du haut. Désactivez-la sur une box lente.</string>
     <string name="settings_video_previews">Aperçus vidéo</string>
@@ -306,9 +352,10 @@
     <string name="shelf_subscriptions">De vos abonnements</string>
     <string name="shelf_trending">Tendances du moment</string>
     <string name="shelf_watch_later">À regarder plus tard</string>
-    <string name="shelf_favorites">Favoris</string>
+    <string name="shelf_liked">Vidéos aimées</string>
     <string name="shelf_trending_bilibili">Tendances sur Bilibili</string>
     <string name="shelf_trending_niconico">Tendances sur NicoNico</string>
+    <string name="shelf_trending_service">Tendances sur %1$s</string>
     <string name="shelf_recommended_bilibili">Recommandé sur Bilibili</string>
     <string name="shelf_recommended_niconico">Recommandé sur NicoNico</string>
     <string name="shelf_twitch_live">En direct sur Twitch</string>

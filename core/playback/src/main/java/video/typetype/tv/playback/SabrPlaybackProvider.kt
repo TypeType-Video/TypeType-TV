@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.dto.SabrSessionRequest
 import video.typetype.tv.data.dto.StreamDto
@@ -55,10 +56,11 @@ class SabrPlaybackProvider(
         val prepared = preloaded(plan.target)?.also { trace?.step("preloaded session") } ?: prepare(plan.target, trace)
         val loader = prepared.loader
         val startPositionMs = plan.target.startMs
-        val playFromMs = KeyframeStart.of(prepared.firstWindow, startPositionMs)
+        val live = prepared.firstWindow.live?.takeIf { it.active }
+        val playFromMs = live?.let { it.defaultStartPositionUs / MICROS_PER_MILLI } ?: KeyframeStart.of(prepared.firstWindow, startPositionMs)
         val player = TvPlayers.create(context, request.preview)
         trace?.step("player")
-        val tracker = PositionTracker(player).also { it.start() }
+        val tracker = PositionTracker(player, playFromMs, live != null).also { it.start() }
         val media = TypeTypeMediaSource(
             mediaItem = MediaItem.Builder().setMediaId(plan.target.videoId).build(),
             initialPositionUs = playFromMs * MICROS_PER_MILLI,
@@ -66,11 +68,11 @@ class SabrPlaybackProvider(
             playbackPositionUs = { tracker.currentMs() * MICROS_PER_MILLI },
             windowLoader = loader,
             dataSourceFactory = SabrRetryDataSource.Factory(OkHttpDataSource.Factory(backend.mediaHttp)),
-            loadErrorHandlingPolicy = MediaLoadErrorPolicy(online),
+            loadErrorHandlingPolicy = MediaLoadErrorPolicy(online, prepared.youtubeRepair),
         )
         val captions = CaptionChoice.languages(request.subtitles)
         val source = SubtitleSources.attach(media, captions, OkHttpDataSource.Factory(subtitleHttp))
-        player.setMediaSource(source, playFromMs)
+        if (live != null) player.setMediaSource(source) else player.setMediaSource(source, playFromMs)
         player.prepare()
         player.playWhenReady = true
         trace?.let {
@@ -83,6 +85,9 @@ class SabrPlaybackProvider(
             audioTracks = plan.tracks,
             audioTrackId = plan.target.tuple.audioTrackId,
             captionLanguages = captions.map { CaptionLanguage(it.language, it.label) },
+            isLive = live != null,
+            adaptsInPlace = false,
+            youtubeRepair = prepared.youtubeRepair,
         ) {
             tracker.stop()
             loader.release()
@@ -98,29 +103,33 @@ class SabrPlaybackProvider(
             ?: FormatSelector.defaultAudioTrack(tracks, request.audioLanguage, request.preferOriginalAudio)
         val tuple = FormatSelector.select(stream, request.maxHeight ?: speed.autoHeight() ?: Int.MAX_VALUE, codecs, chosenTrack, preference.mimeType())
             ?: failure("No compatible video format")
-        return Plan(SabrTarget(videoId, tuple, request.startMs), stream, tracks)
+        return Plan(SabrTarget(videoId, tuple, if (stream.isLive) 0L else request.startMs, stream.isLive), stream, tracks)
     }
 
     private suspend fun prepare(target: SabrTarget, trace: StartupTrace?): PreparedSabr {
         val tuple = target.tuple
-        val sessionRequest = SabrSessionRequest(tuple.videoItag, tuple.audioItag, tuple.audioTrackId, target.startMs, target.startMs)
+        val sessionRequest = SabrSessionRequest(
+            tuple.videoItag, tuple.audioItag, tuple.audioTrackId, target.startMs, target.startMs, isLive = target.live,
+        )
         val created = access.anonymousFirst { backend.sabr.createSession(target.videoId, sessionRequest, it) }
         trace?.step("session")
-        val session = SabrSession(target.videoId, tuple, created)
+        val session = SabrSession(target.videoId, tuple, created, target.live)
+        val youtubeRepair = MutableStateFlow(false)
         val loader = SabrWindowLoader(
             backend.sabr,
             session,
             SabrWindowMapper(backend.apiBase),
             CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            youtubeRepair = youtubeRepair,
         )
         val firstWindow = try {
-            loader.firstWindow(target.startMs)
+            loader.firstWindow(if (target.live) created.startTimeMs else target.startMs)
         } catch (error: Throwable) {
             loader.release()
             throw error
         }
         trace?.step("first window")
-        return PreparedSabr(session, loader, firstWindow)
+        return PreparedSabr(session, loader, firstWindow, youtubeRepair)
     }
 
     // A preparation that failed, or was dropped, leaves the player to prepare its own session.

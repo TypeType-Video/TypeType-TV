@@ -2,13 +2,16 @@ package video.typetype.tv.data
 
 class InMemoryVideoActivity : VideoActivityRepository {
     private val watchLater = mutableSetOf<String>()
-    private val favorites = mutableSetOf<String>()
+    private val liked = mutableSetOf<String>()
+    private val disliked = mutableSetOf<String>()
+    val hidden = mutableSetOf<Pair<HiddenPlace, String>>()
     private val subscribed = mutableSetOf<String>()
     private val progress = mutableMapOf<String, Long>()
 
     override suspend fun activity(video: Video) = VideoActivity(
         watchLater = video.id in watchLater,
-        favorite = video.id in favorites,
+        liked = video.id in liked,
+        disliked = video.id in disliked,
         subscribed = video.channel.id in subscribed,
         resumePositionMs = progress[video.id] ?: 0L,
     )
@@ -29,8 +32,18 @@ class InMemoryVideoActivity : VideoActivityRepository {
         if (enabled) watchLater += video.id else watchLater -= video.id
     }
 
-    override suspend fun setFavorite(video: Video, enabled: Boolean) {
-        if (enabled) favorites += video.id else favorites -= video.id
+    override suspend fun setLiked(video: Video, enabled: Boolean) {
+        if (enabled) disliked -= video.id
+        if (enabled) liked += video.id else liked -= video.id
+    }
+
+    override suspend fun setDisliked(video: Video, enabled: Boolean) {
+        if (enabled) liked -= video.id
+        if (enabled) disliked += video.id else disliked -= video.id
+    }
+
+    override suspend fun setHidden(video: Video, place: HiddenPlace, hidden: Boolean) {
+        if (hidden) this.hidden += place to video.id else this.hidden -= place to video.id
     }
 
     override suspend fun setSubscribed(channel: Channel, enabled: Boolean) {

@@ -2,6 +2,7 @@ package video.typetype.tv.data.remote
 
 import okhttp3.HttpUrl
 import video.typetype.tv.data.Channel
+import video.typetype.tv.data.LiveRecording
 import video.typetype.tv.data.TwitchCategory
 import video.typetype.tv.data.TwitchClipQuality
 import video.typetype.tv.data.TwitchUrls
@@ -40,7 +41,7 @@ internal fun TwitchStreamDto.toVideo(): Video = Video(
     description = "",
     isLive = true,
     thumbnailUrl = previewUrl.ifBlank { null },
-    startOverId = archive?.id?.takeIf { it.isNotBlank() }?.let(TwitchUrls::vod),
+    liveRecording = archive?.takeIf { it.id.isNotBlank() }?.let { LiveRecording(TwitchUrls.vod(it.id), twitchMillis(it.startedAt)) },
 )
 
 internal fun TwitchVideoDto.toVideo(): Video = Video(

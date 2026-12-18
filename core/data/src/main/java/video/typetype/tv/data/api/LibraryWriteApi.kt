@@ -4,6 +4,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import video.typetype.tv.data.dto.BlockChannelRequest
 import video.typetype.tv.data.dto.BlockVideoRequest
+import video.typetype.tv.data.dto.HiddenVideoRequest
 import video.typetype.tv.data.dto.HistoryRequest
 import video.typetype.tv.data.dto.PlaylistVideoRequest
 import video.typetype.tv.data.dto.ProgressDto
@@ -17,12 +18,25 @@ import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.FailureCategory
 
 class LibraryWriteApi(private val client: ApiClient) {
-    suspend fun addFavorite(videoUrl: String) {
+    // The server keeps the likes as its favorites.
+    suspend fun like(videoUrl: String) {
         client.send("POST", client.urlWithSegment("favorites", videoUrl), null)
     }
 
-    suspend fun removeFavorite(videoUrl: String) {
+    suspend fun removeLike(videoUrl: String) {
         client.send("DELETE", client.urlWithSegment("favorites", videoUrl), null)
+    }
+
+    suspend fun dislike(videoUrl: String) {
+        client.send("POST", client.urlWithSegment("dislikes", videoUrl), null)
+    }
+
+    suspend fun removeDislike(videoUrl: String) {
+        client.send("DELETE", client.urlWithSegment("dislikes", videoUrl), null)
+    }
+
+    suspend fun setHidden(request: HiddenVideoRequest) {
+        client.send("PUT", "hidden-videos", client.json.encodeToString(request))
     }
 
     suspend fun addWatchLater(request: WatchLaterRequest) {

@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BookmarkAdded
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -33,10 +35,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlin.random.Random
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.TwitchUrls
 import video.typetype.tv.data.Video
+import video.typetype.tv.navigation.PlaylistQueue
+import video.typetype.tv.navigation.start
 import video.typetype.tv.theme.Dimens
 import video.typetype.tv.theme.Palette
 import video.typetype.tv.theme.Type
@@ -58,7 +63,8 @@ fun PlaylistScreen(
     url: String,
     kind: CollectionKind,
     repository: ContentRepository,
-    onOpen: (Video) -> Unit,
+    onOpen: (Video, PlaylistQueue?) -> Unit,
+    onPlay: (Video, PlaylistQueue) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -71,10 +77,12 @@ fun PlaylistScreen(
         else InkBackground(modifier)
         return
     }
-    val save = remember { FocusRequester() }
-    // A Twitch category lists lives: it is not a playlist the server can save.
-    val savable = kind.savable && TwitchUrls.categorySlug(url) == null
-    LaunchedEffect(url) { if (savable) save.requestFocusWhenReady() }
+    val entry = remember { FocusRequester() }
+    // A Twitch category lists lives: it is not a playlist the server can save, nor one to play in a row.
+    val lives = TwitchUrls.categorySlug(url) != null
+    val savable = kind.savable && !lives
+    val playable = !lives && state.videos.isNotEmpty()
+    LaunchedEffect(url, playable) { if (savable || playable) entry.requestFocusWhenReady() }
     val gridState = rememberLazyGridState()
     val nearEnd by remember {
         derivedStateOf {
@@ -96,17 +104,26 @@ fun PlaylistScreen(
         ) {
             item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    PlaylistHeader(state, save, savable)
+                    PlaylistHeader(
+                        state = state,
+                        entry = entry,
+                        savable = savable,
+                        onPlay = if (!playable) null else { shuffled: Boolean ->
+                            state.queue(shuffleSeed = if (shuffled) Random.nextLong() else null).start(onPlay)
+                        },
+                    )
                     Spacer(Modifier.height(12.dp))
                 }
             }
-            items(state.videos, key = { it.id }) { video -> VideoCard(video = video, onClick = { onOpen(video) }) }
+            items(state.videos, key = { it.id }) { video ->
+                VideoCard(video = video, onClick = { onOpen(video, if (lives) null else state.queue()) })
+            }
         }
     }
 }
 
 @Composable
-private fun PlaylistHeader(state: PlaylistState, save: FocusRequester, savable: Boolean) {
+private fun PlaylistHeader(state: PlaylistState, entry: FocusRequester, savable: Boolean, onPlay: ((Boolean) -> Unit)?) {
     val page = state.page ?: return
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -121,13 +138,27 @@ private fun PlaylistHeader(state: PlaylistState, save: FocusRequester, savable: 
                 maxLines = 1,
             )
         }
+        if (onPlay != null) {
+            PillButton(
+                label = stringResource(R.string.playlist_play_all),
+                icon = Icons.Rounded.PlayArrow,
+                onClick = { onPlay(false) },
+                emphasized = true,
+                modifier = Modifier.focusRequester(entry),
+            )
+            PillButton(
+                label = stringResource(R.string.playlist_shuffle),
+                icon = Icons.Rounded.Shuffle,
+                onClick = { onPlay(true) },
+            )
+        }
         if (savable) Column(horizontalAlignment = Alignment.End) {
             PillButton(
                 label = stringResource(if (state.saved) R.string.playlist_saved else R.string.playlist_save),
                 icon = if (state.saved) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd,
                 onClick = state::toggleSaved,
-                emphasized = !state.saved,
-                modifier = Modifier.focusRequester(save),
+                emphasized = !state.saved && onPlay == null,
+                modifier = if (onPlay == null) Modifier.focusRequester(entry) else Modifier,
             )
             if (state.saveFailed) {
                 Spacer(Modifier.height(6.dp))

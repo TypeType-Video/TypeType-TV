@@ -89,7 +89,7 @@ class RemoteUserSettingsTest {
     fun readsTheLandingPageAndTheDefaultSearchSource() = runBlocking {
         answer("""{"defaultLandingPage":"favorites","defaultService":5}""")
         val startup = settings.startupPreferences()
-        assertEquals(LandingPage.Favorites, startup.landing)
+        assertEquals(LandingPage.Liked, startup.landing)
         assertEquals(ContentSource.BiliBili, startup.searchSource)
     }
 

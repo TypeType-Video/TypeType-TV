@@ -9,4 +9,6 @@ data class ServiceDto(
     val kind: String = "",
     val capabilities: List<String> = emptyList(),
     val available: Boolean = false,
+    val urlHosts: List<String> = emptyList(),
+    val icon: String? = null,
 )

@@ -3,12 +3,14 @@ package video.typetype.tv.ui.player
 import android.content.Context
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlaybackException
 import java.io.IOException
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +25,10 @@ import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PlaybackSetup
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.ApiException
+import video.typetype.tv.data.net.ApiFailure
 import video.typetype.tv.data.net.Connectivity
+import video.typetype.tv.data.net.refusedByYoutube
+import video.typetype.tv.data.net.repairDelayMillis
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.playback.PlaybackRequests
 import video.typetype.tv.playback.PlayerHandle
@@ -70,12 +75,19 @@ class PlaybackController(
     var qualityCap by mutableStateOf<Int?>(null)
         private set
 
+    var repairing by mutableStateOf(false)
+        private set
+
+    var openings by mutableIntStateOf(0)
+        private set
+
     private var audioTrack: String? = null
     private var setupLoaded = false
     private var resumeFromMs: Long? = if (fromStart) 0L else null
     private var openedAtMs = 0L
     private var job: Job? = null
     private var inPlaceAttempts = 0
+    private var lostSessionAtMs: Long? = null
 
     fun start() = launch()
 
@@ -85,7 +97,7 @@ class PlaybackController(
     fun setQuality(cap: Int?) {
         qualityCap = cap
         chosenQuality = cap != null
-        val live = (phase as? PlaybackPhase.Playing)?.handle?.takeIf { it.isLive }
+        val live = (phase as? PlaybackPhase.Playing)?.handle?.takeIf { it.adaptsInPlace }
         if (live != null) {
             live.capVideoHeight(cap)
             return
@@ -100,10 +112,15 @@ class PlaybackController(
         launch()
     }
 
-    fun retry() = launch()
+    fun retry() {
+        lostSessionAtMs = null
+        phase = PlaybackPhase.Opening
+        launch()
+    }
 
     fun startOver() {
         resumeFromMs = 0L
+        phase = PlaybackPhase.Opening
         launch()
     }
 
@@ -117,7 +134,19 @@ class PlaybackController(
         }
         resumeFromMs = failed.player.currentPosition.coerceAtLeast(0L)
         failed.release()
-        val verdict = error?.let { PlaybackFailureClassifier.classify(it) }
+        error?.let(PlaybackFailureClassifier::youtubeRefusal)?.let { refusal ->
+            phase = if (refusal.recovering) PlaybackPhase.Opening else PlaybackPhase.Failed(failureMessage(ApiException(refusal)))
+            if (refusal.recovering) launch()
+            return
+        }
+        val liveOverSabr = failed.isLive && !failed.adaptsInPlace
+        if (liveOverSabr) provider.liveSabrFailed(videoId)
+        val verdict = error?.takeUnless { liveOverSabr }?.let { PlaybackFailureClassifier.classify(it) }
+        if (verdict is PlaybackVerdict.Permanent && sessionMayBeLost(verdict.status)) {
+            phase = PlaybackPhase.Opening
+            launch()
+            return
+        }
         if (verdict is PlaybackVerdict.Permanent) {
             phase = PlaybackPhase.Failed(UiMessage(R.string.player_error_rejected, verdict.requestId))
             return
@@ -126,11 +155,20 @@ class PlaybackController(
         launch()
     }
 
+    // A server that restarted no longer knows the session of a prepared or playing video, and a new one goes on at the
+    // same place. A second refusal there is final.
+    private fun sessionMayBeLost(status: Int): Boolean {
+        val here = resumeFromMs ?: 0L
+        val again = lostSessionAtMs?.let { abs(here - it) < SAME_PLACE_MILLIS } == true
+        lostSessionAtMs = here
+        return status in LOST_SESSION_STATUSES && !again
+    }
+
     // A decoder that fails while playing fails again on the same picture. The box first sets the codec aside and
     // opens the video again in another one; when there is no other codec, it opens one quality lower and stays there
     // for the rest of this video.
     private fun recoverDecoder(failed: PlayerHandle, error: PlaybackException): Boolean {
-        if (failed.isLive || !PlaybackFailureClassifier.isDecoder(error)) return false
+        if (failed.adaptsInPlace || !PlaybackFailureClassifier.isDecoder(error)) return false
         // The player forgets its format once the renderer failed; the error keeps the one that was playing.
         val format = (error as? ExoPlaybackException)?.rendererFormat ?: failed.player.videoFormat
         val otherCodec = format?.sampleMimeType?.let(provider::decoderFailed) == true
@@ -149,7 +187,7 @@ class PlaybackController(
     private var steppedForFrames = false
 
     fun framesStruggling(handle: PlayerHandle) {
-        if (chosenQuality || steppedForFrames || handle.isLive || (phase as? PlaybackPhase.Playing)?.handle !== handle) return
+        if (chosenQuality || steppedForFrames || handle.adaptsInPlace || (phase as? PlaybackPhase.Playing)?.handle !== handle) return
         steppedForFrames = true
         val playing = handle.player.videoFormat?.let { VideoTier.of(it.width, it.height) }?.takeIf { it > 0 } ?: return
         qualityCap = QualitySteps.below(handle.heights, playing) ?: return
@@ -182,6 +220,8 @@ class PlaybackController(
     private fun launch() {
         job?.cancel()
         val previous = (phase as? PlaybackPhase.Playing)?.handle
+        repairing = false
+        openings++
         job = scope.launch(main) {
             previous?.player?.pause()
             connect()
@@ -190,7 +230,7 @@ class PlaybackController(
     }
 
     private suspend fun connect() {
-        val startedAt = clock()
+        var startedAt = clock()
         var attempt = 0
         while (true) {
             try {
@@ -200,16 +240,32 @@ class PlaybackController(
                 resumeFromMs = null
                 return
             } catch (failure: IOException) {
+                val refusal = (failure as? ApiException)?.failure?.takeIf { it.recovering }
+                if (refusal != null) {
+                    awaitRepair(refusal)
+                    attempt = 0
+                    startedAt = clock()
+                    continue
+                }
                 attempt++
                 val refused = (failure as? ApiException)?.failure?.code == RESUME_REFUSED
                 if (refused || !policy.isRecoverable(failure) || policy.isExhausted(clock() - startedAt)) {
-                    phase = PlaybackPhase.Failed(failureMessage(failure), canStartOver = openedAtMs > 0)
+                    phase = PlaybackPhase.Failed(failureMessage(failure), canStartOver = openedAtMs > 0 && (failure as? ApiException)?.failure?.refusedByYoutube != true)
                     return
                 }
-                phase = PlaybackPhase.Reconnecting(attempt, offline = !connectivity.online.value)
+                if (!repairing || !connectivity.online.value) phase = PlaybackPhase.Reconnecting(attempt, offline = !connectivity.online.value)
                 waitBeforeRetry(attempt, startedAt)
             }
         }
+    }
+
+    // The setup read while YouTube refuses the server has no stream: read again, it brings back the captions, the
+    // sponsor segments and the manifest of a live.
+    private suspend fun awaitRepair(refusal: ApiFailure) {
+        repairing = true
+        setupLoaded = setup.stream != null
+        if (phase !is PlaybackPhase.Playing) phase = PlaybackPhase.Opening
+        delay(refusal.repairDelayMillis)
     }
 
     private suspend fun openOnce(): PlayerHandle {
@@ -241,7 +297,9 @@ class PlaybackController(
 
     private val recoveredListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_READY) inPlaceAttempts = 0
+            if (playbackState != Player.STATE_READY) return
+            inPlaceAttempts = 0
+            repairing = false
         }
     }
 
@@ -260,6 +318,8 @@ class PlaybackController(
 
     private companion object {
         const val MAX_IN_PLACE_ATTEMPTS = 2
+        const val SAME_PLACE_MILLIS = 10_000L
+        val LOST_SESSION_STATUSES = setOf(404, 410)
         const val RESUME_REFUSED = "resume_refused"
     }
 }

@@ -1,10 +1,12 @@
 package video.typetype.tv.playback
 
+import dev.typetype.player.PlaybackLiveWindow
 import dev.typetype.player.PlaybackSegment
 import dev.typetype.player.PlaybackTrack
 import dev.typetype.player.PlaybackTrackKind
 import dev.typetype.player.PlaybackWindow
 import okhttp3.HttpUrl
+import video.typetype.tv.data.dto.SabrLiveDto
 import video.typetype.tv.data.dto.SabrTrackDto
 import video.typetype.tv.data.dto.SabrWindowDto
 import video.typetype.tv.data.net.ApiException
@@ -17,30 +19,48 @@ class SabrWindowMapper(private val apiBase: HttpUrl) {
         if (dto.generation != session.generation) contract("window generation does not match the session")
         if (dto.sessionId.isNotBlank() && dto.sessionId != session.sessionId) contract("window belongs to another session")
         val audio = dto.audio ?: contract("window has no audio track")
-        val ending = Ending(dto.endOfStream, dto.durationMs * MICROS_PER_MILLI)
+        val live = dto.live?.let(::liveWindow)
+        val ending = Ending(dto.endOfStream || live?.active == true, dto.durationMs * MICROS_PER_MILLI)
         val audioTrack = track(audio, session, session.tuple.audioItag, PlaybackTrackKind.Audio, previous?.audio, ending)
         val videoTrack = dto.video?.let {
             track(it, session, session.tuple.videoItag, PlaybackTrackKind.Video, previous?.video, ending)
         }
+        val durationUs = maxOf(dto.durationMs * MICROS_PER_MILLI, live?.headPositionUs ?: 0L)
         return try {
             PlaybackWindow(
                 generation = dto.generation,
-                durationUs = dto.durationMs * MICROS_PER_MILLI,
+                durationUs = durationUs,
                 startPositionUs = dto.startTimeMs * MICROS_PER_MILLI,
                 endOfStream = dto.endOfStream,
                 audio = audioTrack,
                 video = videoTrack,
+                live = live,
             )
         } catch (failure: IllegalArgumentException) {
             contract("window is inconsistent")
         }
     }
 
-    private class Ending(val endOfStream: Boolean, val durationUs: Long)
+    private fun liveWindow(dto: SabrLiveDto): PlaybackLiveWindow = try {
+        PlaybackLiveWindow(
+            active = dto.active,
+            postLiveDvr = dto.postLiveDvr,
+            headPositionUs = dto.headTimeMs * MICROS_PER_MILLI,
+            seekableStartPositionUs = dto.seekableStartMs * MICROS_PER_MILLI,
+            seekableEndPositionUs = dto.seekableEndMs * MICROS_PER_MILLI,
+            atLiveEdge = dto.atLiveEdge,
+            targetLatencyUs = dto.targetLatencyMs * MICROS_PER_MILLI,
+        )
+    } catch (failure: IllegalArgumentException) {
+        contract("live window is inconsistent")
+    }
+
+    private class Ending(val keepsTracks: Boolean, val durationUs: Long)
 
     // The last windows of a video bring no new segment for a track that was already sent to its end, sometimes a
     // window before the server marks the end of the stream: the track keeps the segments of the window before, as
-    // TypeType-Android does on the end of the stream, instead of failing a few seconds before the end.
+    // TypeType-Android does on the end of the stream, instead of failing a few seconds before the end. A live whose
+    // next segment is still being made keeps them too.
     private fun track(
         dto: SabrTrackDto,
         session: SabrSession,
@@ -52,7 +72,7 @@ class SabrWindowMapper(private val apiBase: HttpUrl) {
         if (dto.segments.isEmpty()) {
             val kept = previous?.takeIf { it.kind == kind && it.id == itag.toString() } ?: contract("track has no segments")
             val sentToTheEnd = kept.endPositionUs >= ending.durationUs - END_TOLERANCE_US
-            if (!ending.endOfStream && !sentToTheEnd) contract("track has no segments")
+            if (!ending.keepsTracks && !sentToTheEnd) contract("track has no segments")
             return kept
         }
         return try {

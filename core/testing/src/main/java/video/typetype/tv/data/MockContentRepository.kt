@@ -17,7 +17,7 @@ class MockContentRepository(
         const val DEFAULT_LATENCY_MILLIS = 750L
     }
 
-    override suspend fun home(services: Set<ContentSource>, refresh: Boolean): HomeContent {
+    override suspend fun home(services: Set<VideoService>, refresh: Boolean): HomeContent {
         delay(latencyMillis + 350L)
         val catalog = MockCatalog
         return HomeContent(
@@ -101,7 +101,7 @@ class MockContentRepository(
 
     override suspend fun libraryTabs(): List<LibrarySection> = listOf(
         LibrarySection.History,
-        LibrarySection.Favorites,
+        LibrarySection.Liked,
         LibrarySection.WatchLater,
         LibrarySection.Playlist("outdoors", "Outdoors", outdoors().size),
         LibrarySection.Downloads,
@@ -112,7 +112,7 @@ class MockContentRepository(
         val all = MockCatalog.all
         return when (section) {
             LibrarySection.History -> all.take(12)
-            LibrarySection.Favorites -> listOf(
+            LibrarySection.Liked -> listOf(
                 MockCatalog.lastReel, MockCatalog.violetDusk, MockCatalog.crimsonRidge,
                 MockCatalog.sailboat, MockCatalog.bigBuckBunny,
             )
@@ -125,11 +125,13 @@ class MockContentRepository(
         }
     }
 
-    override suspend fun subscriptionFeed(page: String?): SubscriptionFeedPage {
+    override suspend fun subscriptionFeed(page: String?, groupId: String?, ungrouped: Boolean): SubscriptionFeedPage {
         delay(latencyMillis / 2)
         val all = MockCatalog.all
         return if (page == null) SubscriptionFeedPage(all.take(12), "2") else SubscriptionFeedPage(all.drop(12), null)
     }
+
+    override suspend fun subscriptionGroups(): List<SubscriptionGroup> = emptyList()
 
     override suspend fun subscribedChannels(): List<ChannelSummary> =
         MockCatalog.all.map { it.channel }.distinctBy { it.id }
@@ -160,6 +162,8 @@ class MockContentRepository(
     override suspend fun bulletComments(videoUrl: String): List<BulletComment> = emptyList()
 
     override suspend fun comments(videoUrl: String, page: String?): CommentsPage = CommentsPage(emptyList(), null, false)
+
+    override suspend fun translateComment(text: String, language: String): String = text
 
     override suspend fun commentReplies(videoUrl: String, repliesPage: String): CommentsPage = CommentsPage(emptyList(), null, false)
 

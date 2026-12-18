@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ fun PlayerContent(
     handle: PlayerHandle,
     video: Video?,
     queue: List<Video>,
+    previous: Video?,
     setup: PlaybackSetup,
     qualityCap: Int?,
     choices: PlayerChoices,
@@ -75,6 +77,7 @@ fun PlayerContent(
     onOpenChannel: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
     startWithControls: Boolean = true,
+    openingMessage: Int? = null,
 ) {
     val player = handle.player
     val preferences = setup.preferences
@@ -85,7 +88,7 @@ fun PlayerContent(
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    val state = rememberPlayerUiState(player, handle.isRecording)
+    val state = rememberPlayerUiState(player, handle.isRecording, liveOverSabr = handle.isLive && !handle.adaptsInPlace)
     val session = remember(player) { PlayerSession(player, state, startWithControls) }
     RemotePlaybackEffect(player, state, session, video)
     val captionIndex = choices.captionIndex
@@ -110,8 +113,10 @@ fun PlayerContent(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    RecordPlayback(video.takeUnless { handle.isLive }, player, repository)
-    ReportPresence(video.takeUnless { handle.isLive }, player, repository)
+    // A recording still growing plays as a live but is a video to resume; the live itself saves its recording's spot.
+    RecordPlayback(video.takeUnless { handle.isLive && !handle.isRecording }, player, repository)
+    RecordLiveRecording(video.takeIf { handle.isLive && !handle.isRecording }, player, repository)
+    ReportPresence(video, handle.isLive, player, repository)
     SkipSponsorSegments(setup.sponsorSegments, preferences.skipSponsors, preferences.muteSponsors, player, session.notice)
     LaunchedEffect(handle, captionIndex) { handle.selectCaption(handle.captionLanguages.getOrNull(captionIndex - 1)?.tag) }
     LaunchedEffect(handle, speedIndex) { player.setPlaybackSpeed(SPEED_CHOICES[speedIndex]) }
@@ -119,7 +124,6 @@ fun PlayerContent(
     HoldScreensaver(state.isPlaying && !choices.audioOnly)
 
     val autoAdvance = !state.isLive && preferences.autoplay && next != null && !session.upNext.dismissed
-    val currentAutoAdvance by rememberUpdatedState(autoAdvance)
     WarmNextVideo(next, autoAdvance, state)
     val countdownSeconds = preferences.autoplayCountdownSeconds
     val upNextWindow = { UpNextTimeline.windowMillis(state.durationMillis, countdownSeconds) }
@@ -147,14 +151,11 @@ fun PlayerContent(
             session.notice.dismiss()
         }
     }
-    LaunchedEffect(state.isEnded) {
-        if (!state.isEnded) return@LaunchedEffect
-        session.controlsVisible = false
-        if (currentAutoAdvance) next?.let(onOpenNext)
-    }
+    AdvanceAtEndEffect(state, session, next, autoAdvance, onOpenNext)
 
     BackHandler(enabled = session.handlesBack(upNextVisible)) { session.back(upNextVisible) }
-    val remoteKeys = remoteKeyActions(player, state, session, choices, handle.captionLanguages.size) { next?.let(onOpenNext) }
+    val playPrevious = previousAction(player, previous, onOpenNext)
+    val remoteKeys = remoteKeyActions(player, state, session, choices, handle.captionLanguages.size, { next?.let(onOpenNext) }, playPrevious)
     Box(
         // The window has no background of its own; with the chat column the picture is letterboxed, and the
         // strips around it would otherwise keep whatever was drawn there before (the hidden controls).
@@ -170,8 +171,11 @@ fun PlayerContent(
     ) {
         val chatAvailable = handle.isLive && (video?.source == ContentSource.YouTube || video?.id?.let(TwitchUrls::channelLogin) != null)
         val chatUrl = video?.id?.takeIf { choices.chatOn && chatAvailable && !state.isEnded }
-        val heights = if (handle.isLive) state.trackHeights else handle.heights
-        val opening = !state.hasFirstFrame && !state.isPlaying && !choices.audioOnly
+        val heights = if (handle.adaptsInPlace) state.trackHeights else handle.heights
+        val opening = state.isOpening && !choices.audioOnly
+        val stalled = state.isBuffering && !state.isEnded && !opening
+        val repairing by handle.youtubeRepair.collectAsState()
+        val stallMessage = rememberRepairMessage(repairing, waiting = stalled || opening, key = opening)
         // With the live chat on, the picture keeps the left part of the screen and the chat its own column,
         // as YouTube's TV app does, so no message covers the stream.
         // A side panel takes the right of the screen and the picture shrinks into what is left, whole.
@@ -200,7 +204,8 @@ fun PlayerContent(
                     openEndScreen(element, onOpenNext, onOpenPlaylist, onOpenChannel)
                 },
             )
-            BufferingSpinner(state.isBuffering && !state.isEnded && !opening, Modifier.align(Alignment.Center))
+            BufferingSpinner(stalled || openingMessage != null && !opening, Modifier.align(Alignment.Center))
+            YoutubeRepairLine((stallMessage ?: openingMessage).takeUnless { opening }, Modifier.align(Alignment.Center))
             Column(
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = Dimens.SafeEnd, top = Dimens.SafeTop + 12.dp),
                 horizontalAlignment = Alignment.End,
@@ -218,7 +223,7 @@ fun PlayerContent(
                 modifier = Modifier.align(Alignment.TopEnd).width(CHAT_WIDTH).fillMaxHeight(),
             )
         }
-        OpeningPoster(video, opening)
+        OpeningPoster(video, opening, message = openingMessage ?: stallMessage)
         val current = video
         if (current != null) {
             PlayerControlsLayer(
@@ -227,6 +232,7 @@ fun PlayerContent(
                 state = state,
                 session = session,
                 choices = choices,
+                activity = activity,
                 preferences = playerPreferences(
                     handle, heights, qualityCap, preferences.maxHeight, captionIndex,
                     commentsAvailable = bulletComments.isNotEmpty() || chatAvailable,
@@ -237,6 +243,7 @@ fun PlayerContent(
                 ),
                 onToggleComments = { if (chatAvailable) choices.chatOn = !choices.chatOn else commentsOn = !commentsOn },
                 queue = queue,
+                onPrevious = playPrevious,
                 onOpenNext = onOpenNext,
                 setup = setup,
                 seek = seek,

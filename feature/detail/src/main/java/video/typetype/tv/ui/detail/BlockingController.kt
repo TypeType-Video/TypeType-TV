@@ -5,7 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.Video
 import java.io.IOException
@@ -59,7 +61,8 @@ class BlockingController(
         failed = false
         scope.launch {
             try {
-                call()
+                // The menu may close before the server answers.
+                withContext(NonCancellable) { call() }
             } catch (failure: IOException) {
                 undo()
                 failed = true

@@ -7,12 +7,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import video.typetype.tv.data.Channel
+import video.typetype.tv.data.HiddenPlace
 import video.typetype.tv.data.PlaylistChoice
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.VideoActivity
 import video.typetype.tv.data.VideoActivityRepository
 import video.typetype.tv.data.api.LibraryWriteApi
 import video.typetype.tv.data.api.TypeTypeApi
+import video.typetype.tv.data.dto.HiddenVideoRequest
 import video.typetype.tv.data.dto.HistoryRequest
 import video.typetype.tv.data.dto.PlaylistVideoRequest
 import video.typetype.tv.data.dto.SubscriptionRequest
@@ -27,7 +29,8 @@ class RemoteVideoActivity(
 ) : VideoActivityRepository {
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val membership = LibraryMembership(
-        favorites = { api.favorites().mapTo(HashSet()) { it.link } },
+        liked = { api.liked().mapTo(HashSet()) { it.link } },
+        disliked = { api.disliked().mapTo(HashSet()) { it.link } },
         watchLater = { api.watchLater().mapTo(HashSet()) { it.link } },
         subscriptions = { library.subscriptions().mapTo(HashSet()) { it.channelUrl } },
     )
@@ -38,7 +41,8 @@ class RemoteVideoActivity(
         val saved = membership.current()
         VideoActivity(
             watchLater = video.id in saved.watchLater,
-            favorite = video.id in saved.favorites,
+            liked = video.id in saved.liked,
+            disliked = video.id in saved.disliked,
             subscribed = video.channel.url.isNotBlank() && video.channel.url in saved.subscriptions,
             resumePositionMs = progress.await()?.position ?: 0L,
             watchedThresholdPercent = threshold.await(),
@@ -97,9 +101,25 @@ class RemoteVideoActivity(
         onLibraryChanged()
     }
 
-    override suspend fun setFavorite(video: Video, enabled: Boolean) {
-        if (enabled) library.addFavorite(video.id) else library.removeFavorite(video.id)
-        membership.update { it.copy(favorites = it.favorites.toggled(video.id, enabled)) }
+    // The server keeps one opinion per video: a like takes the dislike away and the other way round.
+    override suspend fun setLiked(video: Video, enabled: Boolean) {
+        if (enabled) library.like(video.id) else library.removeLike(video.id)
+        membership.update {
+            it.copy(liked = it.liked.toggled(video.id, enabled), disliked = if (enabled) it.disliked - video.id else it.disliked)
+        }
+        onLibraryChanged()
+    }
+
+    override suspend fun setDisliked(video: Video, enabled: Boolean) {
+        if (enabled) library.dislike(video.id) else library.removeDislike(video.id)
+        membership.update {
+            it.copy(disliked = it.disliked.toggled(video.id, enabled), liked = if (enabled) it.liked - video.id else it.liked)
+        }
+        onLibraryChanged()
+    }
+
+    override suspend fun setHidden(video: Video, place: HiddenPlace, hidden: Boolean) {
+        library.setHidden(HiddenVideoRequest(video.id, place.id, hidden))
         onLibraryChanged()
     }
 

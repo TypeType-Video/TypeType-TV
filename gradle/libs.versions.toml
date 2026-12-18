@@ -1,8 +1,8 @@
 [versions]
-gradle = "9.5.1"
-kotlin = "2.4.21"
+gradle = "9.5.3"
+kotlin = "2.5.0"
 composeBom = "2026.09.00"
-lifecycle = "2.11.0"
+lifecycle = "2.11.1"
 fragment = "1.9.1"
 activity = "1.13.0"
 datastore = "1.2.1"
@@ -10,7 +10,7 @@ media3 = "1.11.1"
 coil = "3.6.3"
 junit = "4.13.2"
 okhttp = "5.5.1"
-kotlinxSerialization = "1.12.0"
+kotlinxSerialization = "1.13.0"
 tink = "1.24.0"
 kotlinxCoroutines = "1.11.0"
 extJunit = "1.3.0"
@@ -49,6 +49,7 @@ okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref 
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 google-tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "extJunit" }
 
