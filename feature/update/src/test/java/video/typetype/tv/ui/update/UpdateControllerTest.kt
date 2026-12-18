@@ -80,9 +80,9 @@ class UpdateControllerTest {
     private val downloads = mutableListOf<String>()
     private var download = ApkDownload { url, sha256, target, onProgress ->
         downloads += "$url $sha256"
-        onProgress(0.5f)
+        onProgress(5, 10)
         target.writeText(url)
-        onProgress(1f)
+        onProgress(10, 10)
     }
 
     private val profiles = listOf(ProfileAsset("p.dm", "psha", 28, 30), ProfileAsset("s.dm", "ssha", 31))

@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,11 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,16 +63,23 @@ internal fun UpdatePanel(state: UpdateState, installed: InstalledApp, channel: U
                 .clip(Shapes.Panel)
                 .background(Palette.Surface)
                 .padding(28.dp)
-                .focusProperties { exit = { FocusRequester.Cancel } }
+                .focusProperties {
+                    // Opened with its notes already there, the window would give its first focus to their first line.
+                    enter = { primary }
+                    exit = { FocusRequester.Cancel }
+                }
                 .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Header(state, installed, channel)
             state.offer?.let { offer ->
-                ReleaseNotesList(offer.releases, Modifier.heightIn(max = NOTES_MAX_HEIGHT))
+                VersionCard(installed, offer.target)
+                if (state !is UpdateState.Downloading) {
+                    ReleaseNotesList(offer.releases, Modifier.heightIn(max = NOTES_MAX_HEIGHT))
+                }
             }
             message(state)?.let { TextLabel(it, Type.Body, color = { Palette.TextMid }) }
-            if (state is UpdateState.Downloading) ProgressBar(state.progress)
+            if (state is UpdateState.Downloading) DownloadCard(state.progress)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 buttons(state, actions).forEachIndexed { index, button ->
                     PillButton(
@@ -98,6 +101,7 @@ private fun Header(state: UpdateState, installed: InstalledApp, channel: UpdateC
         UpdateState.Idle, UpdateState.Checking -> stringResource(R.string.update_title_checking)
         UpdateState.UpToDate -> stringResource(R.string.update_title_up_to_date)
         UpdateState.CheckFailed -> stringResource(R.string.update_title_check_failed)
+        is UpdateState.Downloading -> stringResource(R.string.update_title_downloading)
         else -> stringResource(R.string.update_title_available, state.offer?.target?.version.toString())
     }
     val channelName = stringResource(
@@ -113,7 +117,11 @@ private fun Header(state: UpdateState, installed: InstalledApp, channel: UpdateC
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextLabel(title, Type.Headline, maxLines = 2)
             TextLabel(
-                stringResource(R.string.update_installed, installed.versionName, channelName),
+                if (state.offer == null) {
+                    stringResource(R.string.update_installed, installed.versionName, channelName)
+                } else {
+                    channelName
+                },
                 Type.Meta,
                 color = { Palette.TextMid },
             )
@@ -124,7 +132,6 @@ private fun Header(state: UpdateState, installed: InstalledApp, channel: UpdateC
 @Composable
 private fun message(state: UpdateState): String? = when (state) {
     UpdateState.CheckFailed -> stringResource(R.string.update_check_failed)
-    is UpdateState.Downloading -> stringResource(R.string.update_downloading, (state.progress * 100).toInt())
     is UpdateState.Installing -> stringResource(R.string.update_installing)
     is UpdateState.Failed -> stringResource(
         when (state.reason) {
@@ -156,17 +163,5 @@ private fun buttons(state: UpdateState, actions: UpdateActions): List<PanelButto
     }
 }
 
-@Composable
-private fun ProgressBar(progress: Float) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(Palette.Glass)
-            .drawBehind { drawRect(Palette.Accent, size = Size(size.width * progress.coerceIn(0f, 1f), size.height)) },
-    )
-}
-
 private val PANEL_WIDTH = 760.dp
-private val NOTES_MAX_HEIGHT = 300.dp
+private val NOTES_MAX_HEIGHT = 240.dp

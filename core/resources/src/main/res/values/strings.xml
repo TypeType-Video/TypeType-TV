@@ -476,7 +476,23 @@
     <string name="update_installed">Installed: %1$s · %2$s</string>
     <string name="update_whats_new">What\'s new</string>
     <string name="update_check_failed">GitHub could not be reached. Check the connection, then try again.</string>
-    <string name="update_downloading">Downloading… %1$d %%</string>
+    <string name="update_title_downloading">Downloading update…</string>
+    <string name="update_installed_label">Installed</string>
+    <string name="update_new_label">New</string>
+    <string name="update_size_label">Download size</string>
+    <string name="update_connecting">Connecting…</string>
+    <string name="update_progress">%1$s of %2$s</string>
+    <string name="update_percent">%1$d%%</string>
+    <string name="update_speed">%1$s/s</string>
+    <string name="update_speed_left">%1$s/s · %2$s</string>
+    <plurals name="update_seconds_left">
+        <item quantity="one">%1$d second left</item>
+        <item quantity="other">%1$d seconds left</item>
+    </plurals>
+    <plurals name="update_minutes_left">
+        <item quantity="one">%1$d minute left</item>
+        <item quantity="other">%1$d minutes left</item>
+    </plurals>
     <string name="update_installing">Confirm on the screen Android opens. TypeType TV then closes to update; open it again afterwards.</string>
     <string name="update_failed_download">The download stopped. Check the connection, then try again.</string>
     <string name="update_failed_checksum">The download was damaged and has been deleted. Try again.</string>

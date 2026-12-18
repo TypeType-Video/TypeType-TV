@@ -15,6 +15,8 @@ import video.typetype.tv.data.update.ApkDownload
 import android.os.Build
 import video.typetype.tv.data.update.AppRelease
 import video.typetype.tv.data.update.AppVersion
+import video.typetype.tv.data.update.DownloadPace
+import video.typetype.tv.data.update.DownloadProgress
 import video.typetype.tv.data.update.ReleaseSource
 import video.typetype.tv.data.update.UpdateOffer
 import video.typetype.tv.data.update.UpdateManifest
@@ -36,7 +38,7 @@ sealed interface UpdateState {
 
     data class Available(val offer: UpdateOffer) : UpdateState
 
-    data class Downloading(val offer: UpdateOffer, val progress: Float) : UpdateState
+    data class Downloading(val offer: UpdateOffer, val progress: DownloadProgress) : UpdateState
 
     data class Installing(val offer: UpdateOffer) : UpdateState
 
@@ -145,15 +147,18 @@ class UpdateController(
     }
 
     private suspend fun installing(offer: UpdateOffer): UpdateState {
-        mutableState.value = UpdateState.Downloading(offer, 0f)
+        mutableState.value = UpdateState.Downloading(offer, DownloadProgress(0, offer.target.apkBytes))
+        val pace = DownloadPace()
         val profile: File?
         try {
             val manifest = releases.manifest(offer.target)
             if (manifest.packageName != installer.packageName || manifest.versionCode <= installed.versionCode) {
                 return UpdateState.Failed(offer, UpdateFailure.NotThisApp)
             }
-            download.download(offer.target.apkUrl, manifest.sha256, apkFile) { progress ->
-                mutableState.value = UpdateState.Downloading(offer, progress)
+            download.download(offer.target.apkUrl, manifest.sha256, apkFile) { bytes, total ->
+                pace.next(bytes, if (total > 0) total else offer.target.apkBytes)?.let {
+                    mutableState.value = UpdateState.Downloading(offer, it)
+                }
             }
             profile = downloadProfile(offer.target, manifest)
         } catch (_: UpdateVerificationException) {
@@ -179,7 +184,7 @@ class UpdateController(
         val profile = manifest.profiles.firstOrNull { sdkLevel in it.minSdk..it.maxSdk } ?: return null
         val url = release.assetUrls[profile.asset] ?: return null
         return try {
-            download.download(url, profile.sha256, profileFile) {}
+            download.download(url, profile.sha256, profileFile) { _, _ -> }
             profileFile
         } catch (_: IOException) {
             profileFile.delete()
