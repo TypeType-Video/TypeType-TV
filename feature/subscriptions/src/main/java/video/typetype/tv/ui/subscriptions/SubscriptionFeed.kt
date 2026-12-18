@@ -54,7 +54,7 @@ class SubscriptionFeed(
     // Looks for newer videos while the feed is on screen: at once when the viewer comes back to it, every few seconds
     // while Server refreshes it, then at the rhythm Server refreshes it.
     suspend fun watch() {
-        while (true) {
+        while (videos != null) {
             val age = clock() - checkedAtMillis
             delay(
                 when {
@@ -68,7 +68,6 @@ class SubscriptionFeed(
     }
 
     private suspend fun check() {
-        if (videos == null) return
         try {
             checked(load(null).also { newer = it })
         } catch (_: IOException) {
