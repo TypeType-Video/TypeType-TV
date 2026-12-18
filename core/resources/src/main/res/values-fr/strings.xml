@@ -178,6 +178,18 @@
     <string name="subscriptions_ungrouped">Sans groupe</string>
     <string name="subscriptions_all_description">Toutes les chaînes, affiche chaque nouvelle vidéo</string>
     <string name="subscriptions_channel_description">%1$s, affiche seulement ses vidéos</string>
+    <plurals name="subscriptions_new_videos">
+        <item quantity="one">%1$d nouvelle vidéo</item>
+        <item quantity="many">%1$d nouvelles vidéos</item>
+        <item quantity="other">%1$d nouvelles vidéos</item>
+    </plurals>
+    <plurals name="subscriptions_new_videos_more">
+        <item quantity="one">%1$d+ nouvelle vidéo</item>
+        <item quantity="many">%1$d+ nouvelles vidéos</item>
+        <item quantity="other">%1$d+ nouvelles vidéos</item>
+    </plurals>
+    <string name="subscriptions_new_videos_description">%1$s. OK pour les afficher.</string>
+    <string name="subscriptions_new_videos_back">Appuyez sur Retour</string>
     <string name="subscriptions_empty_videos_title">Pas encore de vidéos</string>
     <string name="subscriptions_empty_videos_body">Les nouvelles vidéos des chaînes auxquelles vous êtes abonné s\'affichent ici.</string>
     <string name="subscriptions_empty_channels_title">Pas encore d\'abonnements</string>

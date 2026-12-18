@@ -10,4 +10,5 @@ interface SubscriptionsRepository {
 
 data class SubscriptionGroup(val id: String, val name: String)
 
-data class SubscriptionFeedPage(val videos: List<Video>, val nextPage: String?)
+// Server answers the feed it has and says it is refreshing while it looks for newer videos behind.
+data class SubscriptionFeedPage(val videos: List<Video>, val nextPage: String?, val refreshing: Boolean = false)

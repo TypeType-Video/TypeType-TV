@@ -43,6 +43,9 @@ class SubscriptionsSession(private val repository: ContentRepository) {
 
     val feed: SubscriptionFeed get() = channelFeed ?: groupFeed ?: everything
 
+    // A channel's own page is read once; only the feeds are kept up to date while they are on screen.
+    val watched: Boolean get() = channelFeed == null
+
     fun selectGroup(group: SubscriptionGroup?, ungrouped: Boolean = false) {
         if (group?.id == this.group?.id && ungrouped == this.ungrouped && channel == null) return
         this.group = group

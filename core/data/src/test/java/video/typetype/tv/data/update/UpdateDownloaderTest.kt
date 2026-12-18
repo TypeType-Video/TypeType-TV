@@ -38,10 +38,13 @@ class UpdateDownloaderTest {
     fun aMatchingDownloadIsKeptAndItsProgressReachesTheEnd() = runBlocking {
         server.enqueue(MockResponse().setBody(Buffer().write(apk)))
         val target = folder.root.resolve("update/app.apk")
-        val progress = mutableListOf<Float>()
-        downloader.download(server.url("/app.apk").toString(), sha256.uppercase(), target) { progress += it }
+        val progress = mutableListOf<Long>()
+        downloader.download(server.url("/app.apk").toString(), sha256.uppercase(), target) { bytes, total ->
+            assertEquals(apk.size.toLong(), total)
+            progress += bytes
+        }
         assertArrayEquals(apk, target.readBytes())
-        assertEquals(1f, progress.last())
+        assertEquals(apk.size.toLong(), progress.last())
         assertEquals(progress.sorted(), progress)
     }
 
@@ -50,7 +53,7 @@ class UpdateDownloaderTest {
         server.enqueue(MockResponse().setBody(Buffer().write(apk)))
         val target = folder.root.resolve("app.apk")
         try {
-            downloader.download(server.url("/app.apk").toString(), "00".repeat(32), target) {}
+            downloader.download(server.url("/app.apk").toString(), "00".repeat(32), target) { _, _ -> }
             fail("A wrong checksum must fail")
         } catch (_: UpdateVerificationException) {
         }
@@ -63,7 +66,7 @@ class UpdateDownloaderTest {
         server.enqueue(MockResponse().setResponseCode(404))
         val target = folder.root.resolve("app.apk")
         try {
-            downloader.download(server.url("/app.apk").toString(), sha256, target) {}
+            downloader.download(server.url("/app.apk").toString(), sha256, target) { _, _ -> }
             fail("A missing file must fail")
         } catch (_: IOException) {
         }

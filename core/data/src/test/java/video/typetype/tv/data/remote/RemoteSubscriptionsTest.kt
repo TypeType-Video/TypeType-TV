@@ -72,7 +72,7 @@ class RemoteSubscriptionsTest {
         val next = if (cursor == null) "\"c2\"" else "null"
         return MockResponse().setBody(
             """{"videos":[{"title":"Video $id","url":"https://www.youtube.com/watch?v=$id"}],
-            "nextpage":$next,"generation":1,"generatedAt":1,"refreshing":false}""",
+            "nextpage":$next,"generation":1,"generatedAt":1,"refreshing":${cursor == null}}""",
         )
     }
 
@@ -83,6 +83,7 @@ class RemoteSubscriptionsTest {
 
         assertEquals(listOf("Video aaa"), first.videos.map { it.title })
         assertEquals("c2", first.nextPage)
+        assertEquals(listOf(true, false), listOf(first.refreshing, second.refreshing))
         assertEquals(listOf("Video bbb"), second.videos.map { it.title })
         assertNull(second.nextPage)
         assertEquals("c2", feedRequests.last().requestUrl?.queryParameter("cursor"))
