@@ -52,14 +52,21 @@ class HomeLoader(
         val answer = if (visibility.hideHomeRecommendations) null else sources.recommendations.await().getOrNull()
         val answeredRaw = blocked.filter(answer?.items.orEmpty().mapNotNull { it.toVideo() })
         val answered = if (primary is PluginService && primary.urlHosts.isEmpty()) answeredRaw else answeredRaw.filter(inServices)
-        val recommended = answered.take(SHELF_LIMIT)
+        val hidden = if (visibility.hideContinueWatching) continuedIds(answer) else emptySet()
+        val recommended = answered.filter { it.id !in hidden }.take(SHELF_LIMIT)
         // Without recommendations (a guest, or the account hides them) the hero comes from the trending videos.
         val trendingAnswer = if (recommended.isEmpty()) runCatching { api.trending(primary) } else null
         if (core.all { it.isFailure } && trendingAnswer?.isSuccess != true) {
             throw core.first().exceptionOrNull() as? ApiException ?: unavailable()
         }
         val trending = blocked.filter(trendingAnswer?.getOrNull().orEmpty().mapNotNull { it.toVideo() }).take(SHELF_LIMIT)
-        val featuredSource = recommended.ifEmpty { trending }
+        // While the recommender builds the page, the answer holds videos picked without the account's taste.
+        val followed = if (recommenderOffered && answer?.preparing == true) {
+            sources.subscriptions.videos(blocked).filter(inServices)
+        } else {
+            emptyList()
+        }
+        val featuredSource = followed.ifEmpty { recommended.ifEmpty { trending } }
         val featured = featuredSource.filter { it.description.isNotBlank() }.ifEmpty { featuredSource }.take(FEATURED_COUNT)
         val featuredIds = featured.map { it.id }.toSet()
         val continueWatching = if (visibility.hideContinueWatching) emptyList() else {
