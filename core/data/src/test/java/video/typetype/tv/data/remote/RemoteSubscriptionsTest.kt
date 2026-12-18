@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import video.typetype.tv.data.FeedWait
 import video.typetype.tv.data.api.LibraryWriteApi
 import video.typetype.tv.data.api.TypeTypeApi
 import video.typetype.tv.data.net.ApiClient
@@ -21,6 +22,7 @@ class RemoteSubscriptionsTest {
     private lateinit var subscriptions: RemoteSubscriptions
     private val feedRequests = mutableListOf<RecordedRequest>()
     private val pauses = mutableListOf<Long>()
+    private val waits = mutableListOf<FeedWait?>()
     private var preparingResponses = 0
 
     @Before
@@ -52,7 +54,10 @@ class RemoteSubscriptionsTest {
             LibraryWriteApi(client),
             ContentFilter(api, settings),
             DeArrowBranding(api, server.url("/api/"), settings),
-            pause = { pauses += it },
+            pause = {
+                pauses += it
+                waits += subscriptions.feedWait.value
+            },
         )
     }
 
@@ -65,7 +70,8 @@ class RemoteSubscriptionsTest {
         feedRequests += request
         if (preparingResponses > 0) {
             preparingResponses--
-            return MockResponse().setResponseCode(202).setBody("""{"code":"subscription_feed_preparing","retryAfterMs":20000}""")
+            return MockResponse().setResponseCode(202).setBody("""{"code":"subscription_feed_preparing","retryAfterMs":20000,
+                "progress":{"channels":187,"left":120,"elapsedMs":4000,"remainingMs":15000,"held":false}}""")
         }
         val cursor = request.requestUrl?.queryParameter("cursor")
         val id = if (cursor == null) "aaa" else "bbb"
@@ -114,6 +120,16 @@ class RemoteSubscriptionsTest {
         assertEquals(listOf("Video aaa"), page.videos.map { it.title })
         assertEquals(listOf(5_000L, 5_000L), pauses)
         assertEquals(3, feedRequests.size)
+    }
+
+    @Test
+    fun theProgressIsKnownOnlyWhileTheFeedIsPreparing() = runBlocking {
+        preparingResponses = 1
+
+        subscriptions.subscriptionFeed()
+
+        assertEquals(listOf<FeedWait?>(FeedWait(187, 4_000, 15_000, false)), waits)
+        assertNull(subscriptions.feedWait.value)
     }
 
     @Test
