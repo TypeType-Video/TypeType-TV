@@ -259,9 +259,9 @@ fun AppRoot(
                         repository = repository,
                         playback = playback,
                         connectivity = connectivity,
-                        onOpenNext = {
-                            val playlist = route.playlist?.takeIf { queue -> it.id in queue }
-                            navigator.replaceTop(Route.Player(it.id, continued = true, preview = it, playlist = playlist))
+                        onOpenNext = { next, audioOnly ->
+                            val playlist = route.playlist?.takeIf { queue -> next.id in queue }
+                            navigator.replaceTop(Route.Player(next.id, continued = true, preview = next, playlist = playlist, audioOnly = audioOnly))
                         },
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
                         onOpenPlaylist = { navigator.push(Route.Playlist(it)) },
