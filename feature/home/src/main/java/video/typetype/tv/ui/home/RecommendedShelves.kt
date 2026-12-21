@@ -35,7 +35,7 @@ class RecommendedShelves(first: RecommendedPage, private val retryMillis: Long =
     var arrived by mutableStateOf<RecommendedPage?>(null)
         private set
 
-    private val fallback = first.fallback
+    private var fallback = first.fallback
     private var cursor = first.cursor
     private var attempts = 0
 
@@ -54,6 +54,7 @@ class RecommendedShelves(first: RecommendedPage, private val retryMillis: Long =
             } catch (_: Exception) {
                 null
             }
+            next?.fallback?.let { fallback = it }
             if (next != null && next.shelves.isNotEmpty()) arrived = next
         }
         if (pending && arrived == null) arrived = RecommendedPage(emptyList(), null)
