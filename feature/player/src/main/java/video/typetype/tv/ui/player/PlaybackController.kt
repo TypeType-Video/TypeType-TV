@@ -22,6 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import video.typetype.tv.data.VideoTier
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.PlaybackSetup
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.ApiException
@@ -143,6 +144,8 @@ class PlaybackController(
         if (liveOverSabr) provider.liveSabrFailed(videoId)
         val verdict = error?.takeUnless { liveOverSabr }?.let { PlaybackFailureClassifier.classify(it) }
         if (verdict is PlaybackVerdict.Permanent && sessionMayBeLost(verdict.status)) {
+            // Only YouTube opens a session from the stream already read; the others hold addresses that expire.
+            setupLoaded = ContentSource.of(videoId) == ContentSource.YouTube
             phase = PlaybackPhase.Opening
             launch()
             return
