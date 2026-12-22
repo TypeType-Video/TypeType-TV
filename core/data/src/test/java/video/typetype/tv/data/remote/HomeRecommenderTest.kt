@@ -1,6 +1,7 @@
 package video.typetype.tv.data.remote
 
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -27,6 +28,7 @@ class HomeRecommenderTest {
     private var accountEnabled = true
     private var settings = "{}"
     private var feed = "{}"
+    private var homeDelayMillis = 0L
 
     private fun item(id: String) =
         """{"id":"$id","title":"Video $id","url":"https://www.youtube.com/watch?v=$id","uploaderName":"C","uploaderUrl":"https://www.youtube.com/channel/UC$id","duration":300,"shortDescription":"About $id"}"""
@@ -56,7 +58,8 @@ class HomeRecommenderTest {
                     "history", "trending", "watch-later", "favorites", "blocked/channels", "blocked/videos" -> "[]"
                     else -> "{}"
                 }
-                return MockResponse().setResponseCode(200).setBody(body)
+                val delay = if (path == "recommendations/home") homeDelayMillis else 0L
+                return MockResponse().setResponseCode(200).setBody(body).setHeadersDelay(delay, TimeUnit.MILLISECONDS)
             }
         }
         server.start()
@@ -80,6 +83,7 @@ class HomeRecommenderTest {
             branding = DeArrowBranding(api, server.url("/api/"), settings),
             texts = texts,
             recommenderOffered = offered,
+            recommendationsWaitMillis = 300,
         )
     }
 
@@ -173,5 +177,37 @@ class HomeRecommenderTest {
         assertFalse(slice.pending)
         home = page(rows = false)
         assertTrue(homeLoader.recommendedRows(null).pending)
+    }
+
+    @Test
+    fun slowRecommendationsDoNotHoldTheHomeBack() {
+        homeDelayMillis = 3_000
+        feed = """{"videos":[${item("followed")}]}"""
+        val started = System.nanoTime()
+        val content = load(offered = true)
+        assertTrue(System.nanoTime() - started < TimeUnit.MILLISECONDS.toNanos(2_000))
+        assertTrue(content.recommended!!.pending)
+        assertEquals(listOf("Video followed"), content.featured.map { it.title })
+        assertTrue(content.shelves.any { it.id == "subscriptions" })
+    }
+
+    @Test
+    fun withoutTheRecommenderLateVideosArriveAsThePlainShelf() = runBlocking {
+        homeDelayMillis = 3_000
+        val homeLoader = loader(offered = false)
+        assertTrue(homeLoader.load().recommended!!.pending)
+        homeDelayMillis = 0
+        val arrived = homeLoader.recommendedRows(null)
+        assertEquals(listOf("recommended"), arrived.shelves.map { it.id })
+        assertFalse(arrived.pending)
+    }
+
+    @Test
+    fun lateRowsOfAnAccountWithTheRecommenderOffArriveAsThePlainShelf() = runBlocking {
+        home = page(rows = false)
+        accountEnabled = false
+        val arrived = loader(offered = true).recommendedRows(null)
+        assertEquals(listOf("recommended"), arrived.shelves.map { it.id })
+        assertFalse(arrived.pending)
     }
 }
