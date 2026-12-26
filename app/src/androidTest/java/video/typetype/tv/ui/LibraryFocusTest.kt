@@ -1,5 +1,6 @@
 package video.typetype.tv.ui
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -48,5 +49,16 @@ class LibraryFocusTest {
         assertNotEquals(tabId, focusedId())
         press(Key.DirectionLeft)
         assertEquals(tabId, focusedId())
+    }
+
+    @Test
+    fun aReplacedSessionLoadsTheLibraryAgain() {
+        val repository = MockContentRepository(latencyMillis = 0)
+        val session = mutableStateOf(LibrarySession())
+        rule.setContent { LibraryScreen(repository, session.value, onOpen = {}, onOpenInPlaylist = { _, _ -> }, onPlayInPlaylist = { _, _ -> }) }
+        rule.waitUntil(5_000) { rule.onAllNodes(tabs).fetchSemanticsNodes().size >= 3 }
+        rule.runOnIdle { session.value = LibrarySession() }
+        rule.waitUntil(5_000) { rule.onAllNodes(tabs).fetchSemanticsNodes().size >= 3 }
+        rule.waitUntil(5_000) { rule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
     }
 }
