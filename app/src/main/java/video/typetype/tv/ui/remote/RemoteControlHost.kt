@@ -43,7 +43,7 @@ fun RemoteControlHost(
                 RemoteCommand.Wake -> wake()
                 is RemoteCommand.Seek -> playback.current?.seekTo(command.positionMs)
                 is RemoteCommand.Skip -> playback.current?.skip(command.deltaMs)
-                is RemoteCommand.Open -> routes.open(command.url)
+                is RemoteCommand.Open -> routes.open(command.url, command.positionMs, playback.current)
                 is RemoteCommand.Press -> when (command.key) {
                     RemoteKey.Home -> routes.home()
                     RemoteKey.VolumeUp -> activity?.adjustVolume(AudioManager.ADJUST_RAISE)

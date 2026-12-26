@@ -83,7 +83,7 @@ class RemoteControlLink(
                 "wake" -> RemoteCommand.Wake
                 "seek" -> dto.positionMs?.takeIf { it >= 0 }?.let(RemoteCommand::Seek)
                 "skip" -> dto.skipMs?.let(RemoteCommand::Skip)
-                "open" -> dto.url?.takeIf { it.startsWith("http") }?.let(RemoteCommand::Open)
+                "open" -> dto.url?.takeIf { it.startsWith("http") }?.let { url -> RemoteCommand.Open(url, dto.positionMs?.takeIf { it >= 0 }) }
                 "key" -> RemoteKey.entries.firstOrNull { it.wire == dto.key }?.let(RemoteCommand::Press)
                 "text" -> dto.text?.let(RemoteCommand::Type)
                 "rename" -> dto.name?.trim()?.takeIf(String::isNotEmpty)?.let(RemoteCommand::Rename)
