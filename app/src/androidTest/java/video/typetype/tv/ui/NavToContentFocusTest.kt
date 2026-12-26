@@ -2,6 +2,7 @@ package video.typetype.tv.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,24 @@ class NavToContentFocusTest {
     private val play get() = rule.onAllNodes(hasText("Resume") or hasText("Play")).onFirst()
 
     private val services get() = rule.onAllNodes(hasContentDescription("Services on the home", substring = true)).onFirst()
+
+    @Test
+    fun restoredSessionLoadsHomeWithoutSwitchingTabs() {
+        val session = mutableStateOf(HomeSession())
+        val services = HomeServices(MemoryDeviceStore())
+        rule.setContent {
+            val current = session.value
+            val repository = remember(current) { MockContentRepository(0) }
+            HomeScreen(repository, current, services, onOpen = {}, onPlay = {})
+        }
+        rule.waitUntil(10_000) { session.value.content != null }
+
+        // Activity recreation can show the cached account before restore supplies a new backend.
+        val restored = HomeSession()
+        rule.runOnIdle { session.value = restored }
+        rule.waitUntil(10_000) { restored.content != null }
+        node("More info").assertExists()
+    }
 
     @Test
     fun upFromTheHeroPassesTheServicesToTheBarAndDownComesBackToTheHero() {
