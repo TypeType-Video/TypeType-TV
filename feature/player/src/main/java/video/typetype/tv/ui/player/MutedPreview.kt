@@ -11,8 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -65,7 +64,11 @@ fun MutedPreview(video: Video?, playback: PlaybackProvider, onPlaying: (Boolean)
             currentOnPlaying(false)
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { current?.player?.pause() }
+    // Settings can cover Home without replacing the preview. The same player needs to resume on return.
+    LifecycleResumeEffect(current) {
+        current?.player?.play()
+        onPauseOrDispose { current?.player?.pause() }
+    }
     AndroidView(
         factory = { viewContext ->
             PlayerView(viewContext).apply {
