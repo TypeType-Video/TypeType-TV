@@ -26,7 +26,7 @@ fun PlayerScreen(
     repository: ContentRepository,
     playback: PlaybackProvider,
     connectivity: Connectivity,
-    onOpenNext: (Video) -> Unit,
+    onOpenNext: (Video, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onOpenChannel: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
@@ -35,7 +35,7 @@ fun PlayerScreen(
     val preview = route.preview
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val choices = remember(videoId) { PlayerChoices() }
+    val choices = remember(videoId) { PlayerChoices(audioOnly = route.audioOnly) }
     val controller = remember(videoId) {
         PlaybackController(context, videoId, repository, playback, connectivity, choices, scope, fromStart = route.fromStart)
     }
@@ -73,7 +73,7 @@ fun PlayerScreen(
                 onQualityChange = controller::setQuality,
                 onAudioChange = controller::setAudioTrack,
                 onPlayerError = { error -> controller.onPlayerError(phase.handle, error) },
-                onOpenNext = onOpenNext,
+                onOpenNext = { onOpenNext(it, choices.audioOnly) },
                 modifier = modifier,
                 openingMessage = repairMessage,
                 onOpenChannel = onOpenChannel,

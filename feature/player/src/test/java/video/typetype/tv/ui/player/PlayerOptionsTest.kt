@@ -1,7 +1,9 @@
 package video.typetype.tv.ui.player
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import video.typetype.tv.data.SponsorSegment
 import video.typetype.tv.playback.AudioTrackChoice
@@ -49,5 +51,11 @@ class PlayerOptionsTest {
             AudioTrackChoice("de", "deutsch", false, "de"),
         ) + tracks
         assertEquals(listOf("en", "de", "fr", "ia"), AudioChoices.order(dubs).map { it.id })
+    }
+
+    @Test
+    fun playerChoicesStartsWithRequestedAudioOnly() {
+        assertFalse(PlayerChoices().audioOnly)
+        assertTrue(PlayerChoices(audioOnly = true).audioOnly)
     }
 }

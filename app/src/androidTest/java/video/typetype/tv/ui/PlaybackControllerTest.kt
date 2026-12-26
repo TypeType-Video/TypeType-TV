@@ -13,12 +13,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import video.typetype.tv.resources.R
+import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.MockContentRepository
+import video.typetype.tv.data.PlaybackSetup
 import video.typetype.tv.data.net.AlwaysOnline
 import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiFailure
@@ -87,10 +90,35 @@ class PlaybackControllerTest {
         provider: PlaybackProvider,
         connectivity: Connectivity = AlwaysOnline,
         policy: RecoveryPolicy = RecoveryPolicy(windowMillis = 5_000, baseDelayMillis = 10, maxDelayMillis = 40),
-    ) = PlaybackController(
-        context, "https://www.youtube.com/watch?v=x", MockContentRepository(0), provider, connectivity,
-        PlayerChoices(), scope, policy,
-    )
+        url: String = "https://www.youtube.com/watch?v=x",
+        repository: ContentRepository = MockContentRepository(0),
+    ) = PlaybackController(context, url, repository, provider, connectivity, PlayerChoices(), scope, policy)
+
+    private class CountingRepository(real: ContentRepository = MockContentRepository(0)) : ContentRepository by real {
+        val setups = AtomicInteger()
+
+        override suspend fun playbackSetup(videoId: String): PlaybackSetup {
+            setups.incrementAndGet()
+            return PlaybackSetup()
+        }
+    }
+
+    private fun setupsReadAfterLosing(url: String): Int {
+        val repository = CountingRepository()
+        val controller = controller(provider(), url = url, repository = repository).also { it.start() }
+        awaitPhase(controller) { it is PlaybackPhase.Playing }
+        val first = (controller.phase as PlaybackPhase.Playing).handle
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { controller.onPlayerError(first, httpError(404)) }
+        awaitPhase(controller) { it is PlaybackPhase.Playing && it.handle !== first }
+        return repository.setups.get()
+    }
+
+    @Test
+    fun onlyAddressesThatExpireAreReadAgain() {
+        assertEquals(2, setupsReadAfterLosing("https://www.bilibili.com/video/BV1x"))
+        assertEquals(2, setupsReadAfterLosing("https://www.nicovideo.jp/watch/sm9"))
+        assertEquals(1, setupsReadAfterLosing("https://www.youtube.com/watch?v=x"))
+    }
 
     private fun provider(vararg failures: ApiException) =
         ScriptedProvider(context, failures.toMutableList(), handles)

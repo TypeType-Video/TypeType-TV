@@ -49,9 +49,9 @@ class MockNavigatorTest {
     fun `replace swaps only the top route`() {
         val navigator = MockNavigator()
         navigator.push(Route.Player("a"))
-        navigator.replaceTop(Route.Player("b"))
+        navigator.replaceTop(Route.Player("b", continued = true, audioOnly = true))
         assertEquals(2, navigator.stack.size)
-        assertEquals(Route.Player("b"), navigator.current)
+        assertEquals(Route.Player("b", continued = true, audioOnly = true), navigator.current)
     }
 
     @Test
