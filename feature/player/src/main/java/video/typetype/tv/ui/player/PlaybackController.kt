@@ -62,7 +62,7 @@ class PlaybackController(
     private val policy: RecoveryPolicy = RecoveryPolicy(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val main: CoroutineDispatcher = Dispatchers.Main.immediate,
-    fromStart: Boolean = false,
+    startMs: Long? = null,
 ) {
     var phase by mutableStateOf<PlaybackPhase>(PlaybackPhase.Opening)
         private set
@@ -84,7 +84,7 @@ class PlaybackController(
 
     private var audioTrack: String? = null
     private var setupLoaded = false
-    private var resumeFromMs: Long? = if (fromStart) 0L else null
+    private var resumeFromMs: Long? = startMs
     private var openedAtMs = 0L
     private var job: Job? = null
     private var inPlaceAttempts = 0

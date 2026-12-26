@@ -82,6 +82,14 @@ class RemoteControlLinkTest {
     fun onlyKnownCommandsAreKept() {
         assertEquals(RemoteCommand.Seek(42_000), RemoteControlLink.decode("""{"kind":"seek","positionMs":42000}"""))
         assertEquals(RemoteCommand.Open("https://www.youtube.com/watch?v=x"), RemoteControlLink.decode("""{"kind":"open","url":"https://www.youtube.com/watch?v=x"}"""))
+        assertEquals(
+            RemoteCommand.Open("https://www.youtube.com/watch?v=x", 150_000),
+            RemoteControlLink.decode("""{"kind":"open","url":"https://www.youtube.com/watch?v=x","positionMs":150000}"""),
+        )
+        assertEquals(
+            RemoteCommand.Open("https://www.youtube.com/watch?v=x"),
+            RemoteControlLink.decode("""{"kind":"open","url":"https://www.youtube.com/watch?v=x","positionMs":-1}"""),
+        )
         assertEquals(RemoteCommand.Type("lofi"), RemoteControlLink.decode("""{"kind":"text","text":"lofi"}"""))
         assertEquals(RemoteCommand.Rename("Chambre"), RemoteControlLink.decode("""{"kind":"rename","name":" Chambre "}"""))
         assertEquals(RemoteCommand.Wake, RemoteControlLink.decode("""{"kind":"wake"}"""))

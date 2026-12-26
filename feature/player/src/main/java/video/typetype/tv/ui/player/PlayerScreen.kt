@@ -37,7 +37,7 @@ fun PlayerScreen(
     val scope = rememberCoroutineScope()
     val choices = remember(videoId) { PlayerChoices(audioOnly = route.audioOnly) }
     val controller = remember(videoId) {
-        PlaybackController(context, videoId, repository, playback, connectivity, choices, scope, fromStart = route.fromStart)
+        PlaybackController(context, videoId, repository, playback, connectivity, choices, scope, startMs = route.startMs)
     }
     val playlist = route.playlist
     var related by remember(videoId) { mutableStateOf<List<Video>>(emptyList()) }

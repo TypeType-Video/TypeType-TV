@@ -229,7 +229,7 @@ fun AppRoot(
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
                         onPlay = { video, fromStart ->
                             val playlist = route.playlist?.takeIf { video.id in it }
-                            navigator.push(Route.Player(video.id, preview = video, fromStart = fromStart, playlist = playlist))
+                            navigator.push(Route.Player(video.id, preview = video, startMs = if (fromStart) 0L else null, playlist = playlist))
                         },
                         onOpen = openDetail,
                     )

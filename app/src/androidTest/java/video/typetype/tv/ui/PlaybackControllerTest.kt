@@ -92,7 +92,8 @@ class PlaybackControllerTest {
         policy: RecoveryPolicy = RecoveryPolicy(windowMillis = 5_000, baseDelayMillis = 10, maxDelayMillis = 40),
         url: String = "https://www.youtube.com/watch?v=x",
         repository: ContentRepository = MockContentRepository(0),
-    ) = PlaybackController(context, url, repository, provider, connectivity, PlayerChoices(), scope, policy)
+        startMs: Long? = null,
+    ) = PlaybackController(context, url, repository, provider, connectivity, PlayerChoices(), scope, policy, startMs = startMs)
 
     private class CountingRepository(real: ContentRepository = MockContentRepository(0)) : ContentRepository by real {
         val setups = AtomicInteger()
@@ -118,6 +119,14 @@ class PlaybackControllerTest {
         assertEquals(2, setupsReadAfterLosing("https://www.bilibili.com/video/BV1x"))
         assertEquals(2, setupsReadAfterLosing("https://www.nicovideo.jp/watch/sm9"))
         assertEquals(1, setupsReadAfterLosing("https://www.youtube.com/watch?v=x"))
+    }
+
+    @Test
+    fun aVideoSentWithItsPlaceOpensThere() {
+        val provider = provider()
+        val controller = controller(provider, startMs = 150_000).also { it.start() }
+        awaitPhase(controller) { it is PlaybackPhase.Playing }
+        assertEquals(150_000L, provider.requests.single().startMs)
     }
 
     private fun provider(vararg failures: ApiException) =
