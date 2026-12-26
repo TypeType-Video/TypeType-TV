@@ -12,7 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -33,6 +34,7 @@ private const val PREVIEW_MAX_HEIGHT = 480
 @Composable
 fun MutedPreview(video: Video?, playback: PlaybackProvider, onPlaying: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var handle by remember { mutableStateOf<PlayerHandle?>(null) }
     val currentOnPlaying by rememberUpdatedState(onPlaying)
     LaunchedEffect(video?.id) {
@@ -42,7 +44,10 @@ fun MutedPreview(video: Video?, playback: PlaybackProvider, onPlaying: (Boolean)
         // inside a long video gave the SABR preview audio but no video frames.
         val request = PlaybackRequest(maxHeight = PREVIEW_MAX_HEIGHT, preview = true)
         handle = try {
-            playback.open(context, video.id, request)
+            playback.open(context, video.id, request).also {
+                // Opened players start by themselves, even when Settings covered Home in the meantime.
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) it.player.pause()
+            }
         } catch (_: IOException) {
             null
         }
@@ -65,7 +70,11 @@ fun MutedPreview(video: Video?, playback: PlaybackProvider, onPlaying: (Boolean)
             currentOnPlaying(false)
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { current?.player?.pause() }
+    // Settings can cover Home without replacing the preview. The same player needs to resume on return.
+    LifecycleResumeEffect(current) {
+        current?.player?.play()
+        onPauseOrDispose { current?.player?.pause() }
+    }
     AndroidView(
         factory = { viewContext ->
             PlayerView(viewContext).apply {

@@ -49,7 +49,8 @@ fun HomeScreen(
             // Built-in content can still load when the services endpoint is unavailable.
         }
     }
-    LaunchedEffect(leadingServices, attempt, session.refreshes) {
+    // Restoring the backend can replace the Home session while the selected services stay the same.
+    LaunchedEffect(session, repository, leadingServices, attempt, session.refreshes) {
         if (session.isCurrent(leadingServices)) return@LaunchedEffect
         val replacing = session.content != null
         val refreshing = replacing && session.services == leadingServices
