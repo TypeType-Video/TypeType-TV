@@ -12,7 +12,6 @@ import java.util.UUID
 
 class RemoteIdentity(
     private val store: DeviceStore,
-    val status: MutableStateFlow<RemoteLinkStatus> = MutableStateFlow(RemoteLinkStatus.Off),
     private val defaultName: () -> String,
 ) : DeviceSection {
     val deviceId: String = store.text(DEVICE_ID, "").ifEmpty {
@@ -21,6 +20,10 @@ class RemoteIdentity(
 
     private val state = MutableStateFlow(store.text(NAME, "").ifBlank { defaultName().take(MAX_NAME) })
     val name: StateFlow<String> = state.asStateFlow()
+
+    // The link of the account in use. Each has its own status: one that ends late must not hide that the next is connected.
+    @Volatile
+    var link: StateFlow<RemoteLinkStatus>? = null
 
     fun rename(name: String) {
         val clean = name.split(Regex("\\s+")).filter(String::isNotEmpty).joinToString(" ").take(MAX_NAME)
@@ -36,7 +39,7 @@ class RemoteIdentity(
             titleRes = R.string.settings_group_remote,
             items = listOf(
                 SettingItem.Text(NAME, R.string.settings_remote_name, state.value, MAX_NAME),
-                SettingItem.Info(STATUS, R.string.settings_remote_status, texts.text(status.value.label())),
+                SettingItem.Info(STATUS, R.string.settings_remote_status, texts.text((link?.value ?: RemoteLinkStatus.Off).label())),
                 SettingItem.Guide(
                     HOW,
                     R.string.settings_remote_how,
