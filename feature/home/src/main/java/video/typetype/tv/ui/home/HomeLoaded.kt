@@ -6,7 +6,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -40,6 +43,7 @@ import video.typetype.tv.theme.Dimens
 import video.typetype.tv.ui.components.Backdrop
 import video.typetype.tv.ui.components.CardListing
 import video.typetype.tv.ui.components.FadeVisibility
+import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.components.LocalCardListing
 import video.typetype.tv.ui.components.LocalStreamPrewarm
 import video.typetype.tv.ui.components.ShelfRow
@@ -139,7 +143,7 @@ internal fun HomeLoaded(
     }
 
     // Back from a row returns to the top first, as on other TV apps; only Back from the top leaves.
-    BackHandler(enabled = focusedCard != null) { backToTop() }
+    BackHandler(enabled = focusedCard != null && (hero != null || focusedShelf > 0)) { backToTop() }
 
     val target = focusedCard ?: hero
     var shown by remember { mutableStateOf(target) }
@@ -151,7 +155,13 @@ internal fun HomeLoaded(
     }
     val rowsAlpha by animateFloatAsState(if (session.reloading) 0.45f else 1f, tween(220), label = "home-reloading")
     Box(Modifier.fillMaxSize()) {
-        shown?.let { Backdrop(it.thumbnailUrl, focusY = it.focusY, preview = it, onPreviewPlaying = { playing -> previewPlaying = playing }) }
+        // Nothing below paints the screen: without a picture the previous page would stay visible behind the rows.
+        val picture = shown
+        if (picture == null) {
+            InkBackground()
+        } else {
+            Backdrop(picture.thumbnailUrl, focusY = picture.focusY, preview = picture, onPreviewPlaying = { previewPlaying = it })
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -159,7 +169,9 @@ internal fun HomeLoaded(
             verticalArrangement = Arrangement.spacedBy(Dimens.RowGap),
         ) {
             item(key = "hero") {
-                if (hero != null) {
+                if (hero == null) {
+                    Spacer(Modifier.height(Dimens.TabContentTop - Dimens.RowGap))
+                } else {
                     HeroBlock(
                         video = hero,
                         index = heroIndex,
@@ -210,7 +222,9 @@ internal fun HomeLoaded(
                         },
                         loadingMore = paged?.loadingRow == shelf.id,
                         onNearEnd = loadMore,
-                        modifier = Modifier.graphicsLayer { alpha = rowsAlpha },
+                        modifier = Modifier
+                            .graphicsLayer { alpha = rowsAlpha }
+                            .then(if (hero == null && shelfIndex == 0) Modifier.focusRequester(playRequester) else Modifier),
                     )
                 }
             }
