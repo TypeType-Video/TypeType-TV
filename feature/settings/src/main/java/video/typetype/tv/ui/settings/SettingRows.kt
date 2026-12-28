@@ -168,7 +168,7 @@ private fun ActionRow(item: SettingItem.Action, onAction: (String) -> Unit) {
     ) {
         RowIcon(item)
         Column(Modifier.weight(1f)) {
-            TextLabel(stringResource(item.titleRes), Type.Title.copy(color = Palette.AccentSoft), maxLines = 1)
+            TextLabel(stringResource(item.titleRes, item.titleArg), Type.Title.copy(color = Palette.AccentSoft), maxLines = 1)
             TextLabel(stringResource(item.summaryRes), Type.Meta, maxLines = 2)
         }
     }

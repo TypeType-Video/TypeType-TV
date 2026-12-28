@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Tv
@@ -95,6 +97,8 @@ internal fun SettingItem.icon(): ImageVector = when {
         "unread" -> Icons.Rounded.Notifications
         "mark-notifications-read" -> Icons.Rounded.MarkEmailRead
         "sign-out" -> Icons.Rounded.Logout
+        "switch-account" -> Icons.Rounded.SwitchAccount
+        "ask-who-watches" -> Icons.Rounded.Groups
         "twitch-account" -> Icons.Rounded.Person
         SettingActions.TWITCH_LINK -> Icons.Rounded.Link
         SettingActions.TWITCH_UNLINK -> Icons.Rounded.LinkOff

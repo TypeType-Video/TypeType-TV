@@ -133,6 +133,7 @@ sealed interface SettingItem {
         override val id: String,
         @StringRes val titleRes: Int,
         @StringRes val summaryRes: Int,
+        val titleArg: String = "",
     ) : SettingItem
 
     data class Guide(
