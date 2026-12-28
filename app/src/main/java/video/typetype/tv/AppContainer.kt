@@ -41,12 +41,14 @@ import video.typetype.tv.data.update.UpdateDownloader
 import video.typetype.tv.playback.CodecSupport
 import video.typetype.tv.playback.DecoderFailures
 import video.typetype.tv.playback.DeviceCodecSupport
+import video.typetype.tv.playback.DeviceScreenHeight
 import video.typetype.tv.playback.LearnedCodecSupport
 import video.typetype.tv.playback.MeasuredSpeed
 import video.typetype.tv.playback.MediaBandwidth
 import video.typetype.tv.playback.mimeType
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.playback.RoutingPlaybackProvider
+import video.typetype.tv.playback.ScreenHeight
 import video.typetype.tv.ui.update.InstalledApp
 import video.typetype.tv.ui.update.SessionUpdateInstaller
 import video.typetype.tv.ui.update.UpdateController
@@ -134,9 +136,15 @@ class AppContainer(context: Context) {
             preference = { codecSettings.current.value.mimeType() },
             online = { connectivity.online.value },
             speed = bandwidth,
+            screen = screenHeight,
         )
 
     private val bandwidth: MeasuredSpeed by lazy { MediaBandwidth(appContext) }
+
+    private val screenHeight: ScreenHeight by lazy { deviceScreenHeight() }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun deviceScreenHeight(): ScreenHeight = DeviceScreenHeight(appContext)
 
     @OptIn(UnstableApi::class)
     @androidx.annotation.OptIn(UnstableApi::class)

@@ -25,11 +25,13 @@ class StandardPlaybackProvider(
     private val online: () -> Boolean = { true },
     private val preference: CodecPreference = CodecPreference { null },
     private val speed: MeasuredSpeed = MeasuredSpeed { null },
+    private val screen: ScreenHeight = ScreenHeight { null },
 ) {
     suspend fun open(context: Context, videoUrl: String, request: PlaybackRequest): PlayerHandle {
         val source = ContentSource.of(videoUrl) ?: failure("unsupported_source", "This video source is not supported")
         val stream = access.anonymousFirst { backend.api.streamFor(videoUrl, it) }
-        val selection = StandardFormatSelector.select(stream, request.maxHeight ?: speed.autoHeight() ?: Int.MAX_VALUE, codecs, preference.mimeType())
+        val cap = QualityCap.effective(request.maxHeight, speed.autoHeight(), screen.lines())
+        val selection = StandardFormatSelector.select(stream, cap, codecs, preference.mimeType())
             ?: failure("playback_unavailable", "No compatible video format")
         val factory = OkHttpDataSource.Factory(backend.mediaHttp)
         val hls = source == ContentSource.NicoNico
