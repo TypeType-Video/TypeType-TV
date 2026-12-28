@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import video.typetype.tv.data.device.AccountSettings
 import video.typetype.tv.data.device.SearchKeyboardChoice
 import video.typetype.tv.ui.util.LocalSystemKeyboard
 import video.typetype.tv.AppContainer
@@ -36,6 +37,7 @@ internal fun SignedInApp(
     state: SessionState.SignedIn,
     scope: CoroutineScope,
     onChangeInstance: () -> Unit,
+    onSwitchAccount: () -> Unit,
 ) {
     val session = container.session
     val services = remember(state.backend, state.profile.id) { container.services(state.backend, state.profile) }
@@ -44,9 +46,10 @@ internal fun SignedInApp(
     val performance by container.performance.current.collectAsState()
     val searchKeyboard by container.interfaceSettings.searchKeyboard.collectAsState()
     val guest = state.profile.id.startsWith("guest")
-    var accountName by remember(state.profile.id) { mutableStateOf(state.profile.publicUsername) }
+    val accounts by session.accounts.all.collectAsState()
+    val accountName = accounts.firstOrNull { it.id == state.profile.id }?.name ?: state.profile.publicUsername
     LaunchedEffect(state.profile.id) {
-        if (!guest) accountName = tryLoad({}) { state.backend.api.account().name } ?: accountName
+        if (!guest) tryLoad({}) { state.backend.api.account().name }?.let(session::nameAccount)
     }
     val screensaver by container.screensaver.current.collectAsState()
     var screensaverRequests by remember { mutableIntStateOf(0) }
@@ -90,6 +93,7 @@ internal fun SignedInApp(
                     when (action) {
                         "sign-out" -> session.signOut()
                         "change-instance" -> onChangeInstance()
+                        AccountSettings.SWITCH -> onSwitchAccount()
                         "forget-certificate" -> session.forgetCertificate()
                         "mark-notifications-read" -> tryLoad({}) { repository.markNotificationsRead() }
                         "forget-decoders" -> container.decoderFailures.forget()
@@ -98,6 +102,7 @@ internal fun SignedInApp(
                     }
                 }
             },
+            onSwitchAccount = onSwitchAccount,
             performance = performance,
             updates = container.updates,
             homeServices = container.homeServices,

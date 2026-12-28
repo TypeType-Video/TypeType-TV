@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PresenceReport
+import video.typetype.tv.data.device.AccountSettings
 import video.typetype.tv.data.device.CodecSettings
 import video.typetype.tv.data.device.InterfaceSettings
 import video.typetype.tv.data.device.PerformanceSettings
@@ -58,7 +59,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     private val texts = AndroidTextProvider(appContext)
     private val secrets = LazySecretStore { TinkSecretStore(appContext) }
-    val session = SessionManager(secrets)
+    val session: SessionManager = SessionManager(secrets) { accountSettings.askAtLaunch }
     val connectivity: Connectivity = AndroidConnectivity(appContext)
     val appVersion: String by lazy {
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty()
@@ -70,6 +71,7 @@ class AppContainer(context: Context) {
     private val codecSettings by lazy { CodecSettings(PreferencesDeviceStore(appContext)) }
     val screensaver by lazy { ScreensaverSettings(PreferencesDeviceStore(appContext)) }
     val interfaceSettings by lazy { InterfaceSettings(PreferencesDeviceStore(appContext)) }
+    private val accountSettings by lazy { AccountSettings(PreferencesDeviceStore(appContext), session.accounts) }
     val homeServices by lazy { HomeServices(PreferencesDeviceStore(appContext)) }
     val remoteIdentity by lazy {
         RemoteIdentity(PreferencesDeviceStore(appContext)) {
@@ -118,7 +120,7 @@ class AppContainer(context: Context) {
         watch = backend.watch,
         userSettings = userSettings,
         access = access,
-        deviceSections = listOf(performance, interfaceSettings, screensaver, remoteIdentity, updateSettings, codecSettings),
+        deviceSections = listOf(performance, interfaceSettings, screensaver, remoteIdentity, updateSettings, codecSettings, accountSettings),
         recommenderOffered = backend.instance.recommender.let { it.installed && it.enabled },
         twitch = RemoteTwitchRepository(backend.api.twitch, backend.apiBase, backend.instance.twitch.enabled),
     )

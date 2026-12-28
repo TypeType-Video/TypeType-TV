@@ -7,10 +7,12 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,12 +33,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import video.typetype.tv.ui.util.LocalPerformance
 import video.typetype.tv.AppContainer
 import video.typetype.tv.data.device.Intro
 import video.typetype.tv.data.session.SessionState
+import video.typetype.tv.data.session.app
 import video.typetype.tv.ui.auth.LoginScreen
 import video.typetype.tv.ui.auth.ReconnectScreen
 import video.typetype.tv.ui.auth.SetupScreen
+import video.typetype.tv.ui.auth.WhoWatchesScreen
 import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.splash.StartupChime
 import video.typetype.tv.ui.splash.StartupSplash
@@ -58,7 +64,7 @@ fun AppEntry(container: AppContainer) {
     val context = LocalContext.current
     val chime = remember { StartupChime(context.applicationContext) }
     DisposableEffect(chime) { onDispose { chime.release() } }
-    // Changing the server opens the setup screen over the app, which stays as it was below: Back returns to it
+    // Changing the server or the person opens a screen over the app, which stays as it was below: Back returns to it
     // and gives the focus back to what had it, such as the Change instance row of the settings.
     val appFocus = remember { FocusRequester() }
     var restoreFocus by remember { mutableStateOf(false) }
@@ -66,9 +72,14 @@ fun AppEntry(container: AppContainer) {
         appFocus.saveFocusedChild()
         session.startInstanceChange()
     }
-    val changing = state as? SessionState.ChangingInstance
-    LaunchedEffect(changing == null, restoreFocus) {
-        if (changing != null || !restoreFocus) return@LaunchedEffect
+    val switchAccount = {
+        appFocus.saveFocusedChild()
+        session.startAccountChoice()
+    }
+    val app = state.app()
+    val covering = state.takeIf { it !== app }
+    LaunchedEffect(covering == null, restoreFocus) {
+        if (covering != null || !restoreFocus) return@LaunchedEffect
         withFrameNanos { }
         appFocus.restoreFocusedChild()
         restoreFocus = false
@@ -99,19 +110,11 @@ fun AppEntry(container: AppContainer) {
                     .focusRequester(appFocus)
                     .focusGroup(),
             ) {
-                CompositionLocalProvider(LocalScreenCovered provides (splash || changing != null)) {
-                    AppState(container, changing?.previous ?: state, scope, changeInstance)
+                CompositionLocalProvider(LocalScreenCovered provides (splash || covering != null)) {
+                    AppState(container, app ?: SessionState.Starting, scope, changeInstance, switchAccount)
                 }
             }
-            if (changing != null) {
-                SetupScreen(
-                    session,
-                    onCancel = {
-                        restoreFocus = true
-                        session.cancelInstanceChange()
-                    },
-                )
-            }
+            covering?.let { AppCover(container, it, scope, onReturn = { restoreFocus = true }) }
         }
         if (splash) {
             StartupSplash(
@@ -128,15 +131,60 @@ fun AppEntry(container: AppContainer) {
 }
 
 @Composable
-private fun AppState(container: AppContainer, state: SessionState, scope: CoroutineScope, onChangeInstance: () -> Unit) {
+private fun AppState(
+    container: AppContainer,
+    state: SessionState,
+    scope: CoroutineScope,
+    onChangeInstance: () -> Unit,
+    onSwitchAccount: () -> Unit,
+) {
     val session = container.session
-    when (val current = state) {
-        SessionState.Starting -> InkBackground()
+    when (state) {
         SessionState.Unconfigured -> SetupScreen(session)
-        is SessionState.ChangingInstance -> InkBackground()
         is SessionState.Reconnecting ->
-            ReconnectScreen(session, current.backend.apiBase.host, current.failedAttempts, onChangeInstance)
-        is SessionState.SignedOut -> LoginScreen(current.backend, session, current.notice, onChangeInstance)
-        is SessionState.SignedIn -> SignedInApp(container, current, scope, onChangeInstance)
+            ReconnectScreen(session, state.backend.apiBase.host, state.failedAttempts, onChangeInstance)
+        is SessionState.SignedOut -> LoginScreen(state.backend, session, state.notice, onChangeInstance)
+        // Nothing of one person's app is kept for the next: not the open page, not the searches, not the queue.
+        is SessionState.SignedIn -> key(state.profile.id) {
+            SignedInApp(container, state, scope, onChangeInstance, onSwitchAccount)
+        }
+        else -> InkBackground()
+    }
+}
+
+// The screens opened over the app, or before there is one.
+@Composable
+private fun AppCover(container: AppContainer, state: SessionState, scope: CoroutineScope, onReturn: () -> Unit) {
+    val session = container.session
+    val performance by container.performance.current.collectAsState()
+    CompositionLocalProvider(LocalPerformance provides performance) {
+        when (state) {
+            is SessionState.ChangingInstance -> SetupScreen(
+                session,
+                onCancel = {
+                    onReturn()
+                    session.cancelInstanceChange()
+                },
+            )
+            is SessionState.Choosing -> {
+                val accounts by session.accounts.all.collectAsState()
+                val back = {
+                    onReturn()
+                    session.cancelAccountChoice()
+                }
+                WhoWatchesScreen(
+                    accounts = accounts,
+                    apiBase = state.apiBase,
+                    currentSlot = state.currentSlot,
+                    lastSlot = session.accounts.lastSlot,
+                    onChoose = { if (it.slot == state.currentSlot) back() else scope.launch { session.chooseAccount(it.slot) } },
+                    onAdd = session::startAdding,
+                    onCancel = back.takeIf { state.previous != null },
+                )
+            }
+            is SessionState.Adding ->
+                LoginScreen(state.backend, session, notice = null, onChangeInstance = {}, onCancel = session::cancelAdding)
+            else -> Unit
+        }
     }
 }

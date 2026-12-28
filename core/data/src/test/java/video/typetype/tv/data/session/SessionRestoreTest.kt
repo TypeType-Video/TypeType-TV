@@ -10,10 +10,12 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import video.typetype.tv.data.dto.InstanceDto
+import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiJson
 import video.typetype.tv.data.net.InMemorySecretStore
 
@@ -120,7 +122,8 @@ class SessionRestoreTest {
             session.restore()
         }
         server.shutdown()
-        assertEquals(null, session.refreshBlocking("token-1"))
+        val signedIn = session.state.value as SessionState.SignedIn
+        assertThrows(ApiException::class.java) { runBlocking { signedIn.backend.api.me() } }
         assertEquals("token-1", store.get("access_token"))
         assertTrue(session.state.value is SessionState.SignedIn)
     }
