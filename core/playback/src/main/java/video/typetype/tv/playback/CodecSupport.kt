@@ -6,6 +6,7 @@ import android.os.Build
 import android.view.Display
 import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import video.typetype.tv.data.dto.VideoStreamDto
 import java.util.concurrent.ConcurrentHashMap
@@ -20,20 +21,22 @@ fun interface CodecSupport {
     fun video(stream: VideoStreamDto): DecoderSupport
 }
 
+// The largest picture height the screen is known to show, or null when unknown.
+// Used to cap Auto quality without overriding an explicit choice from Settings or the quality menu.
+fun interface ScreenHeight {
+    fun lines(): Int?
+}
+
 // Asks Media3 which decoders accept each format, size and frame rate included, as TypeType-Android does.
 // HDR formats are kept out unless the screen can show HDR: decoded on an SDR screen they look washed out.
-// Pictures larger than the largest mode the box can send to the screen are kept out too: they cost decoding and
-// memory for nothing, and some decoders that claim 4K fail on it.
 @UnstableApi
 class DeviceCodecSupport(context: Context) : CodecSupport {
     private val appContext = context.applicationContext
     private val hdrScreen: Boolean by lazy { screenSupportsHdr(appContext) }
-    private val screenLines: Int? by lazy { screenShortSide(appContext) }
     private val cache = ConcurrentHashMap<String, DecoderSupport>()
 
     override fun video(stream: VideoStreamDto): DecoderSupport {
         if (VideoCodecs.isHdr(stream.codec) && !hdrScreen) return DecoderSupport.Unsupported
-        if (!ScreenFit.fits(stream.width, stream.height, screenLines)) return DecoderSupport.Unsupported
         val key = "${stream.codec}|${stream.width}|${stream.height}|${stream.fps}"
         return cache.getOrPut(key) { query(stream) }
     }
@@ -60,11 +63,6 @@ class DeviceCodecSupport(context: Context) : CodecSupport {
         }
     }
 
-    private fun screenShortSide(context: Context): Int? {
-        val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
-        return display.supportedModes.maxOfOrNull { minOf(it.physicalWidth, it.physicalHeight) }?.takeIf { it > 0 }
-    }
-
     private fun screenSupportsHdr(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
         val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return false
@@ -72,12 +70,30 @@ class DeviceCodecSupport(context: Context) : CodecSupport {
     }
 }
 
-object ScreenFit {
-    // Compares the short sides, so a vertical video is measured like a horizontal one.
-    fun fits(width: Int, height: Int, screenLines: Int?): Boolean {
-        if (screenLines == null || width <= 0 || height <= 0) return true
-        return minOf(width, height) <= screenLines
+// Many 4K Android TVs drive their UI at 1080p and report only 1080p in Display.supportedModes while still
+// outputting 4K video over SurfaceView. Media3's getCurrentDisplayModeSize also reads TV display-size properties
+// and vendor flags, so taking the larger of both avoids capping 4K panels at 1080p in Auto.
+@UnstableApi
+class DeviceScreenHeight(context: Context) : ScreenHeight {
+    private val appContext = context.applicationContext
+    private val cached: Int? by lazy { read(appContext) }
+
+    override fun lines(): Int? = cached
+
+    private fun read(context: Context): Int? {
+        val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
+        val fromModes = display.supportedModes.maxOfOrNull { minOf(it.physicalWidth, it.physicalHeight) }?.takeIf { it > 0 }
+        val fromModeSize = Util.getCurrentDisplayModeSize(context, display).let { minOf(it.x, it.y) }.takeIf { it > 0 }
+        return listOfNotNull(fromModes, fromModeSize).maxOrNull()
     }
+}
+
+object QualityCap {
+    // An explicit quality choice (from Settings or the quality menu) wins over the detected screen height,
+    // since some 4K Android TVs still report a 1080p display mode. With Auto, the smaller of connection speed
+    // and screen height caps the pick so lower-resolution boxes do not decode 4K for nothing.
+    fun effective(requested: Int?, speedHeight: Int?, screenLines: Int?): Int =
+        requested ?: listOfNotNull(speedHeight, screenLines).minOrNull() ?: Int.MAX_VALUE
 }
 
 object VideoCodecs {
