@@ -89,6 +89,7 @@ fun AppRoot(
     connectivity: Connectivity,
     account: AccountBadge,
     onSettingsAction: (String) -> Unit,
+    onSwitchAccount: () -> Unit,
     performance: Performance = Performance(),
     updates: UpdateController,
     homeServices: HomeServices,
@@ -292,6 +293,7 @@ fun AppRoot(
                             navigator.selectTab(it.route)
                         },
                         account = account,
+                        onAccount = onSwitchAccount,
                         contentEntry = when (activeTab) {
                             TopTab.Home -> sessions.home.heroEntry
                             TopTab.Live -> sessions.live.rowsEntry

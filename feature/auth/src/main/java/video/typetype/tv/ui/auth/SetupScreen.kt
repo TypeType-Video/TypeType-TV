@@ -32,7 +32,7 @@ import video.typetype.tv.theme.Type
 import video.typetype.tv.ui.components.PillButton
 import video.typetype.tv.ui.components.TextLabel
 import video.typetype.tv.ui.components.TvTextField
-import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.LocalScreenCovered
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 @Composable
@@ -45,8 +45,8 @@ fun SetupScreen(session: SessionManager, modifier: Modifier = Modifier, onCancel
     var certificate by remember { mutableStateOf<CertificateRequest?>(null) }
     val scope = rememberCoroutineScope()
     val addressRequester = remember { FocusRequester() }
-    val introPlaying = LocalIntroPlaying.current
-    LaunchedEffect(introPlaying) { if (!introPlaying) addressRequester.requestFocusWhenReady() }
+    val screenCovered = LocalScreenCovered.current
+    LaunchedEffect(screenCovered) { if (!screenCovered) addressRequester.requestFocusWhenReady() }
 
     fun submit() {
         if (busy) return

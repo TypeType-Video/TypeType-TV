@@ -26,9 +26,9 @@ import java.io.IOException
 
 class RemoteControlLink(
     private val api: RemoteControlApi,
-    private val linkStatus: MutableStateFlow<RemoteLinkStatus> = MutableStateFlow(RemoteLinkStatus.Off),
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
+    private val linkStatus = MutableStateFlow(RemoteLinkStatus.Off)
     val status: StateFlow<RemoteLinkStatus> = linkStatus.asStateFlow()
 
     fun commands(deviceId: String, name: () -> String): Flow<RemoteCommand> = flow {

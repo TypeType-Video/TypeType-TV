@@ -7,13 +7,13 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,29 +34,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import video.typetype.tv.data.device.SearchKeyboardChoice
-import video.typetype.tv.ui.util.LocalSystemKeyboard
+import video.typetype.tv.ui.util.LocalPerformance
 import video.typetype.tv.AppContainer
-import video.typetype.tv.data.AccountBadge
-import video.typetype.tv.data.AccountInitials
-import video.typetype.tv.data.InstanceUrls
 import video.typetype.tv.data.device.Intro
-import video.typetype.tv.data.device.ScreensaverSettings
-import video.typetype.tv.data.device.UpdateSettings
 import video.typetype.tv.data.session.SessionState
+import video.typetype.tv.data.session.app
 import video.typetype.tv.ui.auth.LoginScreen
 import video.typetype.tv.ui.auth.ReconnectScreen
 import video.typetype.tv.ui.auth.SetupScreen
+import video.typetype.tv.ui.auth.WhoWatchesScreen
 import video.typetype.tv.ui.components.InkBackground
-import video.typetype.tv.ui.remote.LocalRemotePlayback
-import video.typetype.tv.ui.remote.LocalWatchQueue
-import video.typetype.tv.ui.remote.RemoteControlHost
-import video.typetype.tv.ui.remote.RemotePlaybackSlot
-import video.typetype.tv.ui.remote.RemoteRoutes
 import video.typetype.tv.ui.splash.StartupChime
 import video.typetype.tv.ui.splash.StartupSplash
-import video.typetype.tv.ui.util.LocalIntroPlaying
-import video.typetype.tv.ui.util.tryLoad
+import video.typetype.tv.ui.util.LocalScreenCovered
 
 @OptIn(UnstableApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -74,7 +64,7 @@ fun AppEntry(container: AppContainer) {
     val context = LocalContext.current
     val chime = remember { StartupChime(context.applicationContext) }
     DisposableEffect(chime) { onDispose { chime.release() } }
-    // Changing the server opens the setup screen over the app, which stays as it was below: Back returns to it
+    // Changing the server or the person opens a screen over the app, which stays as it was below: Back returns to it
     // and gives the focus back to what had it, such as the Change instance row of the settings.
     val appFocus = remember { FocusRequester() }
     var restoreFocus by remember { mutableStateOf(false) }
@@ -82,9 +72,14 @@ fun AppEntry(container: AppContainer) {
         appFocus.saveFocusedChild()
         session.startInstanceChange()
     }
-    val changing = state as? SessionState.ChangingInstance
-    LaunchedEffect(changing == null, restoreFocus) {
-        if (changing != null || !restoreFocus) return@LaunchedEffect
+    val switchAccount = {
+        appFocus.saveFocusedChild()
+        session.startAccountChoice()
+    }
+    val app = state.app()
+    val covering = state.takeIf { it !== app }
+    LaunchedEffect(covering == null, restoreFocus) {
+        if (covering != null || !restoreFocus) return@LaunchedEffect
         withFrameNanos { }
         appFocus.restoreFocusedChild()
         restoreFocus = false
@@ -107,7 +102,7 @@ fun AppEntry(container: AppContainer) {
             }
         },
     ) {
-        CompositionLocalProvider(LocalIntroPlaying provides splash) {
+        CompositionLocalProvider(LocalScreenCovered provides splash) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -115,17 +110,11 @@ fun AppEntry(container: AppContainer) {
                     .focusRequester(appFocus)
                     .focusGroup(),
             ) {
-                AppState(container, changing?.previous ?: state, scope, changeInstance)
+                CompositionLocalProvider(LocalScreenCovered provides (splash || covering != null)) {
+                    AppState(container, app ?: SessionState.Starting, scope, changeInstance, switchAccount)
+                }
             }
-            if (changing != null) {
-                SetupScreen(
-                    session,
-                    onCancel = {
-                        restoreFocus = true
-                        session.cancelInstanceChange()
-                    },
-                )
-            }
+            covering?.let { AppCover(container, it, scope, onReturn = { restoreFocus = true }) }
         }
         if (splash) {
             StartupSplash(
@@ -141,85 +130,61 @@ fun AppEntry(container: AppContainer) {
     }
 }
 
-@OptIn(UnstableApi::class)
-@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun AppState(container: AppContainer, state: SessionState, scope: CoroutineScope, onChangeInstance: () -> Unit) {
+private fun AppState(
+    container: AppContainer,
+    state: SessionState,
+    scope: CoroutineScope,
+    onChangeInstance: () -> Unit,
+    onSwitchAccount: () -> Unit,
+) {
     val session = container.session
-    when (val current = state) {
-        SessionState.Starting -> InkBackground()
+    when (state) {
         SessionState.Unconfigured -> SetupScreen(session)
-        is SessionState.ChangingInstance -> InkBackground()
         is SessionState.Reconnecting ->
-            ReconnectScreen(session, current.backend.apiBase.host, current.failedAttempts, onChangeInstance)
-        is SessionState.SignedOut -> LoginScreen(current.backend, session, current.notice, onChangeInstance)
-        is SessionState.SignedIn -> {
-            val services = remember(current.backend, current.profile.id) { container.services(current.backend, current.profile) }
-            val repository = services.repository
-            val playback = services.playback
-            val performance by container.performance.current.collectAsState()
-            val searchKeyboard by container.interfaceSettings.searchKeyboard.collectAsState()
-            val guest = current.profile.id.startsWith("guest")
-            var accountName by remember(current.profile.id) { mutableStateOf(current.profile.publicUsername) }
-            LaunchedEffect(current.profile.id) {
-                if (!guest) accountName = tryLoad({}) { current.backend.api.account().name } ?: accountName
-            }
-            val screensaver by container.screensaver.current.collectAsState()
-            var screensaverRequests by remember { mutableIntStateOf(0) }
-            var wakeRequests by remember { mutableIntStateOf(0) }
-            var screensaverShowing by remember { mutableStateOf(false) }
-            val remoteRoutes = remember(current.profile.id) { RemoteRoutes() }
-            val remotePlayback = remember(current.profile.id) { RemotePlaybackSlot() }
-            if (!guest) {
-                RemoteControlHost(
-                    link = services.remote,
-                    identity = container.remoteIdentity,
-                    routes = remoteRoutes,
-                    playback = remotePlayback,
-                    screensaverShowing = screensaverShowing,
-                    followShortLink = { code -> tryLoad({}) { repository.followShortLink(code) } },
-                    onWake = { wakeRequests++ },
+            ReconnectScreen(session, state.backend.apiBase.host, state.failedAttempts, onChangeInstance)
+        is SessionState.SignedOut -> LoginScreen(state.backend, session, state.notice, onChangeInstance)
+        // Nothing of one person's app is kept for the next: not the open page, not the searches, not the queue.
+        is SessionState.SignedIn -> key(state.profile.id) {
+            SignedInApp(container, state, scope, onChangeInstance, onSwitchAccount)
+        }
+        else -> InkBackground()
+    }
+}
+
+// The screens opened over the app, or before there is one.
+@Composable
+private fun AppCover(container: AppContainer, state: SessionState, scope: CoroutineScope, onReturn: () -> Unit) {
+    val session = container.session
+    val performance by container.performance.current.collectAsState()
+    CompositionLocalProvider(LocalPerformance provides performance) {
+        when (state) {
+            is SessionState.ChangingInstance -> SetupScreen(
+                session,
+                onCancel = {
+                    onReturn()
+                    session.cancelInstanceChange()
+                },
+            )
+            is SessionState.Choosing -> {
+                val accounts by session.accounts.all.collectAsState()
+                val back = {
+                    onReturn()
+                    session.cancelAccountChoice()
+                }
+                WhoWatchesScreen(
+                    accounts = accounts,
+                    apiBase = state.apiBase,
+                    currentSlot = state.currentSlot,
+                    lastSlot = session.accounts.lastSlot,
+                    onChoose = { if (it.slot == state.currentSlot) back() else scope.launch { session.chooseAccount(it.slot) } },
+                    onAdd = session::startAdding,
+                    onCancel = back.takeIf { state.previous != null },
                 )
             }
-            ScreensaverHost(
-                screensaver,
-                artwork = { repository.screensaverArt() },
-                startRequests = screensaverRequests,
-                wakeRequests = wakeRequests,
-                onShowing = { screensaverShowing = it },
-            ) {
-                CompositionLocalProvider(
-                    LocalRemotePlayback provides remotePlayback,
-                    LocalWatchQueue provides remoteRoutes.queue,
-                    LocalSystemKeyboard provides (searchKeyboard == SearchKeyboardChoice.System),
-                ) { AppRoot(
-                    repository = repository,
-                    playback = playback,
-                    connectivity = container.connectivity,
-                    account = AccountBadge(
-                        initials = AccountInitials.of(accountName, guest),
-                        name = accountName.takeUnless { guest },
-                        imageUrl = InstanceUrls.resolve(current.backend.apiBase, current.profile.avatarUrl),
-                    ),
-                    onSettingsAction = { action ->
-                        scope.launch {
-                            when (action) {
-                                "sign-out" -> session.signOut()
-                                "change-instance" -> onChangeInstance()
-                                "forget-certificate" -> session.forgetCertificate()
-                                "mark-notifications-read" -> tryLoad({}) { repository.markNotificationsRead() }
-                                "forget-decoders" -> container.decoderFailures.forget()
-                                UpdateSettings.CHECK_NOW -> container.updates.checkNow()
-                                ScreensaverSettings.START_NOW -> screensaverRequests++
-                            }
-                        }
-                    },
-                    performance = performance,
-                    updates = container.updates,
-                    homeServices = container.homeServices,
-                    remoteRoutes = remoteRoutes,
-                ) }
-            }
+            is SessionState.Adding ->
+                LoginScreen(state.backend, session, notice = null, onChangeInstance = {}, onCancel = session::cancelAdding)
+            else -> Unit
         }
     }
 }

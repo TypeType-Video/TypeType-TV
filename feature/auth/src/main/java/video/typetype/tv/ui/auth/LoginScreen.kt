@@ -1,5 +1,6 @@
 package video.typetype.tv.ui.auth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +32,7 @@ import video.typetype.tv.data.session.SignOutReason
 import video.typetype.tv.resources.R
 import video.typetype.tv.ui.components.MessageText
 import video.typetype.tv.ui.components.PillButton
-import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.LocalScreenCovered
 import video.typetype.tv.ui.util.UiMessage
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
@@ -42,7 +43,10 @@ fun LoginScreen(
     notice: SignOutReason?,
     onChangeInstance: () -> Unit,
     modifier: Modifier = Modifier,
+    // Someone signs in next to the accounts already here: Back and Cancel give up without touching them.
+    onCancel: (() -> Unit)? = null,
 ) {
+    BackHandler(enabled = onCancel != null) { onCancel?.invoke() }
     var registering by rememberSaveable { mutableStateOf(false) }
     var usePassword by rememberSaveable { mutableStateOf(false) }
     var qrUnavailable by remember { mutableStateOf(false) }
@@ -54,8 +58,8 @@ fun LoginScreen(
     val first = remember { FocusRequester() }
     val showQr = !usePassword && !qrUnavailable
     val deviceLogin = rememberDeviceLogin(backend, active = showQr)
-    val introPlaying = LocalIntroPlaying.current
-    LaunchedEffect(registering, showQr, introPlaying) { if (!introPlaying) first.requestFocusWhenReady() }
+    val screenCovered = LocalScreenCovered.current
+    LaunchedEffect(registering, showQr, screenCovered) { if (!screenCovered) first.requestFocusWhenReady() }
 
     fun attempt(block: suspend () -> Unit) {
         if (busy) return
@@ -80,9 +84,14 @@ fun LoginScreen(
     }
 
     AuthScaffold(
-        title = stringResource(R.string.login_title, backend.instance.name.ifBlank { backend.apiBase.host }),
+        title = if (onCancel != null) {
+            stringResource(R.string.who_watches_add_description)
+        } else {
+            stringResource(R.string.login_title, backend.instance.name.ifBlank { backend.apiBase.host })
+        },
         subtitle = stringResource(
             when {
+                showQr && onCancel != null -> R.string.who_watches_add_subtitle
                 showQr -> R.string.login_subtitle_qr
                 registering -> R.string.login_subtitle_register
                 else -> R.string.login_subtitle_sign_in
@@ -119,6 +128,10 @@ fun LoginScreen(
                         modifier = if (showQr) Modifier.focusRequester(first) else Modifier,
                         emphasized = showQr,
                     )
+                }
+                if (onCancel != null) {
+                    PillButton(label = stringResource(R.string.confirm_cancel), onClick = onCancel)
+                    return@Row
                 }
                 if (backend.instance.guestAllowed) {
                     PillButton(
