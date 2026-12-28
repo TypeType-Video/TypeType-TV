@@ -11,9 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,30 +31,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import video.typetype.tv.data.device.SearchKeyboardChoice
-import video.typetype.tv.ui.util.LocalSystemKeyboard
 import video.typetype.tv.AppContainer
-import video.typetype.tv.data.AccountBadge
-import video.typetype.tv.data.AccountInitials
-import video.typetype.tv.data.InstanceUrls
 import video.typetype.tv.data.device.Intro
-import video.typetype.tv.data.device.ScreensaverSettings
-import video.typetype.tv.data.device.UpdateSettings
 import video.typetype.tv.data.session.SessionState
 import video.typetype.tv.ui.auth.LoginScreen
 import video.typetype.tv.ui.auth.ReconnectScreen
 import video.typetype.tv.ui.auth.SetupScreen
 import video.typetype.tv.ui.components.InkBackground
-import video.typetype.tv.ui.remote.LocalRemotePlayback
-import video.typetype.tv.ui.remote.LocalWatchQueue
-import video.typetype.tv.ui.remote.RemoteControlHost
-import video.typetype.tv.ui.remote.RemotePlaybackSlot
-import video.typetype.tv.ui.remote.RemoteRoutes
 import video.typetype.tv.ui.splash.StartupChime
 import video.typetype.tv.ui.splash.StartupSplash
 import video.typetype.tv.ui.util.LocalIntroPlaying
-import video.typetype.tv.ui.util.tryLoad
 
 @OptIn(UnstableApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -141,8 +125,6 @@ fun AppEntry(container: AppContainer) {
     }
 }
 
-@OptIn(UnstableApi::class)
-@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun AppState(container: AppContainer, state: SessionState, scope: CoroutineScope, onChangeInstance: () -> Unit) {
     val session = container.session
@@ -153,73 +135,6 @@ private fun AppState(container: AppContainer, state: SessionState, scope: Corout
         is SessionState.Reconnecting ->
             ReconnectScreen(session, current.backend.apiBase.host, current.failedAttempts, onChangeInstance)
         is SessionState.SignedOut -> LoginScreen(current.backend, session, current.notice, onChangeInstance)
-        is SessionState.SignedIn -> {
-            val services = remember(current.backend, current.profile.id) { container.services(current.backend, current.profile) }
-            val repository = services.repository
-            val playback = services.playback
-            val performance by container.performance.current.collectAsState()
-            val searchKeyboard by container.interfaceSettings.searchKeyboard.collectAsState()
-            val guest = current.profile.id.startsWith("guest")
-            var accountName by remember(current.profile.id) { mutableStateOf(current.profile.publicUsername) }
-            LaunchedEffect(current.profile.id) {
-                if (!guest) accountName = tryLoad({}) { current.backend.api.account().name } ?: accountName
-            }
-            val screensaver by container.screensaver.current.collectAsState()
-            var screensaverRequests by remember { mutableIntStateOf(0) }
-            var wakeRequests by remember { mutableIntStateOf(0) }
-            var screensaverShowing by remember { mutableStateOf(false) }
-            val remoteRoutes = remember(current.profile.id) { RemoteRoutes() }
-            val remotePlayback = remember(current.profile.id) { RemotePlaybackSlot() }
-            if (!guest) {
-                RemoteControlHost(
-                    link = services.remote,
-                    identity = container.remoteIdentity,
-                    routes = remoteRoutes,
-                    playback = remotePlayback,
-                    screensaverShowing = screensaverShowing,
-                    followShortLink = { code -> tryLoad({}) { repository.followShortLink(code) } },
-                    onWake = { wakeRequests++ },
-                )
-            }
-            ScreensaverHost(
-                screensaver,
-                artwork = { repository.screensaverArt() },
-                startRequests = screensaverRequests,
-                wakeRequests = wakeRequests,
-                onShowing = { screensaverShowing = it },
-            ) {
-                CompositionLocalProvider(
-                    LocalRemotePlayback provides remotePlayback,
-                    LocalWatchQueue provides remoteRoutes.queue,
-                    LocalSystemKeyboard provides (searchKeyboard == SearchKeyboardChoice.System),
-                ) { AppRoot(
-                    repository = repository,
-                    playback = playback,
-                    connectivity = container.connectivity,
-                    account = AccountBadge(
-                        initials = AccountInitials.of(accountName, guest),
-                        name = accountName.takeUnless { guest },
-                        imageUrl = InstanceUrls.resolve(current.backend.apiBase, current.profile.avatarUrl),
-                    ),
-                    onSettingsAction = { action ->
-                        scope.launch {
-                            when (action) {
-                                "sign-out" -> session.signOut()
-                                "change-instance" -> onChangeInstance()
-                                "forget-certificate" -> session.forgetCertificate()
-                                "mark-notifications-read" -> tryLoad({}) { repository.markNotificationsRead() }
-                                "forget-decoders" -> container.decoderFailures.forget()
-                                UpdateSettings.CHECK_NOW -> container.updates.checkNow()
-                                ScreensaverSettings.START_NOW -> screensaverRequests++
-                            }
-                        }
-                    },
-                    performance = performance,
-                    updates = container.updates,
-                    homeServices = container.homeServices,
-                    remoteRoutes = remoteRoutes,
-                ) }
-            }
-        }
+        is SessionState.SignedIn -> SignedInApp(container, current, scope, onChangeInstance)
     }
 }
