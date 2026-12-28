@@ -66,6 +66,7 @@ fun TopNav(
     updateVersion: String? = null,
     onUpdate: () -> Unit = {},
     hidden: Set<TopTab> = emptySet(),
+    onAccount: (() -> Unit)? = null,
 ) {
     TopNavLayout(
         modifier = modifier
@@ -95,7 +96,8 @@ fun TopNav(
         Row(
             modifier = Modifier
                 .focusProperties {
-                    enter = { selectedRequester }
+                    // Back from the buttons on the right, the nearest tab; from anywhere else, the open one.
+                    enter = { if (it == FocusDirection.Left) FocusRequester.Default else selectedRequester }
                     // Left from the first tab stays on it instead of dropping into the screen below.
                     exit = { if (it == FocusDirection.Left) FocusRequester.Cancel else FocusRequester.Default }
                 }
@@ -131,7 +133,17 @@ fun TopNav(
                     emphasized = true,
                 )
             }
-            Avatar(account, animated = LocalPerformance.current.animatedAvatar && LocalRemoteActivity.current.idle)
+            val animated = LocalPerformance.current.animatedAvatar && LocalRemoteActivity.current.idle
+            if (onAccount == null) {
+                Avatar(account, animated)
+            } else {
+                AccountButton(
+                    account = account,
+                    animated = animated,
+                    onClick = onAccount,
+                    modifier = Modifier.focusProperties { (cornerEntry ?: contentEntry)?.let { down = it } },
+                )
+            }
         }
     }
 }
