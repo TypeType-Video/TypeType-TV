@@ -141,9 +141,10 @@ class AppContainer(context: Context) {
 
     private val bandwidth: MeasuredSpeed by lazy { MediaBandwidth(appContext) }
 
-    @OptIn(UnstableApi::class)
+    private val screenHeight: ScreenHeight by lazy { deviceScreenHeight() }
+
     @androidx.annotation.OptIn(UnstableApi::class)
-    private val screenHeight: ScreenHeight by lazy { DeviceScreenHeight(appContext) }
+    private fun deviceScreenHeight(): ScreenHeight = DeviceScreenHeight(appContext)
 
     @OptIn(UnstableApi::class)
     @androidx.annotation.OptIn(UnstableApi::class)
