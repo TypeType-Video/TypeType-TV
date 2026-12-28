@@ -31,7 +31,7 @@ import video.typetype.tv.data.session.SignOutReason
 import video.typetype.tv.resources.R
 import video.typetype.tv.ui.components.MessageText
 import video.typetype.tv.ui.components.PillButton
-import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.LocalScreenCovered
 import video.typetype.tv.ui.util.UiMessage
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
@@ -54,8 +54,8 @@ fun LoginScreen(
     val first = remember { FocusRequester() }
     val showQr = !usePassword && !qrUnavailable
     val deviceLogin = rememberDeviceLogin(backend, active = showQr)
-    val introPlaying = LocalIntroPlaying.current
-    LaunchedEffect(registering, showQr, introPlaying) { if (!introPlaying) first.requestFocusWhenReady() }
+    val screenCovered = LocalScreenCovered.current
+    LaunchedEffect(registering, showQr, screenCovered) { if (!screenCovered) first.requestFocusWhenReady() }
 
     fun attempt(block: suspend () -> Unit) {
         if (busy) return

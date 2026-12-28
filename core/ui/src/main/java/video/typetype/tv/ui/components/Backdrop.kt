@@ -36,7 +36,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import video.typetype.tv.data.Video
 import video.typetype.tv.theme.Palette
-import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.LocalScreenCovered
 import video.typetype.tv.ui.util.LocalPerformance
 
 @Composable
@@ -52,9 +52,9 @@ fun Backdrop(
     var playing by remember(candidate?.id) { mutableStateOf(false) }
     var started by remember(candidate?.id) { mutableStateOf(false) }
     var surfaceShown by remember { mutableStateOf(false) }
-    val introPlaying = LocalIntroPlaying.current
-    LaunchedEffect(candidate?.id, introPlaying) {
-        if (candidate == null || introPlaying) return@LaunchedEffect
+    val screenCovered = LocalScreenCovered.current
+    LaunchedEffect(candidate?.id, screenCovered) {
+        if (candidate == null || screenCovered) return@LaunchedEffect
         delay(PREVIEW_DELAY_MILLIS)
         started = true
         surfaceShown = true
@@ -65,7 +65,7 @@ fun Backdrop(
         // The preview's SurfaceView sits under the window; the artwork stays drawn above it until the first
         // frame, then fades away, so the screen never shows an empty black surface.
         if (surfaceShown && previews != null) {
-            previews.Show(candidate?.takeIf { started }, onPlaying = { playing = it }, modifier = Modifier.fillMaxSize())
+            previews.Show(candidate?.takeIf { started && !screenCovered }, onPlaying = { playing = it }, modifier = Modifier.fillMaxSize())
         }
         val performance = LocalPerformance.current
         AnimatedVisibility(

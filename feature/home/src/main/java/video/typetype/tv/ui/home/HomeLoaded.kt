@@ -48,7 +48,7 @@ import video.typetype.tv.ui.components.LocalCardListing
 import video.typetype.tv.ui.components.LocalStreamPrewarm
 import video.typetype.tv.ui.components.ShelfRow
 import video.typetype.tv.ui.components.ShelfSkeleton
-import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.LocalScreenCovered
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 private const val HERO_ROTATION_MILLIS = 9_000L
@@ -126,7 +126,7 @@ internal fun HomeLoaded(
             }
         }
     }
-    val heroInView = focusedCard == null && !previewPlaying && !LocalIntroPlaying.current
+    val heroInView = focusedCard == null && !previewPlaying && !LocalScreenCovered.current
     LaunchedEffect(content, heroInView) {
         while (heroInView && content.featured.size > 1) {
             delay(HERO_ROTATION_MILLIS)

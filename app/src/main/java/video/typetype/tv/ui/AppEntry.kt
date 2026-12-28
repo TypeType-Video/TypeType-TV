@@ -40,7 +40,7 @@ import video.typetype.tv.ui.auth.SetupScreen
 import video.typetype.tv.ui.components.InkBackground
 import video.typetype.tv.ui.splash.StartupChime
 import video.typetype.tv.ui.splash.StartupSplash
-import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.LocalScreenCovered
 
 @OptIn(UnstableApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -91,7 +91,7 @@ fun AppEntry(container: AppContainer) {
             }
         },
     ) {
-        CompositionLocalProvider(LocalIntroPlaying provides splash) {
+        CompositionLocalProvider(LocalScreenCovered provides splash) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -99,7 +99,9 @@ fun AppEntry(container: AppContainer) {
                     .focusRequester(appFocus)
                     .focusGroup(),
             ) {
-                AppState(container, changing?.previous ?: state, scope, changeInstance)
+                CompositionLocalProvider(LocalScreenCovered provides (splash || changing != null)) {
+                    AppState(container, changing?.previous ?: state, scope, changeInstance)
+                }
             }
             if (changing != null) {
                 SetupScreen(

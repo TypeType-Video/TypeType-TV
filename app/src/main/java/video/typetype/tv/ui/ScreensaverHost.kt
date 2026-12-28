@@ -24,7 +24,7 @@ import video.typetype.tv.ui.screensaver.LocalScreensaverGate
 import video.typetype.tv.ui.screensaver.ScreensaverArt
 import video.typetype.tv.ui.screensaver.ScreensaverGate
 import video.typetype.tv.ui.screensaver.ScreensaverScreen
-import video.typetype.tv.ui.util.LocalIntroPlaying
+import video.typetype.tv.ui.util.LocalScreenCovered
 import java.io.IOException
 
 private const val MILLIS_PER_MINUTE = 60_000L
@@ -46,8 +46,8 @@ fun ScreensaverHost(
     var showing by remember { mutableStateOf(false) }
     var swallowedKey by remember { mutableStateOf<Long?>(null) }
     var art by remember { mutableStateOf(emptyList<ScreensaverArt>()) }
-    val introPlaying = LocalIntroPlaying.current
-    val blocked = !settings.enabled || gate.held || introPlaying
+    val screenCovered = LocalScreenCovered.current
+    val blocked = !settings.enabled || gate.held || screenCovered
     LaunchedEffect(lastKey, settings.afterMinutes, blocked) {
         if (blocked) {
             showing = false
