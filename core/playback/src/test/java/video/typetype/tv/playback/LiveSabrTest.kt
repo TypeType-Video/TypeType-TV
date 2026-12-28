@@ -56,5 +56,14 @@ class LiveSabrTest {
         assertFalse(slow.suits(url, uhd, maxHeight = 720))
         assertTrue(slow.suits(url, uhd, maxHeight = 2160))
         assertTrue(fast.suits(url, uhd))
+        assertFalse(fast.suits(url, uhd, maxHeight = 720))
+    }
+
+    @Test
+    fun aScreenReporting1080KeepsThePlaylistInAutoButAllowsExplicitFourK() {
+        val tv = LiveSabr(FakeCodecSupport(), { 30_000_000L }, ScreenHeight { 1080 }) { now }
+
+        assertFalse(tv.suits(url, uhd))
+        assertTrue(tv.suits(url, uhd, maxHeight = 2160))
     }
 }

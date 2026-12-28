@@ -32,6 +32,7 @@ class SabrPlaybackProvider(
     private val online: () -> Boolean = { true },
     private val preference: CodecPreference = CodecPreference { null },
     private val speed: MeasuredSpeed = MeasuredSpeed { null },
+    private val screen: ScreenHeight = ScreenHeight { null },
 ) : PlaybackProvider {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val preloads = SabrPreloads<SabrTarget, PreparedSabr>(scope, release = { it.loader.release() })
@@ -101,7 +102,8 @@ class SabrPlaybackProvider(
         val tracks = FormatSelector.audioTracks(stream)
         val chosenTrack = request.audioTrackId?.takeIf { id -> tracks.any { it.id == id } }
             ?: FormatSelector.defaultAudioTrack(tracks, request.audioLanguage, request.preferOriginalAudio)
-        val tuple = FormatSelector.select(stream, request.maxHeight ?: speed.autoHeight() ?: Int.MAX_VALUE, codecs, chosenTrack, preference.mimeType())
+        val cap = QualityCap.effective(request.maxHeight, speed.autoHeight(), screen.lines())
+        val tuple = FormatSelector.select(stream, cap, codecs, chosenTrack, preference.mimeType())
             ?: failure("No compatible video format")
         return Plan(SabrTarget(videoId, tuple, if (stream.isLive) 0L else request.startMs, stream.isLive), stream, tracks)
     }
