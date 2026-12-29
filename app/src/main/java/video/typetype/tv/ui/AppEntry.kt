@@ -55,9 +55,11 @@ fun AppEntry(container: AppContainer) {
     val session = container.session
     val scope = rememberCoroutineScope()
     val state by session.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { session.restore() }
+    // Opened from another screen: whoever sent a video gets that video, on the account that sent it.
+    val called = remember { container.reach.station.starting }
+    LaunchedEffect(Unit) { if (!called || session.state.value !is SessionState.SignedIn) session.restore(ask = !called && container.asksAtLaunch) }
     val intro = remember { container.performance.current.value.intro }
-    var splash by rememberSaveable { mutableStateOf(intro != Intro.Off) }
+    var splash by rememberSaveable { mutableStateOf(intro != Intro.Off && !called) }
     // The first screen is composed behind the intro so it is ready when it ends, but drawing it under an opaque
     // splash would only slow the intro down.
     var covered by rememberSaveable { mutableStateOf(splash) }
