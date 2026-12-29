@@ -24,19 +24,28 @@ import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiJson
 import java.io.IOException
 
+// One account's line to its phones and browsers.
+interface RemoteLine {
+    val status: StateFlow<RemoteLinkStatus>
+
+    fun commands(deviceId: String, standby: () -> Boolean, name: () -> String): Flow<RemoteCommand>
+
+    suspend fun publish(deviceId: String, state: RemoteTvState)
+}
+
 class RemoteControlLink(
     private val api: RemoteControlApi,
     private val pause: suspend (Long) -> Unit = { delay(it) },
-) {
+) : RemoteLine {
     private val linkStatus = MutableStateFlow(RemoteLinkStatus.Off)
-    val status: StateFlow<RemoteLinkStatus> = linkStatus.asStateFlow()
+    override val status: StateFlow<RemoteLinkStatus> = linkStatus.asStateFlow()
 
-    fun commands(deviceId: String, name: () -> String): Flow<RemoteCommand> = flow {
+    override fun commands(deviceId: String, standby: () -> Boolean, name: () -> String): Flow<RemoteCommand> = flow {
         var failures = 0
         while (true) {
             if (linkStatus.value == RemoteLinkStatus.Off) linkStatus.value = RemoteLinkStatus.Connecting
             try {
-                api.commands(deviceId, name()).collect { event ->
+                api.commands(deviceId, name(), standby()).collect { event ->
                     when (event.name) {
                         HELLO -> {
                             failures = 0
@@ -56,7 +65,7 @@ class RemoteControlLink(
         }
     }.onCompletion { linkStatus.value = RemoteLinkStatus.Off }
 
-    suspend fun publish(deviceId: String, state: RemoteTvState) {
+    override suspend fun publish(deviceId: String, state: RemoteTvState) {
         try {
             api.publish(state.toDto(deviceId))
         } catch (_: ApiException) {

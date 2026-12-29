@@ -1,5 +1,6 @@
 package video.typetype.tv.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -56,9 +57,10 @@ fun SettingRow(
     onChoose: (ChoiceRequest) -> Unit = {},
     onEdit: (TextRequest) -> Unit = {},
     onRead: (GuideRequest) -> Unit = {},
+    onAsk: (PermissionRequest) -> Unit = {},
 ) {
     when (item) {
-        is SettingItem.Toggle -> ToggleRow(item, session, onChange)
+        is SettingItem.Toggle -> ToggleRow(item, session, onChange, onAsk)
         is SettingItem.Choice -> ChoiceRow(item, session, onChoose)
         is SettingItem.Info -> InfoRow(item)
         is SettingItem.Action -> ActionRow(item, onAction)
@@ -68,17 +70,31 @@ fun SettingRow(
     }
 }
 
+// Android decides whether this one can be on: its settings open first.
+class PermissionRequest(val item: SettingItem.Toggle, @StringRes val textRes: Int, val restoreFocus: () -> Unit)
+
 @Composable
-private fun ToggleRow(item: SettingItem.Toggle, session: SettingsSession, onChange: (SettingChange) -> Unit) {
+private fun ToggleRow(
+    item: SettingItem.Toggle,
+    session: SettingsSession,
+    onChange: (SettingChange) -> Unit,
+    onAsk: (PermissionRequest) -> Unit,
+) {
+    val focus = remember { FocusRequester() }
     val on = session.isOn(item)
     val stateText = stringResource(if (on) R.string.settings_on else R.string.settings_off)
     InteractiveRow(
         onClick = {
             val previous = session.isOn(item)
-            session.toggle(item)
-            onChange(SettingChange(item.id, (!previous).toString()) { session.setOn(item, previous) })
+            val permission = item.permissionRes
+            if (permission != null && !previous) {
+                onAsk(PermissionRequest(item, permission) { focus.requestFocus() })
+            } else {
+                session.toggle(item)
+                onChange(SettingChange(item.id, (!previous).toString()) { session.setOn(item, previous) })
+            }
         },
-        modifier = Modifier.semantics {
+        modifier = Modifier.focusRequester(focus).semantics {
             role = Role.Switch
             stateDescription = stateText
         },

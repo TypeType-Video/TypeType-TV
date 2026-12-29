@@ -1,5 +1,6 @@
 package video.typetype.tv.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +21,7 @@ import video.typetype.tv.data.AccountBadge
 import video.typetype.tv.data.AccountInitials
 import video.typetype.tv.data.InstanceUrls
 import video.typetype.tv.data.device.ScreensaverSettings
+import video.typetype.tv.data.device.StandbySettings
 import video.typetype.tv.data.device.UpdateSettings
 import video.typetype.tv.data.session.SessionState
 import video.typetype.tv.ui.remote.LocalRemotePlayback
@@ -40,12 +42,13 @@ internal fun SignedInApp(
     onSwitchAccount: () -> Unit,
 ) {
     val session = container.session
+    val activity = LocalActivity.current
     val services = remember(state.backend, state.profile.id) { container.services(state.backend, state.profile) }
     val repository = services.repository
     val playback = services.playback
     val performance by container.performance.current.collectAsState()
     val searchKeyboard by container.interfaceSettings.searchKeyboard.collectAsState()
-    val guest = state.profile.id.startsWith("guest")
+    val guest = state.profile.isGuest
     val accounts by session.accounts.all.collectAsState()
     val accountName = accounts.firstOrNull { it.id == state.profile.id }?.name ?: state.profile.publicUsername
     LaunchedEffect(state.profile.id) {
@@ -59,13 +62,16 @@ internal fun SignedInApp(
     val remotePlayback = remember(state.profile.id) { RemotePlaybackSlot() }
     if (!guest) {
         RemoteControlHost(
-            link = services.remote,
+            station = container.reach.station,
             identity = container.remoteIdentity,
             routes = remoteRoutes,
             playback = remotePlayback,
             screensaverShowing = screensaverShowing,
             followShortLink = { code -> tryLoad({}) { repository.followShortLink(code) } },
-            onWake = { wakeRequests++ },
+            onWake = {
+                wakeRequests++
+                session.cancelAccountChoice()
+            },
         )
     }
     ScreensaverHost(
@@ -99,6 +105,10 @@ internal fun SignedInApp(
                         "forget-decoders" -> container.decoderFailures.forget()
                         UpdateSettings.CHECK_NOW -> container.updates.checkNow()
                         ScreensaverSettings.START_NOW -> screensaverRequests++
+                        StandbySettings.ID -> {
+                            container.reach.standby.update(StandbySettings.ID, "true")
+                            activity?.let(container.reach.selfStart::ask)
+                        }
                     }
                 }
             },

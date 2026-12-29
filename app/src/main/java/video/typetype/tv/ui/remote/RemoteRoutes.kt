@@ -17,6 +17,8 @@ class RemoteRoutes(val queue: WatchQueue = WatchQueue()) {
     private var navigator by mutableStateOf<MockNavigator?>(null)
     private var search: SearchSession? = null
 
+    val ready: Boolean get() = navigator != null
+
     val screen: RemoteScreen get() = navigator?.current?.remoteScreen() ?: RemoteScreen.Home
 
     fun home() {

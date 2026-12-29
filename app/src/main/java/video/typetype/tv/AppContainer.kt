@@ -28,7 +28,6 @@ import video.typetype.tv.data.net.LazySecretStore
 import video.typetype.tv.data.net.TinkSecretStore
 import video.typetype.tv.data.remote.AndroidTextProvider
 import video.typetype.tv.data.remote.RemoteContentRepository
-import video.typetype.tv.data.remote.RemoteControlLink
 import video.typetype.tv.data.remote.RemotePresence
 import video.typetype.tv.data.remote.RemoteSettings
 import video.typetype.tv.data.remote.RemoteTwitchRepository
@@ -50,6 +49,7 @@ import video.typetype.tv.playback.mimeType
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.playback.RoutingPlaybackProvider
 import video.typetype.tv.playback.ScreenHeight
+import video.typetype.tv.remote.RemoteReach
 import video.typetype.tv.ui.update.InstalledApp
 import video.typetype.tv.ui.update.SessionUpdateInstaller
 import video.typetype.tv.ui.update.UpdateController
@@ -79,6 +79,9 @@ class AppContainer(context: Context) {
         }
     }
 
+    val reach by lazy { RemoteReach(appContext, session, remoteIdentity) }
+    val asksAtLaunch: Boolean get() = accountSettings.askAtLaunch
+
     fun warmUp() {
         Thread({ secrets.warmUp() }, "secrets-warmup").start()
     }
@@ -90,7 +93,6 @@ class AppContainer(context: Context) {
         return SignedInServices(
             repository(backend, profile, userSettings, access),
             playback(backend, access),
-            RemoteControlLink(backend.api.remote).also { remoteIdentity.link = it.status },
         )
     }
 
@@ -106,7 +108,7 @@ class AppContainer(context: Context) {
         settingsSource = RemoteSettings(
             instance = backend.instance,
             apiBase = backend.apiBase,
-            isGuest = profile.id.startsWith("guest"),
+            isGuest = profile.isGuest,
             appVersion = appVersion,
             pinnedCertificate = session.trustedCertificate()?.takeIf { it.host.equals(backend.apiBase.host, true) }?.sha256,
             texts = texts,
@@ -115,12 +117,12 @@ class AppContainer(context: Context) {
         presence = RemotePresence(
             api = backend.presence,
             device = deviceProfile.profile(),
-            enabled = !profile.id.startsWith("guest"),
+            enabled = !profile.isGuest,
         ).also { it.report(PresenceReport.Online) },
         watch = backend.watch,
         userSettings = userSettings,
         access = access,
-        deviceSections = listOf(performance, interfaceSettings, screensaver, remoteIdentity, updateSettings, codecSettings, accountSettings),
+        deviceSections = listOf(performance, interfaceSettings, screensaver, remoteIdentity, reach.standby, updateSettings, codecSettings, accountSettings),
         recommenderOffered = backend.instance.recommender.let { it.installed && it.enabled },
         twitch = RemoteTwitchRepository(backend.api.twitch, backend.apiBase, backend.instance.twitch.enabled),
     )
@@ -171,4 +173,4 @@ class AppContainer(context: Context) {
     val decoderFailures by lazy { DecoderFailures(PreferencesDeviceStore(appContext, PreferencesDeviceStore.DECODERS)) }
 }
 
-class SignedInServices(val repository: ContentRepository, val playback: PlaybackProvider, val remote: RemoteControlLink)
+class SignedInServices(val repository: ContentRepository, val playback: PlaybackProvider)
