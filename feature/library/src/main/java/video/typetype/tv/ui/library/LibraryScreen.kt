@@ -89,7 +89,7 @@ fun LibraryScreen(
     var focusAfterRemoval by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var itemsAttempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(tabsAttempt) {
+    LaunchedEffect(session, tabsAttempt) {
         tabsFailure = null
         val fresh = tryLoad({ if (session.tabs == null) tabsFailure = it }) { repository.libraryTabs() } ?: return@LaunchedEffect
         session.selected = fresh.firstOrNull { it.id == session.selected.id } ?: fresh.first()

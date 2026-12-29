@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.PresenceReport
+import video.typetype.tv.data.device.AccountSettings
 import video.typetype.tv.data.device.CodecSettings
 import video.typetype.tv.data.device.InterfaceSettings
 import video.typetype.tv.data.device.PerformanceSettings
@@ -27,7 +28,6 @@ import video.typetype.tv.data.net.LazySecretStore
 import video.typetype.tv.data.net.TinkSecretStore
 import video.typetype.tv.data.remote.AndroidTextProvider
 import video.typetype.tv.data.remote.RemoteContentRepository
-import video.typetype.tv.data.remote.RemoteControlLink
 import video.typetype.tv.data.remote.RemotePresence
 import video.typetype.tv.data.remote.RemoteSettings
 import video.typetype.tv.data.remote.RemoteTwitchRepository
@@ -41,12 +41,15 @@ import video.typetype.tv.data.update.UpdateDownloader
 import video.typetype.tv.playback.CodecSupport
 import video.typetype.tv.playback.DecoderFailures
 import video.typetype.tv.playback.DeviceCodecSupport
+import video.typetype.tv.playback.DeviceScreenHeight
 import video.typetype.tv.playback.LearnedCodecSupport
 import video.typetype.tv.playback.MeasuredSpeed
 import video.typetype.tv.playback.MediaBandwidth
 import video.typetype.tv.playback.mimeType
 import video.typetype.tv.playback.PlaybackProvider
 import video.typetype.tv.playback.RoutingPlaybackProvider
+import video.typetype.tv.playback.ScreenHeight
+import video.typetype.tv.remote.RemoteReach
 import video.typetype.tv.ui.update.InstalledApp
 import video.typetype.tv.ui.update.SessionUpdateInstaller
 import video.typetype.tv.ui.update.UpdateController
@@ -56,7 +59,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     private val texts = AndroidTextProvider(appContext)
     private val secrets = LazySecretStore { TinkSecretStore(appContext) }
-    val session = SessionManager(secrets)
+    val session: SessionManager = SessionManager(secrets) { accountSettings.askAtLaunch }
     val connectivity: Connectivity = AndroidConnectivity(appContext)
     val appVersion: String by lazy {
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty()
@@ -68,12 +71,16 @@ class AppContainer(context: Context) {
     private val codecSettings by lazy { CodecSettings(PreferencesDeviceStore(appContext)) }
     val screensaver by lazy { ScreensaverSettings(PreferencesDeviceStore(appContext)) }
     val interfaceSettings by lazy { InterfaceSettings(PreferencesDeviceStore(appContext)) }
+    private val accountSettings by lazy { AccountSettings(PreferencesDeviceStore(appContext), session.accounts) }
     val homeServices by lazy { HomeServices(PreferencesDeviceStore(appContext)) }
     val remoteIdentity by lazy {
         RemoteIdentity(PreferencesDeviceStore(appContext)) {
             Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
         }
     }
+
+    val reach by lazy { RemoteReach(appContext, session, remoteIdentity) }
+    val asksAtLaunch: Boolean get() = accountSettings.askAtLaunch
 
     fun warmUp() {
         Thread({ secrets.warmUp() }, "secrets-warmup").start()
@@ -86,7 +93,6 @@ class AppContainer(context: Context) {
         return SignedInServices(
             repository(backend, profile, userSettings, access),
             playback(backend, access),
-            RemoteControlLink(backend.api.remote, remoteIdentity.status),
         )
     }
 
@@ -102,7 +108,7 @@ class AppContainer(context: Context) {
         settingsSource = RemoteSettings(
             instance = backend.instance,
             apiBase = backend.apiBase,
-            isGuest = profile.id.startsWith("guest"),
+            isGuest = profile.isGuest,
             appVersion = appVersion,
             pinnedCertificate = session.trustedCertificate()?.takeIf { it.host.equals(backend.apiBase.host, true) }?.sha256,
             texts = texts,
@@ -111,12 +117,12 @@ class AppContainer(context: Context) {
         presence = RemotePresence(
             api = backend.presence,
             device = deviceProfile.profile(),
-            enabled = !profile.id.startsWith("guest"),
+            enabled = !profile.isGuest,
         ).also { it.report(PresenceReport.Online) },
         watch = backend.watch,
         userSettings = userSettings,
         access = access,
-        deviceSections = listOf(performance, interfaceSettings, screensaver, remoteIdentity, updateSettings, codecSettings),
+        deviceSections = listOf(performance, interfaceSettings, screensaver, remoteIdentity, reach.standby, updateSettings, codecSettings, accountSettings),
         recommenderOffered = backend.instance.recommender.let { it.installed && it.enabled },
         twitch = RemoteTwitchRepository(backend.api.twitch, backend.apiBase, backend.instance.twitch.enabled),
     )
@@ -134,9 +140,15 @@ class AppContainer(context: Context) {
             preference = { codecSettings.current.value.mimeType() },
             online = { connectivity.online.value },
             speed = bandwidth,
+            screen = screenHeight,
         )
 
     private val bandwidth: MeasuredSpeed by lazy { MediaBandwidth(appContext) }
+
+    private val screenHeight: ScreenHeight by lazy { deviceScreenHeight() }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun deviceScreenHeight(): ScreenHeight = DeviceScreenHeight(appContext)
 
     @OptIn(UnstableApi::class)
     @androidx.annotation.OptIn(UnstableApi::class)
@@ -161,4 +173,4 @@ class AppContainer(context: Context) {
     val decoderFailures by lazy { DecoderFailures(PreferencesDeviceStore(appContext, PreferencesDeviceStore.DECODERS)) }
 }
 
-class SignedInServices(val repository: ContentRepository, val playback: PlaybackProvider, val remote: RemoteControlLink)
+class SignedInServices(val repository: ContentRepository, val playback: PlaybackProvider)

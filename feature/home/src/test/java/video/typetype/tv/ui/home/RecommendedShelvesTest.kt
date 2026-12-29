@@ -54,6 +54,14 @@ class RecommendedShelvesTest {
     }
 
     @Test
+    fun rowsTheHomeDidNotWaitForGiveUpOnTheLatestPlainShelf() = runBlocking {
+        val rows = RecommendedShelves(RecommendedPage(emptyList(), null, pending = true), retryMillis = 1)
+        rows.awaitRows { RecommendedPage(emptyList(), null, pending = true, fallback = plain) }
+        rows.applyArrived()
+        assertEquals(listOf("recommended"), rows.visible.map { it.id })
+    }
+
+    @Test
     fun readyRowsAreNotAskedForAgain() = runBlocking {
         val rows = RecommendedShelves(RecommendedPage(listOf(shelf("r", "1")), null), retryMillis = 1)
         rows.awaitRows { error("should not be asked") }

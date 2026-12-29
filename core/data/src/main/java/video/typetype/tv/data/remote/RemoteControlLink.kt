@@ -24,19 +24,28 @@ import video.typetype.tv.data.net.ApiException
 import video.typetype.tv.data.net.ApiJson
 import java.io.IOException
 
+// One account's line to its phones and browsers.
+interface RemoteLine {
+    val status: StateFlow<RemoteLinkStatus>
+
+    fun commands(deviceId: String, standby: () -> Boolean, name: () -> String): Flow<RemoteCommand>
+
+    suspend fun publish(deviceId: String, state: RemoteTvState)
+}
+
 class RemoteControlLink(
     private val api: RemoteControlApi,
-    private val linkStatus: MutableStateFlow<RemoteLinkStatus> = MutableStateFlow(RemoteLinkStatus.Off),
     private val pause: suspend (Long) -> Unit = { delay(it) },
-) {
-    val status: StateFlow<RemoteLinkStatus> = linkStatus.asStateFlow()
+) : RemoteLine {
+    private val linkStatus = MutableStateFlow(RemoteLinkStatus.Off)
+    override val status: StateFlow<RemoteLinkStatus> = linkStatus.asStateFlow()
 
-    fun commands(deviceId: String, name: () -> String): Flow<RemoteCommand> = flow {
+    override fun commands(deviceId: String, standby: () -> Boolean, name: () -> String): Flow<RemoteCommand> = flow {
         var failures = 0
         while (true) {
             if (linkStatus.value == RemoteLinkStatus.Off) linkStatus.value = RemoteLinkStatus.Connecting
             try {
-                api.commands(deviceId, name()).collect { event ->
+                api.commands(deviceId, name(), standby()).collect { event ->
                     when (event.name) {
                         HELLO -> {
                             failures = 0
@@ -56,7 +65,7 @@ class RemoteControlLink(
         }
     }.onCompletion { linkStatus.value = RemoteLinkStatus.Off }
 
-    suspend fun publish(deviceId: String, state: RemoteTvState) {
+    override suspend fun publish(deviceId: String, state: RemoteTvState) {
         try {
             api.publish(state.toDto(deviceId))
         } catch (_: ApiException) {
@@ -83,7 +92,7 @@ class RemoteControlLink(
                 "wake" -> RemoteCommand.Wake
                 "seek" -> dto.positionMs?.takeIf { it >= 0 }?.let(RemoteCommand::Seek)
                 "skip" -> dto.skipMs?.let(RemoteCommand::Skip)
-                "open" -> dto.url?.takeIf { it.startsWith("http") }?.let(RemoteCommand::Open)
+                "open" -> dto.url?.takeIf { it.startsWith("http") }?.let { url -> RemoteCommand.Open(url, dto.positionMs?.takeIf { it >= 0 }) }
                 "key" -> RemoteKey.entries.firstOrNull { it.wire == dto.key }?.let(RemoteCommand::Press)
                 "text" -> dto.text?.let(RemoteCommand::Type)
                 "rename" -> dto.name?.trim()?.takeIf(String::isNotEmpty)?.let(RemoteCommand::Rename)

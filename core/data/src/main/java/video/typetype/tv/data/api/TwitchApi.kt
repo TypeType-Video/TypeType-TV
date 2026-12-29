@@ -1,14 +1,8 @@
 package video.typetype.tv.data.api
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
-import okhttp3.Request
 import video.typetype.tv.data.dto.TwitchAccountStatusDto
 import video.typetype.tv.data.dto.TwitchChannelDto
 import video.typetype.tv.data.dto.TwitchChatAssetsDto
@@ -116,23 +110,7 @@ class TwitchApi(private val client: ApiClient) {
     suspend fun chatHighlights(login: String): TwitchChatHighlightsDto =
         client.get("twitch/chat/${segment(login)}/highlights", TwitchChatHighlightsDto.serializer())
 
-    fun chatEvents(login: String): Flow<SseEvent> = flow {
-        val request = Request.Builder()
-            .url(client.url("twitch/chat/${segment(login)}/events"))
-            .header("Accept", "text/event-stream")
-            .build()
-        val call = client.http.newCall(request)
-        val cancel = currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
-        try {
-            call.execute().use { response ->
-                if (!response.isSuccessful) throw LiveChatRefused(response.code, response.header("Retry-After")?.toLongOrNull())
-                val reader = SseReader(response.body.source())
-                while (true) emit(reader.next() ?: break)
-            }
-        } finally {
-            cancel?.dispose()
-        }
-    }.flowOn(Dispatchers.IO)
+    fun chatEvents(login: String): Flow<SseEvent> = client.events("twitch/chat/${segment(login)}/events", refused = ::LiveChatRefused)
 
     private suspend fun <T> page(path: String, item: KSerializer<T>, after: String?, first: Int): TwitchPageDto<T> =
         client.get(path, TwitchPageDto.serializer(item), paging(after, first))

@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import video.typetype.tv.data.Channel
+import video.typetype.tv.data.RemoteVideo
 import video.typetype.tv.data.Video
 import video.typetype.tv.navigation.MockNavigator
 import video.typetype.tv.navigation.Route
@@ -53,6 +54,34 @@ class RemoteRoutesTest {
         routes.enqueue(third, next = true)
         assertEquals(Route.Player(first.id, preview = first), navigator.current)
         assertEquals(listOf(third, second), routes.queue.videos)
+    }
+
+    @Test
+    fun aVideoSentWithItsPlaceStartsThere() {
+        val url = "https://www.youtube.com/watch?v=a"
+        routes.open(url, positionMs = 150_000)
+        assertEquals(Route.Player(url, startMs = 150_000), navigator.current)
+        val playing = FakePlayback(RemoteVideo(url, "Title", "Channel", null))
+        routes.open(url, positionMs = 30_000, playing = playing)
+        assertEquals(listOf("seek 30000", "play"), playing.calls)
+        assertEquals(Route.Player(url, startMs = 150_000), navigator.current)
+        routes.open("https://www.youtube.com/watch?v=b", playing = playing)
+        assertEquals(Route.Player("https://www.youtube.com/watch?v=b"), navigator.current)
+    }
+
+    private class FakePlayback(override val video: RemoteVideo?) : RemotePlayback {
+        val calls = mutableListOf<String>()
+        override val positionMs = 0L
+        override val durationMs = 0L
+        override val playing = false
+
+        override fun play() { calls += "play" }
+
+        override fun pause() { calls += "pause" }
+
+        override fun seekTo(positionMs: Long) { calls += "seek $positionMs" }
+
+        override fun skip(deltaMs: Long) { calls += "skip $deltaMs" }
     }
 
     private fun video(url: String) = Video(url, "Title", Channel("", "Channel", "", ""), 60, genre = "", description = "")

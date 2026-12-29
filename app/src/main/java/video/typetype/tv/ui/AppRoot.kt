@@ -89,6 +89,7 @@ fun AppRoot(
     connectivity: Connectivity,
     account: AccountBadge,
     onSettingsAction: (String) -> Unit,
+    onSwitchAccount: () -> Unit,
     performance: Performance = Performance(),
     updates: UpdateController,
     homeServices: HomeServices,
@@ -221,7 +222,7 @@ fun AppRoot(
                         onHidden = { sessions.home.remove(HiddenPlace.Subscriptions, it) },
                     )
                     Route.Live -> LiveScreen(repository = repository, session = sessions.live, onOpen = openDetail)
-                    Route.Settings -> SettingsScreen(repository, sessions.settings, onSettingsAction)
+                    Route.Settings -> SettingsScreen(repository, sessions.settings, onSettingsAction, onHomeChanged = sessions.home::refresh)
                     is Route.Detail -> DetailScreen(
                         videoId = route.videoId,
                         preview = route.preview,
@@ -229,7 +230,7 @@ fun AppRoot(
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
                         onPlay = { video, fromStart ->
                             val playlist = route.playlist?.takeIf { video.id in it }
-                            navigator.push(Route.Player(video.id, preview = video, fromStart = fromStart, playlist = playlist))
+                            navigator.push(Route.Player(video.id, preview = video, startMs = if (fromStart) 0L else null, playlist = playlist))
                         },
                         onOpen = openDetail,
                     )
@@ -259,9 +260,9 @@ fun AppRoot(
                         repository = repository,
                         playback = playback,
                         connectivity = connectivity,
-                        onOpenNext = {
-                            val playlist = route.playlist?.takeIf { queue -> it.id in queue }
-                            navigator.replaceTop(Route.Player(it.id, continued = true, preview = it, playlist = playlist))
+                        onOpenNext = { next, audioOnly ->
+                            val playlist = route.playlist?.takeIf { queue -> next.id in queue }
+                            navigator.replaceTop(Route.Player(next.id, continued = true, preview = next, playlist = playlist, audioOnly = audioOnly))
                         },
                         onOpenChannel = { navigator.push(Route.Channel(it)) },
                         onOpenPlaylist = { navigator.push(Route.Playlist(it)) },
@@ -292,6 +293,7 @@ fun AppRoot(
                             navigator.selectTab(it.route)
                         },
                         account = account,
+                        onAccount = onSwitchAccount,
                         contentEntry = when (activeTab) {
                             TopTab.Home -> sessions.home.heroEntry
                             TopTab.Live -> sessions.live.rowsEntry

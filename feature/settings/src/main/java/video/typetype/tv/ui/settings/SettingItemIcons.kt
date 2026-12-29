@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
@@ -32,14 +33,17 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.MovieFilter
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Sensors
@@ -69,6 +73,7 @@ internal fun SettingItem.icon(): ImageVector = when {
         "landing" -> Icons.Rounded.Home
         "show-continue" -> Icons.Rounded.Replay
         "show-recommendations" -> Icons.Rounded.AutoAwesome
+        "show-music" -> Icons.Rounded.MusicNote
         "show-related" -> Icons.Rounded.VideoLibrary
         "show-end-screens" -> Icons.Rounded.ViewQuilt
         "show-comments" -> Icons.Rounded.ChatBubbleOutline
@@ -95,6 +100,8 @@ internal fun SettingItem.icon(): ImageVector = when {
         "unread" -> Icons.Rounded.Notifications
         "mark-notifications-read" -> Icons.Rounded.MarkEmailRead
         "sign-out" -> Icons.Rounded.Logout
+        "switch-account" -> Icons.Rounded.SwitchAccount
+        "ask-who-watches" -> Icons.Rounded.Groups
         "twitch-account" -> Icons.Rounded.Person
         SettingActions.TWITCH_LINK -> Icons.Rounded.Link
         SettingActions.TWITCH_UNLINK -> Icons.Rounded.LinkOff
@@ -104,6 +111,7 @@ internal fun SettingItem.icon(): ImageVector = when {
         "certificate" -> Icons.Rounded.VerifiedUser
         "forget-certificate" -> Icons.Rounded.LockReset
         "change-instance" -> Icons.Rounded.SwapHoriz
+        "remote-standby" -> Icons.Rounded.Cast
         "remote-name" -> Icons.Rounded.Tv
         "remote-how" -> Icons.Rounded.PhoneAndroid
         "remote-status" -> Icons.Rounded.Sensors

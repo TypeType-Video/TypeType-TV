@@ -1,127 +1,117 @@
 package video.typetype.tv.data.session
 
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.CookieJar
 import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.MediaType.Companion.toMediaType
-import video.typetype.tv.data.api.AuthApi
-import video.typetype.tv.data.api.LibraryWriteApi
-import video.typetype.tv.data.api.PresenceApi
-import video.typetype.tv.data.api.SabrApi
-import video.typetype.tv.data.api.TypeTypeApi
 import video.typetype.tv.data.dto.InstanceDto
 import video.typetype.tv.data.dto.UserProfileDto
-import video.typetype.tv.data.dto.SessionResponse
-import video.typetype.tv.data.net.AccessTokens
-import video.typetype.tv.data.net.ApiClient
 import video.typetype.tv.data.net.ApiException
-import video.typetype.tv.data.net.ApiJson
 import video.typetype.tv.data.net.HttpClients
-import video.typetype.tv.data.net.RefreshCookieJar
 import video.typetype.tv.data.net.SecretStore
-import video.typetype.tv.data.net.ServerWatch
 import video.typetype.tv.data.net.tls.CertificateInfo
 import video.typetype.tv.data.net.tls.CertificateProbe
 import video.typetype.tv.data.net.tls.PinTrust
 import video.typetype.tv.data.net.tls.TlsPin
-import video.typetype.tv.data.net.TokenRefresher
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.Dispatchers
-import java.util.concurrent.atomic.AtomicBoolean
 
-class SessionManager(private val store: SecretStore) : AccessTokens, TokenRefresher {
-    private val cookieJar = RefreshCookieJar(store)
-    val pinTrust = PinTrust(::loadPin)
-    private val plainHttp = HttpClients.plain(cookieJar, pinTrust)
+class SessionManager(private val store: SecretStore, private val askAtLaunch: () -> Boolean = { true }) {
+    private val saved = SavedInstance(store)
+    val pinTrust = PinTrust(saved::pin)
     private val certificateProbe = CertificateProbe()
-    private val token = AtomicReference<String?>(null)
-    private val tokenLoaded = AtomicBoolean(false)
-    private val refreshLock = Any()
-    private val profiles = ProfileCache(store)
     private val retryNow = Channel<Unit>(Channel.CONFLATED)
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Starting)
+
+    // Kept once made: two copies for one account would each renew the same refresh cookie, and the server signs out
+    // the one that comes second.
+    private val credentials = ConcurrentHashMap<String, AccountCredentials>()
+
+    @Volatile
+    private var account: AccountCredentials? = null
+
+    @Volatile
     private var backend: Backend? = null
 
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
-    val discovery = InstanceDiscovery(plainHttp)
+    val discovery = InstanceDiscovery(HttpClients.plain(CookieJar.NO_COOKIES, pinTrust))
+    val accounts = KnownAccounts(store)
 
-    override fun current(): String? = token.get()
-
-    suspend fun restore() {
-        withContext(Dispatchers.IO) { restoreBlocking() }
+    suspend fun restore(ask: Boolean = askAtLaunch()) {
+        withContext(Dispatchers.IO) { restoreBlocking(ask) }
     }
 
-    private suspend fun restoreBlocking() {
-        loadToken()
-        val apiBase = store.get(KEY_API_BASE)?.toHttpUrl()
-        val instanceJson = store.get(KEY_INSTANCE)
-        val instance = instanceJson?.let {
-            runCatching { ApiJson.instance.decodeFromString(InstanceDto.serializer(), it) }.getOrNull()
-        }
+    private suspend fun restoreBlocking(ask: Boolean) {
+        accounts.load()
+        val apiBase = saved.apiBase()
+        val instance = saved.instance()
         if (apiBase == null || instance == null) {
             mutableState.value = SessionState.Unconfigured
             return
         }
-        val built = build(apiBase, instance)
-        if (token.get() == null) {
-            mutableState.value = SessionState.SignedOut(built)
+        val known = accounts.all.value
+        if (known.size > 1 && ask) {
+            mutableState.value = SessionState.Choosing(apiBase, currentSlot = null, previous = null)
             return
         }
-        val cached = profiles.get()
+        val last = known.firstOrNull { it.slot == accounts.lastSlot } ?: known.firstOrNull()
+        enter(last?.slot.orEmpty(), apiBase, instance)
+    }
+
+    private suspend fun enter(slot: String, apiBase: HttpUrl, instance: InstanceDto) {
+        val entering = credentials(slot, apiBase)
+        val built = activate(entering, apiBase, instance)
+        if (entering.load() == null) {
+            val expired = accounts.all.value.any { it.slot == slot }
+            mutableState.value = SessionState.SignedOut(built, SignOutReason.Expired.takeIf { expired })
+            return
+        }
+        val cached = entering.profile.get()
         if (cached == null) {
-            reconnect(built)
+            mutableState.value = SessionState.Reconnecting(built, 0)
+            reconnect(built, entering)
             return
         }
+        accounts.remember(slot, cached)
         mutableState.value = SessionState.SignedIn(built, cached)
         val check = SessionCheck.of(built)
-        if ((state.value as? SessionState.SignedIn)?.backend !== built) return
+        if (backend !== built || state.value.app() !is SessionState.SignedIn) return
         when (check) {
             is SessionCheck.Valid -> {
-                profiles.put(check.profile)
-                mutableState.value = SessionState.SignedIn(built, check.profile)
-                refreshInstance(apiBase, built, check.profile)
+                signedIn(built, entering, check.profile)
+                refreshInstance(built, entering, check.profile)
             }
-            SessionCheck.Rejected -> expire()
+            SessionCheck.Rejected -> rejected(entering)
             SessionCheck.Unknown -> Unit
         }
     }
 
     // The instance was stored when it was chosen; an older app or an older server stored less than it offers now, so
     // Twitch or the recommender would stay hidden until the instance is chosen again.
-    private suspend fun refreshInstance(apiBase: HttpUrl, built: Backend, profile: UserProfileDto) {
-        val fresh = discovery.refresh(apiBase) ?: return
+    private suspend fun refreshInstance(built: Backend, of: AccountCredentials, profile: UserProfileDto) {
+        val fresh = discovery.refresh(built.apiBase) ?: return
         if (fresh == built.instance || backend !== built) return
-        store.put(KEY_INSTANCE, ApiJson.instance.encodeToString(InstanceDto.serializer(), fresh))
-        mutableState.value = SessionState.SignedIn(build(apiBase, fresh), profile)
+        saved.put(built.apiBase, fresh)
+        val renewed = activate(of, built.apiBase, fresh)
+        show(renewed, SessionState.SignedIn(renewed, profile))
     }
 
-    private suspend fun reconnect(built: Backend) {
+    private suspend fun reconnect(built: Backend, of: AccountCredentials) {
         var attempt = 0
-        while (backend === built && token.get() != null) {
-            mutableState.value = SessionState.Reconnecting(built, attempt)
+        while (backend === built && of.current() != null) {
             val check = SessionCheck.of(built)
             if (backend !== built) return
             when (check) {
-                is SessionCheck.Valid -> {
-                    profiles.put(check.profile)
-                    mutableState.value = SessionState.SignedIn(built, check.profile)
-                    return
-                }
-                SessionCheck.Rejected -> {
-                    expire()
-                    return
-                }
+                is SessionCheck.Valid -> return signedIn(built, of, check.profile)
+                SessionCheck.Rejected -> return rejected(of)
                 SessionCheck.Unknown -> {
                     attempt++
-                    mutableState.value = SessionState.Reconnecting(built, attempt)
+                    show(built, SessionState.Reconnecting(built, attempt))
                     withTimeoutOrNull(SessionCheck.retryDelayMillis(attempt)) { retryNow.receive() }
                 }
             }
@@ -134,17 +124,17 @@ class SessionManager(private val store: SecretStore) : AccessTokens, TokenRefres
 
     suspend fun configure(origin: String): DiscoveryResult {
         val result = discovery.discover(origin)
+        if (result !is DiscoveryResult.Compatible) return result
         val changing = mutableState.value as? SessionState.ChangingInstance
-        if (result is DiscoveryResult.Compatible && changing != null && store.get(KEY_API_BASE) == result.apiBase.toString()) {
+        val same = saved.apiBase() == result.apiBase
+        if (changing != null && same) {
             mutableState.value = changing.previous
             return result
         }
-        if (result is DiscoveryResult.Compatible) {
-            if (store.get(KEY_API_BASE) != result.apiBase.toString()) clearCredentials()
-            store.put(KEY_API_BASE, result.apiBase.toString())
-            store.put(KEY_INSTANCE, ApiJson.instance.encodeToString(InstanceDto.serializer(), result.instance))
-            mutableState.value = SessionState.SignedOut(build(result.apiBase, result.instance))
-        }
+        if (!same) forgetAccounts()
+        saved.put(result.apiBase, result.instance)
+        val built = activate(credentials("", result.apiBase), result.apiBase, result.instance)
+        mutableState.value = SessionState.SignedOut(built)
         return result
     }
 
@@ -155,23 +145,16 @@ class SessionManager(private val store: SecretStore) : AccessTokens, TokenRefres
 
     fun trustCertificate(info: CertificateInfo) {
         val pin = TlsPin(info.host, info.sha256)
-        store.put(KEY_TLS_PIN, "${pin.host}|${pin.sha256}")
+        saved.putPin(pin)
         pinTrust.update(pin)
     }
 
     fun trustedCertificate(): TlsPin? = pinTrust.pin()
 
     suspend fun forgetCertificate() {
-        store.remove(KEY_TLS_PIN)
+        saved.clearPin()
         pinTrust.update(null)
         changeInstance()
-    }
-
-    private fun loadPin(): TlsPin? {
-        val raw = store.get(KEY_TLS_PIN) ?: return null
-        val host = raw.substringBefore('|')
-        val sha = raw.substringAfter('|', "")
-        return if (host.isNotBlank() && sha.isNotBlank()) TlsPin(host, sha) else null
     }
 
     suspend fun login(email: String, password: String) = authenticate { it.auth.login(email, password) }
@@ -183,14 +166,28 @@ class SessionManager(private val store: SecretStore) : AccessTokens, TokenRefres
 
     suspend fun signInWithDevice(accessToken: String) = authenticate { accessToken }
 
+    // Only the account in use leaves this TV; the others stay signed in and are offered next.
     suspend fun signOut() {
+        val leaving = account ?: return
         val current = backend ?: return
         try {
             current.auth.logout()
         } catch (_: ApiException) {
         }
-        clearCredentials()
-        mutableState.value = SessionState.SignedOut(current)
+        leaving.forgetAll()
+        accounts.remove(leaving.slot)
+        if (accounts.all.value.isEmpty()) {
+            mutableState.value = SessionState.SignedOut(current)
+        } else {
+            askAgain()
+        }
+    }
+
+    // Whoever comes next says who they are, with no app of someone else below.
+    fun askAgain() {
+        val current = backend ?: return
+        backend = null
+        mutableState.value = SessionState.Choosing(current.apiBase, currentSlot = null, previous = null)
     }
 
     // Opens the setup screen without forgetting the current server: cancelling returns to it as it was.
@@ -205,89 +202,105 @@ class SessionManager(private val store: SecretStore) : AccessTokens, TokenRefres
     }
 
     suspend fun changeInstance() {
-        clearCredentials()
-        store.remove(KEY_API_BASE)
-        store.remove(KEY_INSTANCE)
-        backend = null
+        forgetAccounts()
+        saved.clear()
         mutableState.value = SessionState.Unconfigured
     }
 
-    override fun refreshBlocking(failedToken: String?): String? = synchronized(refreshLock) {
-        val existing = token.get()
-        if (existing != null && existing != failedToken) return existing
-        val apiBase = backend?.apiBase ?: return null
-        val request = Request.Builder()
-            .url(apiBase.resolve("auth/refresh") ?: return null)
-            .post("{}".toRequestBody(JSON))
-            .build()
-        var rejected = false
-        val fresh = try {
-            plainHttp.newCall(request).execute().use { response ->
-                rejected = response.code == 401 || response.code == 403
-                if (!response.isSuccessful) return@use null
-                ApiJson.instance.decodeFromString(SessionResponse.serializer(), response.body.string()).accessToken
-            }
-        } catch (_: IOException) {
-            null
+    fun startAccountChoice() {
+        val signedIn = mutableState.value as? SessionState.SignedIn ?: return
+        mutableState.value = SessionState.Choosing(signedIn.backend.apiBase, account?.slot, signedIn)
+    }
+
+    fun cancelAccountChoice() {
+        val choosing = mutableState.value as? SessionState.Choosing ?: return
+        mutableState.value = choosing.previous ?: return
+    }
+
+    suspend fun chooseAccount(slot: String) {
+        val choosing = mutableState.value as? SessionState.Choosing ?: return
+        val previous = choosing.previous
+        if (previous != null && slot == choosing.currentSlot) {
+            mutableState.value = previous
+            return
         }
-        if (fresh != null) storeToken(fresh) else if (rejected) expire()
-        fresh
+        val instance = saved.instance() ?: return
+        withContext(Dispatchers.IO) { enter(slot, choosing.apiBase, instance) }
+    }
+
+    fun startAdding() {
+        val choosing = mutableState.value as? SessionState.Choosing ?: return
+        val instance = saved.instance() ?: return
+        val adding = credentials(accounts.newSlot(), choosing.apiBase)
+        mutableState.value =
+            SessionState.Adding(Backend.of(choosing.apiBase, instance, adding, pinTrust), adding.slot, choosing)
+    }
+
+    fun cancelAdding() {
+        val adding = mutableState.value as? SessionState.Adding ?: return
+        mutableState.value = adding.choosing
+    }
+
+    fun nameAccount(name: String) {
+        account?.let { accounts.rename(it.slot, name) }
     }
 
     private suspend fun authenticate(obtain: suspend (Backend) -> String) {
-        val current = backend ?: error("Instance not configured")
-        val fresh = obtain(current)
-        storeToken(fresh)
-        val profile = current.api.me()
-        profiles.put(profile)
-        mutableState.value = SessionState.SignedIn(current, profile)
+        val adding = mutableState.value as? SessionState.Adding
+        val built = adding?.backend ?: backend ?: error("Instance not configured")
+        val target = adding?.let { credentials(it.slot, built.apiBase) } ?: account ?: error("Instance not configured")
+        target.store(obtain(built))
+        val profile = try {
+            built.api.me()
+        } catch (failure: ApiException) {
+            if (adding != null) target.forgetAll()
+            throw failure
+        }
+        if (adding != null && mutableState.value !== adding) return target.forgetAll()
+        accounts.all.value.filter { it.id == profile.id && it.slot != target.slot }.forEach { twin ->
+            credentials(twin.slot, built.apiBase).forgetAll()
+            accounts.remove(twin.slot)
+        }
+        account = target
+        backend = built
+        target.profile.put(profile)
+        accounts.remember(target.slot, profile)
+        mutableState.value = SessionState.SignedIn(built, profile)
     }
 
-    private fun build(apiBase: HttpUrl, instance: InstanceDto): Backend {
-        val authed = HttpClients.authenticated(apiBase.host, cookieJar, this, this, pinTrust)
-        val built = Backend(
-            apiBase = apiBase,
-            instance = instance,
-            auth = AuthApi(ApiClient(apiBase, plainHttp)),
-            api = TypeTypeApi(ApiClient(apiBase, authed)),
-            library = LibraryWriteApi(ApiClient(apiBase, authed)),
-            presence = PresenceApi(ApiClient(apiBase, authed)),
-            sabr = SabrApi(ApiClient(apiBase, authed)),
-            mediaHttp = HttpClients.media(apiBase.host, this, this, pinTrust),
-            watch = ServerWatch.health(apiBase, plainHttp),
-        )
+    private fun credentials(slot: String, apiBase: HttpUrl): AccountCredentials =
+        credentials.getOrPut(slot) { AccountCredentials(slot, store, pinTrust, apiBase, ::rejected) }
+
+    private fun activate(entering: AccountCredentials, apiBase: HttpUrl, instance: InstanceDto): Backend {
+        val built = Backend.of(apiBase, instance, entering, pinTrust)
+        account = entering
         backend = built
         return built
     }
 
-    private fun loadToken() {
-        if (tokenLoaded.compareAndSet(false, true)) token.compareAndSet(null, store.get(KEY_ACCESS))
+    private fun signedIn(built: Backend, of: AccountCredentials, profile: UserProfileDto) {
+        of.profile.put(profile)
+        accounts.remember(of.slot, profile)
+        show(built, SessionState.SignedIn(built, profile))
     }
 
-    private fun storeToken(value: String) {
-        token.set(value)
-        store.put(KEY_ACCESS, value)
+    private fun rejected(who: AccountCredentials) {
+        who.forgetSession()
+        val current = backend ?: return
+        if (who === account) show(current, SessionState.SignedOut(current, SignOutReason.Expired))
     }
 
-    private fun expire() {
-        token.set(null)
-        store.remove(KEY_ACCESS)
-        profiles.clear()
-        backend?.let { mutableState.value = SessionState.SignedOut(it, SignOutReason.Expired) }
+    private fun show(of: Backend, next: SessionState) {
+        mutableState.update { if (backend === of) it.withApp(next) else it }
     }
 
-    private fun clearCredentials() {
-        token.set(null)
-        store.remove(KEY_ACCESS)
-        profiles.clear()
-        cookieJar.clear()
-    }
-
-    private companion object {
-        const val KEY_API_BASE = "api_base"
-        const val KEY_INSTANCE = "instance"
-        const val KEY_ACCESS = "access_token"
-        const val KEY_TLS_PIN = "tls_pin"
-        val JSON = "application/json".toMediaType()
+    private fun forgetAccounts() {
+        saved.apiBase()?.let { apiBase ->
+            (accounts.all.value.map { it.slot } + "").distinct().forEach { credentials(it, apiBase).forgetAll() }
+        }
+        accounts.clear()
+        credentials.clear()
+        account = null
+        backend = null
     }
 }
