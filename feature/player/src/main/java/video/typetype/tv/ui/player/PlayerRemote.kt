@@ -16,7 +16,9 @@ internal fun RemotePlaybackEffect(player: Player, state: PlayerUiState, session:
             override val video = video?.let { RemoteVideo(it.id, it.title, it.channel.name, it.thumbnailUrl) }
             override val positionMs get() = state.positionMillis
             override val durationMs get() = if (state.isLive) 0L else state.durationMillis
-            override val playing get() = state.isPlaying
+            // Still playing while it loads: a pause sent right after a skip must pause, not play.
+            override val playing get() = player.playWhenReady &&
+                (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
 
             override fun play() = player.play()
 
