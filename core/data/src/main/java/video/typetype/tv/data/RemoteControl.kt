@@ -6,7 +6,7 @@ sealed interface RemoteCommand {
     data object Wake : RemoteCommand
     data class Seek(val positionMs: Long) : RemoteCommand
     data class Skip(val deltaMs: Long) : RemoteCommand
-    data class Open(val url: String) : RemoteCommand
+    data class Open(val url: String, val positionMs: Long? = null) : RemoteCommand
     data class Press(val key: RemoteKey) : RemoteCommand
     data class Type(val text: String) : RemoteCommand
     data class Rename(val name: String) : RemoteCommand
@@ -36,6 +36,9 @@ enum class RemoteScreen(val wire: String) {
     Player("player"),
     Settings("settings"),
     Screensaver("screensaver"),
+
+    // The app is closed; a video sent to this TV starts it.
+    Standby("standby"),
 }
 
 data class RemoteVideo(val url: String, val title: String, val channel: String, val thumbnailUrl: String?)

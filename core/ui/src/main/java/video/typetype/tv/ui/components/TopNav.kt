@@ -1,6 +1,5 @@
 package video.typetype.tv.ui.components
 
-import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -8,15 +7,12 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -26,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -36,9 +31,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,11 +40,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.decode.BitmapFactoryDecoder
-import coil3.gif.repeatCount
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import video.typetype.tv.resources.R
 import video.typetype.tv.ui.brand.BrandLogo
 import video.typetype.tv.data.AccountBadge
@@ -78,6 +66,7 @@ fun TopNav(
     updateVersion: String? = null,
     onUpdate: () -> Unit = {},
     hidden: Set<TopTab> = emptySet(),
+    onAccount: (() -> Unit)? = null,
 ) {
     TopNavLayout(
         modifier = modifier
@@ -107,7 +96,8 @@ fun TopNav(
         Row(
             modifier = Modifier
                 .focusProperties {
-                    enter = { selectedRequester }
+                    // Back from the buttons on the right, the nearest tab; from anywhere else, the open one.
+                    enter = { if (it == FocusDirection.Left) FocusRequester.Default else selectedRequester }
                     // Left from the first tab stays on it instead of dropping into the screen below.
                     exit = { if (it == FocusDirection.Left) FocusRequester.Cancel else FocusRequester.Default }
                 }
@@ -143,7 +133,17 @@ fun TopNav(
                     emphasized = true,
                 )
             }
-            Avatar(account, animated = LocalPerformance.current.animatedAvatar && LocalRemoteActivity.current.idle)
+            val animated = LocalPerformance.current.animatedAvatar && LocalRemoteActivity.current.idle
+            if (onAccount == null) {
+                Avatar(account, animated)
+            } else {
+                AccountButton(
+                    account = account,
+                    animated = animated,
+                    onClick = onAccount,
+                    modifier = Modifier.focusProperties { (cornerEntry ?: contentEntry)?.let { down = it } },
+                )
+            }
         }
     }
 }
@@ -228,46 +228,6 @@ private fun NavTab(
     }
 }
 
-@Composable
-private fun Avatar(account: AccountBadge, animated: Boolean, modifier: Modifier = Modifier) {
-    val description = account.name?.let { stringResource(R.string.profile_description, it) }
-        ?: stringResource(R.string.profile_description_anonymous)
-    Box(
-        modifier = modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(Palette.AccentDeep)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(account.initials, style = Type.Label.copy(color = Palette.AccentSoft))
-        account.imageUrl?.let { url ->
-            val context = LocalContext.current
-            val request = remember(url, animated) { avatarRequest(context, url, animated) }
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
 private val TOP_NAV_FADE = 28.dp
 private val TOP_NAV_GAP = 16.dp
 private const val TOP_NAV_SCRIM_ALPHA = 0.94f
-
-// The animated and still versions are cached under their own keys; each shows the other while it loads, so
-// switching between them, or coming back to a tab, never flashes the initials.
-private fun avatarRequest(context: Context, url: String, animated: Boolean): ImageRequest {
-    val animatedKey = "avatar-animated-$url"
-    val stillKey = "avatar-still-$url"
-    val builder = ImageRequest.Builder(context).data(url).crossfade(false)
-    return if (animated) {
-        builder.repeatCount(AVATAR_REPEAT_FOREVER).memoryCacheKey(animatedKey).placeholderMemoryCacheKey(stillKey).build()
-    } else {
-        builder.decoderFactory(BitmapFactoryDecoder.Factory()).memoryCacheKey(stillKey).placeholderMemoryCacheKey(animatedKey).build()
-    }
-}
-private const val AVATAR_REPEAT_FOREVER = -1

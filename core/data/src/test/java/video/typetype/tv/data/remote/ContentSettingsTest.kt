@@ -1,5 +1,6 @@
 package video.typetype.tv.data.remote
 
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -9,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import video.typetype.tv.data.dto.ServiceDto
 import video.typetype.tv.data.PluginService
+import video.typetype.tv.data.SettingActions
 import video.typetype.tv.data.SettingItem
 
 class ContentSettingsTest {
@@ -32,6 +34,22 @@ class ContentSettingsTest {
     fun turningAShowSwitchOffWritesTheHideFlag() {
         val patch = buildJsonObject { assertTrue(ContentSettings.write(this, "show-shorts", "false")) }
         assertEquals(JsonPrimitive(true), patch["hideShorts"])
+    }
+
+    @Test
+    fun musicOnHomeShowsOnlyWhenTheServerKnowsIt() {
+        fun ids(settings: JsonObject) = ContentSettings.group(settings, texts).items.map { it.id }
+        assertFalse("show-music" in ids(buildJsonObject { put("hideShorts", false) }))
+        assertTrue("show-music" in ids(buildJsonObject { put("hideMusicOnHome", false) }))
+        val patch = buildJsonObject { assertTrue(ContentSettings.write(this, "show-music", "false")) }
+        assertEquals(JsonPrimitive(true), patch["hideMusicOnHome"])
+    }
+
+    @Test
+    fun onlyTheSwitchesThatShapeTheHomeReloadIt() {
+        val shown = ContentSettings.group(buildJsonObject { put("hideMusicOnHome", false) }, texts).items.map { it.id }
+        val home = listOf("show-continue", "show-recommendations", "show-music", "show-shorts")
+        assertEquals(home, shown.filter(SettingActions::changesHome))
     }
 
     @Test

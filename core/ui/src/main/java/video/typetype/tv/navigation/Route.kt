@@ -28,8 +28,9 @@ sealed interface Route {
         val videoId: String,
         val continued: Boolean = false,
         val preview: Video? = null,
-        val fromStart: Boolean = false,
+        val startMs: Long? = null,
         val playlist: PlaylistQueue? = null,
+        val audioOnly: Boolean = false,
     ) : Route
 }
 

@@ -17,6 +17,8 @@ class RemoteRoutes(val queue: WatchQueue = WatchQueue()) {
     private var navigator by mutableStateOf<MockNavigator?>(null)
     private var search: SearchSession? = null
 
+    val ready: Boolean get() = navigator != null
+
     val screen: RemoteScreen get() = navigator?.current?.remoteScreen() ?: RemoteScreen.Home
 
     fun home() {
@@ -42,8 +44,14 @@ class RemoteRoutes(val queue: WatchQueue = WatchQueue()) {
         }
     }
 
-    fun open(url: String) {
-        navigator?.push(Route.Player(url))
+    // A video already playing moves to the new place instead of opening again on top of itself.
+    fun open(url: String, positionMs: Long? = null, playing: RemotePlayback? = null) {
+        if (positionMs != null && playing?.video?.url == url) {
+            playing.seekTo(positionMs)
+            playing.play()
+        } else {
+            navigator?.push(Route.Player(url, startMs = positionMs))
+        }
     }
 
     // With nothing playing, a queued video starts right away instead of waiting in a queue nobody sees.

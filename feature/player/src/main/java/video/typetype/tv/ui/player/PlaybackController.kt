@@ -22,6 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import video.typetype.tv.data.VideoTier
 import video.typetype.tv.resources.R
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.PlaybackSetup
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.ApiException
@@ -61,7 +62,7 @@ class PlaybackController(
     private val policy: RecoveryPolicy = RecoveryPolicy(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val main: CoroutineDispatcher = Dispatchers.Main.immediate,
-    fromStart: Boolean = false,
+    startMs: Long? = null,
 ) {
     var phase by mutableStateOf<PlaybackPhase>(PlaybackPhase.Opening)
         private set
@@ -83,7 +84,7 @@ class PlaybackController(
 
     private var audioTrack: String? = null
     private var setupLoaded = false
-    private var resumeFromMs: Long? = if (fromStart) 0L else null
+    private var resumeFromMs: Long? = startMs
     private var openedAtMs = 0L
     private var job: Job? = null
     private var inPlaceAttempts = 0
@@ -143,6 +144,8 @@ class PlaybackController(
         if (liveOverSabr) provider.liveSabrFailed(videoId)
         val verdict = error?.takeUnless { liveOverSabr }?.let { PlaybackFailureClassifier.classify(it) }
         if (verdict is PlaybackVerdict.Permanent && sessionMayBeLost(verdict.status)) {
+            // Only YouTube opens a session from the stream already read; the others hold addresses that expire.
+            setupLoaded = ContentSource.of(videoId) == ContentSource.YouTube
             phase = PlaybackPhase.Opening
             launch()
             return

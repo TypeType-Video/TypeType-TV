@@ -54,10 +54,10 @@ internal fun speedLabel(speedIndex: Int): String = "${SPEED_CHOICES[speedIndex]}
 internal val SPEED_CHOICES = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
 
 @Stable
-class PlayerChoices {
+class PlayerChoices(audioOnly: Boolean = false) {
     var captionIndex by mutableIntStateOf(UNSET)
     var speedIndex by mutableIntStateOf(UNSET)
-    var audioOnly by mutableStateOf(false)
+    var audioOnly by mutableStateOf(audioOnly)
     var statsOn by mutableStateOf(false)
     var chatOn by mutableStateOf(true)
 

@@ -15,6 +15,7 @@ fun interface AccessTokens {
 }
 
 fun interface TokenRefresher {
+    /** The new token, or null when the server ended the session. Throws an IOException when it could not tell. */
     fun refreshBlocking(failedToken: String?): String?
 }
 

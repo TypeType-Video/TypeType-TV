@@ -18,9 +18,13 @@ import video.typetype.tv.resources.R
 internal object ContentSettings {
     private class Shown(val id: String, val key: String, val titleRes: Int, val summaryRes: Int)
 
+    // A server before 1.25 does not know it: the switch would do nothing there.
+    private const val MUSIC = "hideMusicOnHome"
+
     private val shown = listOf(
         Shown("show-continue", "hideContinueWatching", R.string.settings_show_continue, R.string.settings_show_continue_summary),
         Shown("show-recommendations", "hideHomeRecommendations", R.string.settings_show_recommendations, R.string.settings_show_recommendations_summary),
+        Shown("show-music", MUSIC, R.string.settings_show_music, R.string.settings_show_music_summary),
         Shown("show-related", "hideRelatedVideos", R.string.settings_show_related, R.string.settings_show_related_summary),
         Shown("show-end-screens", "hideEndScreens", R.string.settings_show_end_screens, R.string.settings_show_end_screens_summary),
         Shown("show-comments", "hideComments", R.string.settings_show_comments, R.string.settings_show_comments_summary),
@@ -57,7 +61,8 @@ internal object ContentSettings {
                 wireValues = (sources + plugins).map { it.serviceId.toString() },
                 summaryRes = R.string.settings_search_service_summary,
             ),
-        ) + shown.map { SettingItem.Toggle(it.id, it.titleRes, it.summaryRes, !flag(it.key)) }
+        ) + shown.filter { it.key != MUSIC || settings?.containsKey(MUSIC) == true }
+            .map { SettingItem.Toggle(it.id, it.titleRes, it.summaryRes, !flag(it.key)) }
         return SettingsGroup("content", R.string.settings_group_content, items)
     }
 

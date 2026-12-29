@@ -34,7 +34,9 @@ data class UserProfileDto(
     val avatarUrl: String? = null,
     val avatarType: String? = null,
     val avatarCode: String? = null,
-)
+) {
+    val isGuest: Boolean get() = id.startsWith("guest")
+}
 
 @Serializable
 data class AccountDto(

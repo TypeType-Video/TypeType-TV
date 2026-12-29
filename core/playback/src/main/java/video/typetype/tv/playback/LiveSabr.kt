@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 class LiveSabr(
     private val codecs: CodecSupport,
     private val speed: MeasuredSpeed = MeasuredSpeed { null },
+    private val screen: ScreenHeight = ScreenHeight { null },
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private val refusedAt = ConcurrentHashMap<String, Long>()
@@ -18,8 +19,8 @@ class LiveSabr(
         if (stream == null || !stream.isLive || !FormatSelector.hasSabrFormats(stream)) return false
         val refused = refusedAt[key(videoUrl)]
         if (refused != null && clock() - refused < REFUSAL_MILLIS) return false
-        val wanted = maxHeight?.takeIf { it > HLS_LIVE_HEIGHT } ?: speed.autoHeight()
-        if (wanted != null && wanted <= HLS_LIVE_HEIGHT) return false
+        val wanted = QualityCap.effective(maxHeight, speed.autoHeight(), screen.lines())
+        if (wanted <= HLS_LIVE_HEIGHT) return false
         return FormatSelector.heights(stream, Int.MAX_VALUE, codecs).any { it > HLS_LIVE_HEIGHT }
     }
 

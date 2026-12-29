@@ -112,6 +112,8 @@ sealed interface SettingItem {
         @StringRes val titleRes: Int,
         @StringRes val summaryRes: Int,
         val defaultValue: Boolean,
+        // Shown before turning it on, when Android has to give its permission first.
+        @StringRes val permissionRes: Int? = null,
     ) : SettingItem
 
     data class Choice(
@@ -133,6 +135,7 @@ sealed interface SettingItem {
         override val id: String,
         @StringRes val titleRes: Int,
         @StringRes val summaryRes: Int,
+        val titleArg: String = "",
     ) : SettingItem
 
     data class Guide(
