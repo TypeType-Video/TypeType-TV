@@ -3,6 +3,7 @@ package video.typetype.tv.data.session
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -64,17 +65,17 @@ class AccountCredentials(
             .url(apiBase.resolve("auth/refresh") ?: return null)
             .post("{}".toRequestBody(JSON))
             .build()
-        var rejected = false
-        val fresh = try {
-            plainHttp.newCall(request).execute().use { response ->
-                rejected = response.code == 401 || response.code == 403
-                if (!response.isSuccessful) return@use null
+        val fresh = plainHttp.newCall(request).execute().use { response ->
+            // Only the server says a session is over, and it says so with a 401. Anything else is an outage or a firewall.
+            if (response.code == 401) return@use null
+            if (!response.isSuccessful) throw IOException("The session could not be renewed: HTTP ${response.code}")
+            try {
                 ApiJson.instance.decodeFromString(SessionResponse.serializer(), response.body.string()).accessToken
+            } catch (failure: SerializationException) {
+                throw IOException("The session could not be renewed", failure)
             }
-        } catch (_: IOException) {
-            null
         }
-        if (fresh != null) store(fresh) else if (rejected) onRejected(this)
+        if (fresh != null) store(fresh) else onRejected(this)
         fresh
     }
 
