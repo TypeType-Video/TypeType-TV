@@ -222,7 +222,7 @@ fun AppRoot(
                         onHidden = { sessions.home.remove(HiddenPlace.Subscriptions, it) },
                     )
                     Route.Live -> LiveScreen(repository = repository, session = sessions.live, onOpen = openDetail)
-                    Route.Settings -> SettingsScreen(repository, sessions.settings, onSettingsAction)
+                    Route.Settings -> SettingsScreen(repository, sessions.settings, onSettingsAction, onHomeChanged = sessions.home::refresh)
                     is Route.Detail -> DetailScreen(
                         videoId = route.videoId,
                         preview = route.preview,

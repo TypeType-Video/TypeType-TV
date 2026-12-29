@@ -3,6 +3,10 @@ package video.typetype.tv.data.session
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -24,11 +28,13 @@ class AccountCredentials(
     pinTrust: PinTrust,
     private val apiBase: HttpUrl,
     private val onRejected: (AccountCredentials) -> Unit,
+    private val time: TimeSource = TimeSource.Monotonic,
 ) : AccessTokens, TokenRefresher {
     private val secrets: SecretStore = if (slot.isEmpty()) store else SlotStore(store, slot)
     private val token = AtomicReference<String?>(null)
     private val loaded = AtomicBoolean(false)
     private val refreshLock = Any()
+    private var failedAt: TimeMark? = null
     val cookieJar = RefreshCookieJar(secrets)
     val plainHttp = HttpClients.plain(cookieJar, pinTrust)
     val profile = ProfileCache(secrets)
@@ -60,26 +66,37 @@ class AccountCredentials(
     override fun refreshBlocking(failedToken: String?): String? = synchronized(refreshLock) {
         val existing = token.get()
         if (existing != null && existing != failedToken) return existing
-        val request = Request.Builder()
-            .url(apiBase.resolve("auth/refresh") ?: return null)
-            .post("{}".toRequestBody(JSON))
-            .build()
-        var rejected = false
+        // Every request of a screen comes here while the token is out of date: during an outage, only one asks.
+        if (failedAt?.let { it.elapsedNow() < RENEWAL_PAUSE } == true) throw IOException("The session could not be renewed")
+        val url = apiBase.resolve("auth/refresh") ?: return null
         val fresh = try {
-            plainHttp.newCall(request).execute().use { response ->
-                rejected = response.code == 401 || response.code == 403
-                if (!response.isSuccessful) return@use null
-                ApiJson.instance.decodeFromString(SessionResponse.serializer(), response.body.string()).accessToken
-            }
-        } catch (_: IOException) {
-            null
+            renew(url)
+        } catch (failure: IOException) {
+            failedAt = time.markNow()
+            throw failure
         }
-        if (fresh != null) store(fresh) else if (rejected) onRejected(this)
+        failedAt = null
+        if (fresh != null) store(fresh) else onRejected(this)
         fresh
+    }
+
+    private fun renew(url: HttpUrl): String? {
+        val request = Request.Builder().url(url).post("{}".toRequestBody(JSON)).build()
+        return plainHttp.newCall(request).execute().use { response ->
+            // Only the server says a session is over, and it says so with a 401. Anything else is an outage or a firewall.
+            if (response.code == 401) return@use null
+            if (!response.isSuccessful) throw IOException("The session could not be renewed: HTTP ${response.code}")
+            try {
+                ApiJson.instance.decodeFromString(SessionResponse.serializer(), response.body.string()).accessToken
+            } catch (failure: SerializationException) {
+                throw IOException("The session could not be renewed", failure)
+            }
+        }
     }
 
     private companion object {
         const val KEY_ACCESS = "access_token"
+        val RENEWAL_PAUSE = 5.seconds
         val JSON = "application/json".toMediaType()
     }
 }

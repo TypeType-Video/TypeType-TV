@@ -166,6 +166,8 @@
     <string name="settings_show_continue_summary">The videos you started, at the top of Home.</string>
     <string name="settings_show_recommendations">Recommendations</string>
     <string name="settings_show_recommendations_summary">Suggested videos on Home.</string>
+    <string name="settings_show_music">Music on Home</string>
+    <string name="settings_show_music_summary">Off, Home stops suggesting music. It stays in search, your subscriptions and your playlists.</string>
     <string name="settings_show_related">More videos</string>
     <string name="settings_show_related_summary">Related videos on a video page and in the player.</string>
     <string name="settings_show_end_screens">End screens</string>
