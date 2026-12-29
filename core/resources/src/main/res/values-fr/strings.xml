@@ -218,6 +218,8 @@
     <string name="settings_show_continue_summary">Les vidéos commencées, en haut de l\'accueil.</string>
     <string name="settings_show_recommendations">Recommandations</string>
     <string name="settings_show_recommendations_summary">Vidéos suggérées sur l\'accueil.</string>
+    <string name="settings_show_music">Musique sur l\'accueil</string>
+    <string name="settings_show_music_summary">Désactivé, l\'accueil ne propose plus de musique. Elle reste dans la recherche, vos abonnements et vos playlists.</string>
     <string name="settings_show_related">Autres vidéos</string>
     <string name="settings_show_related_summary">Vidéos liées sur la page d\'une vidéo et dans le lecteur.</string>
     <string name="settings_show_end_screens">Écrans de fin</string>

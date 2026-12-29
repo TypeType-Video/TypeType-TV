@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.MovieFilter
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Science
@@ -71,6 +72,7 @@ internal fun SettingItem.icon(): ImageVector = when {
         "landing" -> Icons.Rounded.Home
         "show-continue" -> Icons.Rounded.Replay
         "show-recommendations" -> Icons.Rounded.AutoAwesome
+        "show-music" -> Icons.Rounded.MusicNote
         "show-related" -> Icons.Rounded.VideoLibrary
         "show-end-screens" -> Icons.Rounded.ViewQuilt
         "show-comments" -> Icons.Rounded.ChatBubbleOutline

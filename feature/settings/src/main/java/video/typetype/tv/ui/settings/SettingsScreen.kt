@@ -73,6 +73,7 @@ fun SettingsScreen(
     session: SettingsSession,
     onAction: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onHomeChanged: () -> Unit = {},
 ) {
     var loaded by remember { mutableStateOf<List<SettingsGroup>?>(null) }
     var failure by remember { mutableStateOf<UiMessage?>(null) }
@@ -86,6 +87,7 @@ fun SettingsScreen(
         scope.launch {
             try {
                 repository.updateSetting(change.id, change.value)
+                if (SettingActions.changesHome(change.id)) onHomeChanged()
             } catch (failure: java.io.IOException) {
                 change.revert()
             }

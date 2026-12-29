@@ -35,6 +35,7 @@ import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.PlaybackSetup
 import video.typetype.tv.data.CaptionStyles
 import video.typetype.tv.data.PresenceReport
+import video.typetype.tv.data.SettingActions
 import video.typetype.tv.data.StartupPreferences
 import video.typetype.tv.data.VideoActivity
 import video.typetype.tv.data.onInstance
@@ -211,6 +212,7 @@ class RemoteContentRepository(
         if (deviceSections.any { it.update(id, value) }) return
         settingsSource.update(api, id, value)
         userSettings.invalidate()
+        if (SettingActions.changesHome(id)) homeFeed.clear()
     }
 
     override suspend fun comments(videoUrl: String, page: String?): CommentsPage {
