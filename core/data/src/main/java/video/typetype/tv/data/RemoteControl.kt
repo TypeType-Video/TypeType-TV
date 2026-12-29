@@ -36,6 +36,9 @@ enum class RemoteScreen(val wire: String) {
     Player("player"),
     Settings("settings"),
     Screensaver("screensaver"),
+
+    // The app is closed; a video sent to this TV starts it.
+    Standby("standby"),
 }
 
 data class RemoteVideo(val url: String, val title: String, val channel: String, val thumbnailUrl: String?)

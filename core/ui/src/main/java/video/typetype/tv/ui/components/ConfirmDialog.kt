@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import video.typetype.tv.resources.R
@@ -38,6 +39,7 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    confirmIcon: ImageVector = Icons.Rounded.Block,
 ) {
     val cancel = remember { FocusRequester() }
     LaunchedEffect(Unit) { cancel.requestFocusWhenReady() }
@@ -63,7 +65,7 @@ fun ConfirmDialog(
                     emphasized = true,
                     modifier = Modifier.focusRequester(cancel),
                 )
-                PillButton(label = confirmLabel, icon = Icons.Rounded.Block, onClick = onConfirm)
+                PillButton(label = confirmLabel, icon = confirmIcon, onClick = onConfirm)
             }
         }
     }
