@@ -36,7 +36,7 @@ fun RemoteControlHost(
     val showing by rememberUpdatedState(screensaverShowing)
     val wake by rememberUpdatedState(onWake)
     LaunchedEffect(link, identity) {
-        link.commands(identity.deviceId) { identity.name.value }.collect { command ->
+        link.commands(identity.deviceId, { false }) { identity.name.value }.collect { command ->
             when (command) {
                 RemoteCommand.Play -> playback.current?.play()
                 RemoteCommand.Pause -> playback.current?.pause()

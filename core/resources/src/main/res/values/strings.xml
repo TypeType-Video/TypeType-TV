@@ -452,7 +452,11 @@
     <string name="settings_screensaver_style">Style</string>
     <string name="settings_group_remote">Phone remote</string>
     <string name="settings_remote_name">Name of this TV</string>
+    <string name="settings_standby">Open from another screen</string>
+    <string name="settings_standby_summary">A phone or a browser on your account can start TypeType on this TV, even when it is closed</string>
+    <string name="settings_standby_permission">Android needs your permission for this. On the next screen, find TypeType in the list and turn it on, then press Back.</string>
     <string name="settings_standby_continue">Continue</string>
+    <string name="settings_standby_notification">TypeType can be opened from your phone or browser</string>
     <string name="settings_remote_how">How to use it</string>
     <string name="settings_remote_how_summary">Control this TV from a phone</string>
     <string name="settings_remote_how_steps">1. Install TypeType for Android 1.14.0-beta.4 or newer on your phone.\n2. Sign in on the same server, with the same account as this TV.\n3. Tap the TV button in the TypeType phone app, then pick %1$s.</string>

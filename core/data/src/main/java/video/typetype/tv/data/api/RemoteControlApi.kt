@@ -9,8 +9,8 @@ import java.io.IOException
 class RemoteControlRefused(val status: Int) : IOException("Remote control refused with $status")
 
 class RemoteControlApi(private val client: ApiClient) {
-    fun commands(deviceId: String, name: String): Flow<SseEvent> {
-        val query = mapOf("deviceId" to deviceId, "name" to name)
+    fun commands(deviceId: String, name: String, standby: Boolean): Flow<SseEvent> {
+        val query = mapOf("deviceId" to deviceId, "name" to name, "standby" to "true".takeIf { standby })
         return client.events("remote/tv/commands", query) { RemoteControlRefused(it.code) }
     }
 

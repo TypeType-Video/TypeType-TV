@@ -47,7 +47,7 @@ class RemoteControlLinkTest {
     fun commandsArriveAndADroppedStreamReconnects() = runBlocking {
         server.enqueue(stream("event: hello\ndata: {}\n\n" + command("""{"kind":"key","key":"down"}""")))
         server.enqueue(stream("event: hello\ndata: {}\n\n" + command("""{"kind":"skip","skipMs":-10000}""")))
-        val commands = link.commands("tv-1234567890") { "Salon" }.take(2).toList()
+        val commands = link.commands("tv-1234567890", { false }) { "Salon" }.take(2).toList()
         assertEquals(listOf(RemoteCommand.Press(RemoteKey.Down), RemoteCommand.Skip(-10_000)), commands)
         assertEquals(listOf(1_000L), pauses)
         val first = server.takeRequest().requestUrl
@@ -59,7 +59,7 @@ class RemoteControlLinkTest {
     fun aRefusalWaitsTheLongestStep() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(409))
         server.enqueue(stream(command("""{"kind":"play"}""")))
-        assertEquals(listOf(RemoteCommand.Play), link.commands("tv-1234567890") { "Salon" }.take(1).toList())
+        assertEquals(listOf(RemoteCommand.Play), link.commands("tv-1234567890", { false }) { "Salon" }.take(1).toList())
         assertEquals(listOf(60_000L), pauses)
     }
 
@@ -73,7 +73,7 @@ class RemoteControlLinkTest {
         link = RemoteControlLink(RemoteControlApi(ApiClient(server.url("/api/"), OkHttpClient(), retry = RetryPolicy.NONE))) {
             seen += link.status.value
         }
-        link.commands("tv-1234567890") { "Salon" }.take(1).collect { seen += link.status.value }
+        link.commands("tv-1234567890", { false }) { "Salon" }.take(1).collect { seen += link.status.value }
         assertEquals(listOf(RemoteLinkStatus.Unsupported, RemoteLinkStatus.Refused, RemoteLinkStatus.Connected), seen)
         assertEquals(RemoteLinkStatus.Off, link.status.value)
     }
