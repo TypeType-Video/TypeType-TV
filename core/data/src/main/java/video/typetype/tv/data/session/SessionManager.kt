@@ -42,11 +42,11 @@ class SessionManager(private val store: SecretStore, private val askAtLaunch: ()
     val discovery = InstanceDiscovery(HttpClients.plain(CookieJar.NO_COOKIES, pinTrust))
     val accounts = KnownAccounts(store)
 
-    suspend fun restore() {
-        withContext(Dispatchers.IO) { restoreBlocking() }
+    suspend fun restore(ask: Boolean = askAtLaunch()) {
+        withContext(Dispatchers.IO) { restoreBlocking(ask) }
     }
 
-    private suspend fun restoreBlocking() {
+    private suspend fun restoreBlocking(ask: Boolean) {
         accounts.load()
         val apiBase = saved.apiBase()
         val instance = saved.instance()
@@ -55,7 +55,7 @@ class SessionManager(private val store: SecretStore, private val askAtLaunch: ()
             return
         }
         val known = accounts.all.value
-        if (known.size > 1 && askAtLaunch()) {
+        if (known.size > 1 && ask) {
             mutableState.value = SessionState.Choosing(apiBase, currentSlot = null, previous = null)
             return
         }
@@ -179,9 +179,15 @@ class SessionManager(private val store: SecretStore, private val askAtLaunch: ()
         if (accounts.all.value.isEmpty()) {
             mutableState.value = SessionState.SignedOut(current)
         } else {
-            backend = null
-            mutableState.value = SessionState.Choosing(current.apiBase, currentSlot = null, previous = null)
+            askAgain()
         }
+    }
+
+    // Whoever comes next says who they are, with no app of someone else below.
+    fun askAgain() {
+        val current = backend ?: return
+        backend = null
+        mutableState.value = SessionState.Choosing(current.apiBase, currentSlot = null, previous = null)
     }
 
     // Opens the setup screen without forgetting the current server: cancelling returns to it as it was.
