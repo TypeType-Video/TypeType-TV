@@ -52,6 +52,9 @@ import video.typetype.tv.ui.util.LocalScreenCovered
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 private const val HERO_ROTATION_MILLIS = 9_000L
+
+// A preview plays the whole video, so the rotation gives it a while instead of waiting for its end.
+private const val HERO_PREVIEW_MILLIS = 30_000L
 private const val BACKDROP_SETTLE_MILLIS = 260L
 private const val PENDING_SKELETON_SHELVES = 2
 
@@ -73,7 +76,7 @@ internal fun HomeLoaded(
     onPlay: (Video) -> Unit,
 ) {
     var focusedCard by remember { mutableStateOf<Video?>(null) }
-    var heroIndex by remember(content) { mutableIntStateOf(0) }
+    val heroIndex = session.heroIndex
     val hero = content.featured.getOrNull(heroIndex)
     val listState = rememberLazyListState()
     val playRequester = session.heroEntry
@@ -126,12 +129,12 @@ internal fun HomeLoaded(
             }
         }
     }
-    val heroInView = focusedCard == null && !previewPlaying && !LocalScreenCovered.current
-    LaunchedEffect(content, heroInView) {
-        while (heroInView && content.featured.size > 1) {
-            delay(HERO_ROTATION_MILLIS)
-            heroIndex = (heroIndex + 1) % content.featured.size
-        }
+    val heroInView = focusedCard == null && !LocalScreenCovered.current
+    // Keyed on the index too, so a video picked with the remote gets its full time.
+    LaunchedEffect(content, heroInView, previewPlaying, heroIndex) {
+        if (!heroInView || content.featured.size < 2) return@LaunchedEffect
+        delay(if (previewPlaying) HERO_PREVIEW_MILLIS else HERO_ROTATION_MILLIS)
+        session.stepHero(1)
     }
     LaunchedEffect(Unit) {
         if (restoreAnchor == null) {
@@ -179,6 +182,10 @@ internal fun HomeLoaded(
                         playRequester = playRequester,
                         onPlay = { onPlay(hero) },
                         onOpen = { onOpen(hero) },
+                        onStep = { step ->
+                            session.stepHero(step)
+                            content.featured.getOrNull(session.heroIndex)?.let { prewarm?.focus(it) }
+                        },
                         onFocusHero = {
                             focusedCard = null
                             focusedShelf = -1

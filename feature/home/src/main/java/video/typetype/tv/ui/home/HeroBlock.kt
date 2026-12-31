@@ -27,6 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import video.typetype.tv.resources.R
@@ -52,6 +57,7 @@ fun HeroBlock(
     playRequester: FocusRequester,
     onPlay: () -> Unit,
     onOpen: () -> Unit,
+    onStep: (Int) -> Unit,
     onFocusHero: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -112,17 +118,25 @@ fun HeroBlock(
                 icon = Icons.Rounded.PlayArrow,
                 onClick = onPlay,
                 emphasized = true,
-                modifier = Modifier.focusRequester(playRequester),
+                modifier = Modifier.focusRequester(playRequester).stepOn(Key.DirectionLeft, count) { onStep(-1) },
                 onFocused = onFocusHero,
             )
             PillButton(
                 label = stringResource(R.string.home_more_info),
                 icon = Icons.Rounded.Info,
                 onClick = onOpen,
+                modifier = Modifier.stepOn(Key.DirectionRight, count) { onStep(1) },
                 onFocused = onFocusHero,
             )
         }
     }
+}
+
+// Past the outer buttons, Left and Right change the featured video. A held key steps once, so it does not race through.
+private fun Modifier.stepOn(key: Key, count: Int, onStep: () -> Unit): Modifier = onKeyEvent { event ->
+    if (count < 2 || event.key != key || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+    if (event.nativeKeyEvent.repeatCount == 0) onStep()
+    true
 }
 
 @Composable
