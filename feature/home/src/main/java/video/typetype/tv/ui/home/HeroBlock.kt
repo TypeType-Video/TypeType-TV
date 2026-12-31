@@ -55,6 +55,7 @@ fun HeroBlock(
     index: Int,
     count: Int,
     playRequester: FocusRequester,
+    moreInfoRequester: FocusRequester,
     onPlay: () -> Unit,
     onOpen: () -> Unit,
     onStep: (Int) -> Unit,
@@ -118,23 +119,24 @@ fun HeroBlock(
                 icon = Icons.Rounded.PlayArrow,
                 onClick = onPlay,
                 emphasized = true,
-                modifier = Modifier.focusRequester(playRequester).stepOn(Key.DirectionLeft, count) { onStep(-1) },
+                modifier = Modifier.focusRequester(playRequester).stepOn(Key.DirectionLeft) { onStep(-1) },
                 onFocused = onFocusHero,
             )
             PillButton(
                 label = stringResource(R.string.home_more_info),
                 icon = Icons.Rounded.Info,
                 onClick = onOpen,
-                modifier = Modifier.stepOn(Key.DirectionRight, count) { onStep(1) },
+                modifier = Modifier.focusRequester(moreInfoRequester).stepOn(Key.DirectionRight) { onStep(1) },
                 onFocused = onFocusHero,
             )
         }
     }
 }
 
-// Past the outer buttons, Left and Right change the featured video. A held key steps once, so it does not race through.
-private fun Modifier.stepOn(key: Key, count: Int, onStep: () -> Unit): Modifier = onKeyEvent { event ->
-    if (count < 2 || event.key != key || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+// Past the outer buttons, Left and Right step through the featured videos. A held key steps once, so it does not race
+// through.
+private fun Modifier.stepOn(key: Key, onStep: () -> Unit): Modifier = onKeyEvent { event ->
+    if (event.key != key || event.type != KeyEventType.KeyDown) return@onKeyEvent false
     if (event.nativeKeyEvent.repeatCount == 0) onStep()
     true
 }

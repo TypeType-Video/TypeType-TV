@@ -42,6 +42,8 @@ class HeroRotationTest {
 
     private val moreInfo get() = rule.onAllNodes(hasText("More info")).onFirst()
 
+    private val refresh get() = rule.onAllNodes(hasText("Refresh")).onFirst()
+
     private fun showHome(previews: VideoPreviews?) {
         rule.setContent {
             CompositionLocalProvider(LocalVideoPreviews provides previews) {
@@ -73,21 +75,37 @@ class HeroRotationTest {
     }
 
     @Test
-    fun leftAndRightPastTheButtonsChangeTheFeaturedVideo() {
+    fun rightStepsToTheLastFeaturedVideoAndThenToRefresh() {
         showHome(previews = null)
         rule.mainClock.autoAdvance = true
         val featured = checkNotNull(session.content).featured
-        play.performKeyInput { pressKey(Key.DirectionLeft) }
-        rule.runOnIdle { assertEquals(featured.lastIndex, session.heroIndex) }
-        play.assertIsFocused()
         play.performKeyInput { pressKey(Key.DirectionRight) }
         moreInfo.assertIsFocused()
-        rule.runOnIdle { assertEquals(featured.lastIndex, session.heroIndex) }
-        moreInfo.performKeyInput { pressKey(Key.DirectionRight) }
-        moreInfo.performKeyInput { pressKey(Key.DirectionRight) }
-        rule.runOnIdle { assertEquals(1, session.heroIndex) }
-        moreInfo.assertIsFocused()
+        for (index in 1..featured.lastIndex) {
+            moreInfo.performKeyInput { pressKey(Key.DirectionRight) }
+            rule.runOnIdle { assertEquals(index, session.heroIndex) }
+            moreInfo.assertIsFocused()
+        }
         moreInfo.performKeyInput { pressKey(Key.DirectionCenter) }
-        rule.runOnIdle { assertEquals(listOf(featured[1]), opened) }
+        rule.runOnIdle { assertEquals(listOf(featured.last()), opened) }
+        moreInfo.performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
+        refresh.assertIsFocused()
+        assertEquals(featured.lastIndex, session.heroIndex)
+        refresh.performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
+        moreInfo.assertIsFocused()
+    }
+
+    @Test
+    fun leftStepsBackAndStopsAtTheFirstFeaturedVideo() {
+        showHome(previews = null)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { session.stepHero(1) }
+        play.performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.runOnIdle { assertEquals(0, session.heroIndex) }
+        play.performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.runOnIdle { assertEquals(0, session.heroIndex) }
+        play.assertIsFocused()
     }
 }

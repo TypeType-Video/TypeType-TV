@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -80,6 +81,8 @@ internal fun HomeLoaded(
     val hero = content.featured.getOrNull(heroIndex)
     val listState = rememberLazyListState()
     val playRequester = session.heroEntry
+    val moreInfoRequester = remember { FocusRequester() }
+    val refreshEntry = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val prewarm = LocalStreamPrewarm.current
     val restoreAnchor = remember { session.anchor }
@@ -180,11 +183,18 @@ internal fun HomeLoaded(
                         index = heroIndex,
                         count = content.featured.size,
                         playRequester = playRequester,
+                        moreInfoRequester = moreInfoRequester,
                         onPlay = { onPlay(hero) },
                         onOpen = { onOpen(hero) },
+                        // Right goes on to the refresh button after the last video; Left stops at the first.
                         onStep = { step ->
-                            session.stepHero(step)
-                            content.featured.getOrNull(session.heroIndex)?.let { prewarm?.focus(it) }
+                            val next = content.featured.getOrNull(session.heroIndex + step)
+                            if (next != null) {
+                                session.stepHero(step)
+                                prewarm?.focus(next)
+                            } else if (step > 0) {
+                                scope.launch { refreshEntry.requestFocusWhenReady() }
+                            }
                         },
                         onFocusHero = {
                             focusedCard = null
@@ -252,7 +262,9 @@ internal fun HomeLoaded(
                 chosen = chosen,
                 onToggle = onToggle,
                 entry = session.servicesEntry,
+                refreshEntry = refreshEntry,
                 below = playRequester,
+                before = if (hero == null) FocusRequester.Default else moreInfoRequester,
                 refreshing = session.reloading,
                 onRefresh = session::refresh,
             )
