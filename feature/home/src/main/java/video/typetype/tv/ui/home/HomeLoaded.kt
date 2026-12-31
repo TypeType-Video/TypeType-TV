@@ -50,6 +50,7 @@ import video.typetype.tv.ui.components.LocalStreamPrewarm
 import video.typetype.tv.ui.components.ShelfRow
 import video.typetype.tv.ui.components.ShelfSkeleton
 import video.typetype.tv.ui.util.LocalScreenCovered
+import video.typetype.tv.ui.util.bringWholeIntoView
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 private const val HERO_ROTATION_MILLIS = 9_000L
@@ -202,7 +203,7 @@ internal fun HomeLoaded(
                             prewarm?.focus(hero)
                             scrollToHero = scope.launch { listState.animateScrollToItem(0) }
                         },
-                        modifier = Modifier.padding(bottom = 6.dp).graphicsLayer { alpha = rowsAlpha },
+                        modifier = Modifier.bringWholeIntoView().padding(bottom = 6.dp).graphicsLayer { alpha = rowsAlpha },
                     )
                 }
             }
