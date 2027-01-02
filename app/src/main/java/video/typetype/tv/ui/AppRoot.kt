@@ -2,13 +2,7 @@ package video.typetype.tv.ui
 
 import video.typetype.tv.ui.live.LiveScreen
 import androidx.activity.compose.BackHandler
-import android.view.KeyEvent as AndroidKeyEvent
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -32,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import video.typetype.tv.data.AccountBadge
 import video.typetype.tv.data.ContentRepository
-import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.device.HomeServices
 import video.typetype.tv.data.device.LiveServices
 import video.typetype.tv.data.Video
@@ -76,14 +69,12 @@ import video.typetype.tv.ui.components.PlaybackPreload
 import video.typetype.tv.ui.components.LocalPlaybackPreload
 import video.typetype.tv.playback.PlaybackPreloader
 import video.typetype.tv.ui.util.LocalPerformance
-import video.typetype.tv.ui.util.tryLoad
 import video.typetype.tv.data.device.Performance
 import video.typetype.tv.ui.player.MutedPreview
 import video.typetype.tv.ui.components.StreamPrewarm
 import video.typetype.tv.ui.util.RemoteActivity
 import video.typetype.tv.ui.util.SettleRemote
 import video.typetype.tv.ui.util.LocalRemoteActivity
-import android.os.SystemClock
 
 @Composable
 fun AppRoot(
@@ -110,41 +101,17 @@ fun AppRoot(
     }
     ApplyStartupPreferences(repository, sessions, navigator)
     val lives by liveServices.available.collectAsState()
-    LaunchedEffect(repository) {
-        val twitch = listOfNotNull(ContentSource.Twitch.takeIf { repository.twitchAccount != null })
-        liveServices.offer(twitch)
-        tryLoad({}) { repository.homePluginServices() }?.let { liveServices.offer(twitch + it) }
-    }
+    OfferLiveServices(repository, liveServices)
     BackHandler(enabled = navigator.canPop()) { navigator.pop() }
     // On a tab, the first Back takes the focus up to the tabs, as on YouTube's TV app; only the next one leaves.
     val navEntry = remember { FocusRequester() }
     var navFocused by remember { mutableStateOf(false) }
     BackHandler(enabled = activeTab != null && !navigator.canPop() && !navFocused) { navEntry.requestFocus() }
-    val focusManager = LocalFocusManager.current
     val remote = remember { RemoteActivity() }
     SettleRemote(remote)
-    val appKeys = Modifier.onPreviewKeyEvent { event ->
-        val code = event.nativeKeyEvent.keyCode
-        val fresh = event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0
-        if (event.type == KeyEventType.KeyDown) remote.keyPressed(SystemClock.uptimeMillis())
-        when {
-            // The remote's search or microphone key, from any screen: the search opens listening.
-            code == AndroidKeyEvent.KEYCODE_SEARCH -> {
-                if (fresh) {
-                    sessions.search.voiceRequested = true
-                    navigator.selectTab(Route.Search)
-                }
-                true
-            }
-            code in PAGE_KEYS && navigator.current !is Route.Player -> {
-                if (event.type == KeyEventType.KeyDown) {
-                    val direction = if (code in PAGE_DOWN_KEYS) FocusDirection.Down else FocusDirection.Up
-                    repeat(PAGE_STEPS) { focusManager.moveFocus(direction) }
-                }
-                true
-            }
-            else -> false
-        }
+    val appKeys = Modifier.appKeys(remote, paging = navigator.current !is Route.Player) {
+        sessions.search.voiceRequested = true
+        navigator.selectTab(Route.Search)
     }
     val openDetail: (Video) -> Unit = { navigator.push(Route.Detail(it.id, it)) }
     val openInPlaylist: (Video, PlaylistQueue?) -> Unit = { video, queue -> navigator.push(Route.Detail(video.id, video, queue)) }
