@@ -127,6 +127,8 @@ class RemoteContentRepository(
         TwitchShelves(repository, link = { twitchAccount?.status() }, filter = filter, texts = texts)
     }
 
+    private val pluginLives = PluginLiveShelves(api, plugins::home, filter, branding, texts)
+
     override val searchSources: List<ContentSource>
         get() = if (twitchContent != null) ContentSource.entries else ContentSource.extractors
 
@@ -262,7 +264,7 @@ class RemoteContentRepository(
 
     override suspend fun liveTab(): LiveContent = twitchShelves?.load() ?: LiveContent(emptyList())
 
-    override suspend fun liveShelf(id: String): Shelf? = twitchShelves?.categoryRow(id)
+    override suspend fun liveShelf(id: String): Shelf? = pluginLives.load(id) ?: twitchShelves?.categoryRow(id)
 
     override fun liveChat(videoUrl: String): Flow<LiveChatEvent> =
         TwitchUrls.channelLogin(videoUrl)?.let(twitchChat::events) ?: liveChat.events(videoUrl)

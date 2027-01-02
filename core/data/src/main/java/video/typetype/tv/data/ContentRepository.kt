@@ -76,7 +76,7 @@ interface ContentRepository : VideoActivityRepository, PresenceSink, Subscriptio
 
     suspend fun liveTab(): LiveContent = LiveContent(emptyList())
 
-    // One of the rows LiveContent.later names, or null when it has nothing to show.
+    // One of the rows LiveContent.later names or the row of a plugin service, or null when it has nothing to show.
     suspend fun liveShelf(id: String): Shelf? = null
 
     // Videos or Live; the Playlists tab has its own call below. A query searches the channel's videos instead.
