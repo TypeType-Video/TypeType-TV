@@ -38,5 +38,10 @@ class LaterRows {
         }
     }
 
+    // Lets a row that had nothing to show be asked for again.
+    fun retry(id: String) {
+        if (rows[id] == LaterRow.Empty) rows.remove(id)
+    }
+
     fun clear() = rows.clear()
 }

@@ -386,6 +386,8 @@
     <string name="shelf_recommended_niconico">Recommandé sur NicoNico</string>
     <string name="shelf_twitch_live">En direct sur Twitch</string>
     <string name="shelf_live_service">En direct sur %1$s</string>
+    <string name="live_services_menu">Services dans l\'onglet Live : %1$s</string>
+    <string name="live_service_toggle">%1$s dans l\'onglet Live</string>
     <string name="shelf_twitch_followed">Suivis sur Twitch</string>
     <string name="shelf_twitch_replays">Rediffusions des chaînes suivies</string>
     <string name="shelf_shorts">Shorts</string>

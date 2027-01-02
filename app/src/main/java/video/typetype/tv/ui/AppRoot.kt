@@ -32,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import video.typetype.tv.data.AccountBadge
 import video.typetype.tv.data.ContentRepository
+import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.device.HomeServices
+import video.typetype.tv.data.device.LiveServices
 import video.typetype.tv.data.Video
 import video.typetype.tv.data.net.Connectivity
 import video.typetype.tv.navigation.MockNavigator
@@ -74,6 +76,7 @@ import video.typetype.tv.ui.components.PlaybackPreload
 import video.typetype.tv.ui.components.LocalPlaybackPreload
 import video.typetype.tv.playback.PlaybackPreloader
 import video.typetype.tv.ui.util.LocalPerformance
+import video.typetype.tv.ui.util.tryLoad
 import video.typetype.tv.data.device.Performance
 import video.typetype.tv.ui.player.MutedPreview
 import video.typetype.tv.ui.components.StreamPrewarm
@@ -93,6 +96,7 @@ fun AppRoot(
     performance: Performance = Performance(),
     updates: UpdateController,
     homeServices: HomeServices,
+    liveServices: LiveServices,
     remoteRoutes: RemoteRoutes? = null,
 ) {
     val navigator = remember { MockNavigator() }
@@ -105,6 +109,12 @@ fun AppRoot(
         if (activeTab != null) lastTab = activeTab
     }
     ApplyStartupPreferences(repository, sessions, navigator)
+    val lives by liveServices.available.collectAsState()
+    LaunchedEffect(repository) {
+        val twitch = listOfNotNull(ContentSource.Twitch.takeIf { repository.twitchAccount != null })
+        liveServices.offer(twitch)
+        tryLoad({}) { repository.homePluginServices() }?.let { liveServices.offer(twitch + it) }
+    }
     BackHandler(enabled = navigator.canPop()) { navigator.pop() }
     // On a tab, the first Back takes the focus up to the tabs, as on YouTube's TV app; only the next one leaves.
     val navEntry = remember { FocusRequester() }
@@ -221,7 +231,7 @@ fun AppRoot(
                         onOpen = openDetail,
                         onHidden = { sessions.home.remove(HiddenPlace.Subscriptions, it) },
                     )
-                    Route.Live -> LiveScreen(repository = repository, session = sessions.live, onOpen = openDetail)
+                    Route.Live -> LiveScreen(repository = repository, session = sessions.live, services = liveServices, onOpen = openDetail)
                     Route.Settings -> SettingsScreen(repository, sessions.settings, onSettingsAction, onHomeChanged = sessions.home::refresh)
                     is Route.Detail -> DetailScreen(
                         videoId = route.videoId,
@@ -283,7 +293,7 @@ fun AppRoot(
                             .background(Palette.NavScrim),
                     )
                     TopNav(
-                        hidden = if (repository.twitchAccount == null) setOf(TopTab.Live) else emptySet(),
+                        hidden = if (repository.twitchAccount == null && lives.isEmpty()) setOf(TopTab.Live) else emptySet(),
                         selected = activeTab ?: lastTab,
                         onSelect = {
                             sessions.home.anchor = null
@@ -299,7 +309,11 @@ fun AppRoot(
                             TopTab.Live -> sessions.live.rowsEntry
                             else -> null
                         },
-                        cornerEntry = sessions.home.servicesEntry.takeIf { activeTab == TopTab.Home },
+                        cornerEntry = when (activeTab) {
+                            TopTab.Home -> sessions.home.servicesEntry
+                            TopTab.Live -> sessions.live.servicesEntry.takeIf { sessions.live.servicesShown }
+                            else -> null
+                        },
                         navEntry = navEntry,
                         onNavFocusChange = { navFocused = it },
                         updateVersion = updateState.offer?.target?.version?.toString(),
