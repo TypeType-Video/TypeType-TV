@@ -18,6 +18,7 @@ import video.typetype.tv.data.device.PerformanceSettings
 import video.typetype.tv.data.device.PreferencesDeviceStore
 import video.typetype.tv.data.device.RemoteIdentity
 import video.typetype.tv.data.device.HomeServices
+import video.typetype.tv.data.device.LiveServices
 import video.typetype.tv.data.device.ScreensaverSettings
 import video.typetype.tv.data.device.UpdateSettings
 import video.typetype.tv.data.dto.UserProfileDto
@@ -73,6 +74,7 @@ class AppContainer(context: Context) {
     val interfaceSettings by lazy { InterfaceSettings(PreferencesDeviceStore(appContext)) }
     private val accountSettings by lazy { AccountSettings(PreferencesDeviceStore(appContext), session.accounts) }
     val homeServices by lazy { HomeServices(PreferencesDeviceStore(appContext)) }
+    val liveServices by lazy { LiveServices(PreferencesDeviceStore(appContext)) }
     val remoteIdentity by lazy {
         RemoteIdentity(PreferencesDeviceStore(appContext)) {
             Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL

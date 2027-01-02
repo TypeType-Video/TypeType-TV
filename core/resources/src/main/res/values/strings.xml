@@ -344,7 +344,9 @@
     <string name="shelf_twitch_followed">Followed on Twitch</string>
     <string name="shelf_twitch_replays">Past broadcasts of followed channels</string>
     <string name="nav_live">Live</string>
-    <string name="live_tab_empty">Twitch has nothing to show right now.</string>
+    <string name="live_tab_empty">Nothing is live right now.</string>
+    <string name="live_services_menu">Services on the Live tab: %1$s</string>
+    <string name="live_service_toggle">%1$s on the Live tab</string>
     <string name="shelf_live_service">Live on %1$s</string>
     <string name="channel_follow">Follow</string>
     <string name="channel_following">Following</string>

@@ -24,6 +24,8 @@ import video.typetype.tv.data.ContentRepository
 import video.typetype.tv.data.ContentSource
 import video.typetype.tv.data.LiveContent
 import video.typetype.tv.data.MockContentRepository
+import video.typetype.tv.data.device.LiveServices
+import video.typetype.tv.data.device.MemoryDeviceStore
 import video.typetype.tv.navigation.TopTab
 import video.typetype.tv.ui.components.TopNav
 import video.typetype.tv.ui.library.LibraryScreen
@@ -99,7 +101,8 @@ class NavDownFromEveryTabTest {
             override suspend fun liveTab() = LiveContent(repository.home(ContentSource.extractors.toSet()).shelves)
         }
         val session = LiveSession()
-        assertDownLeavesTheBar("Live", TopTab.Live, session.rowsEntry, ready = { session.content != null }) { LiveScreen(live, session, onOpen = {}) }
+        val services = LiveServices(MemoryDeviceStore()).apply { offer(listOf(ContentSource.Twitch)) }
+        assertDownLeavesTheBar("Live", TopTab.Live, session.rowsEntry, ready = { session.content != null }) { LiveScreen(live, session, services, onOpen = {}) }
     }
 
     @Test
