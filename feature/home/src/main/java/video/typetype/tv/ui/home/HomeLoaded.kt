@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -49,9 +50,13 @@ import video.typetype.tv.ui.components.LocalStreamPrewarm
 import video.typetype.tv.ui.components.ShelfRow
 import video.typetype.tv.ui.components.ShelfSkeleton
 import video.typetype.tv.ui.util.LocalScreenCovered
+import video.typetype.tv.ui.util.bringWholeIntoView
 import video.typetype.tv.ui.util.requestFocusWhenReady
 
 private const val HERO_ROTATION_MILLIS = 9_000L
+
+// A preview plays the whole video, so the rotation gives it a while instead of waiting for its end.
+private const val HERO_PREVIEW_MILLIS = 30_000L
 private const val BACKDROP_SETTLE_MILLIS = 260L
 private const val PENDING_SKELETON_SHELVES = 2
 
@@ -73,10 +78,12 @@ internal fun HomeLoaded(
     onPlay: (Video) -> Unit,
 ) {
     var focusedCard by remember { mutableStateOf<Video?>(null) }
-    var heroIndex by remember(content) { mutableIntStateOf(0) }
+    val heroIndex = session.heroIndex
     val hero = content.featured.getOrNull(heroIndex)
     val listState = rememberLazyListState()
     val playRequester = session.heroEntry
+    val moreInfoRequester = remember { FocusRequester() }
+    val refreshEntry = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val prewarm = LocalStreamPrewarm.current
     val restoreAnchor = remember { session.anchor }
@@ -126,12 +133,12 @@ internal fun HomeLoaded(
             }
         }
     }
-    val heroInView = focusedCard == null && !previewPlaying && !LocalScreenCovered.current
-    LaunchedEffect(content, heroInView) {
-        while (heroInView && content.featured.size > 1) {
-            delay(HERO_ROTATION_MILLIS)
-            heroIndex = (heroIndex + 1) % content.featured.size
-        }
+    val heroInView = focusedCard == null && !LocalScreenCovered.current
+    // Keyed on the index too, so a video picked with the remote gets its full time.
+    LaunchedEffect(content, heroInView, previewPlaying, heroIndex) {
+        if (!heroInView || content.featured.size < 2) return@LaunchedEffect
+        delay(if (previewPlaying) HERO_PREVIEW_MILLIS else HERO_ROTATION_MILLIS)
+        session.stepHero(1)
     }
     LaunchedEffect(Unit) {
         if (restoreAnchor == null) {
@@ -177,15 +184,26 @@ internal fun HomeLoaded(
                         index = heroIndex,
                         count = content.featured.size,
                         playRequester = playRequester,
+                        moreInfoRequester = moreInfoRequester,
                         onPlay = { onPlay(hero) },
                         onOpen = { onOpen(hero) },
+                        // Right goes on to the refresh button after the last video; Left stops at the first.
+                        onStep = { step ->
+                            val next = content.featured.getOrNull(session.heroIndex + step)
+                            if (next != null) {
+                                session.stepHero(step)
+                                prewarm?.focus(next)
+                            } else if (step > 0) {
+                                scope.launch { refreshEntry.requestFocusWhenReady() }
+                            }
+                        },
                         onFocusHero = {
                             focusedCard = null
                             focusedShelf = -1
                             prewarm?.focus(hero)
                             scrollToHero = scope.launch { listState.animateScrollToItem(0) }
                         },
-                        modifier = Modifier.padding(bottom = 6.dp).graphicsLayer { alpha = rowsAlpha },
+                        modifier = Modifier.bringWholeIntoView().padding(bottom = 6.dp).graphicsLayer { alpha = rowsAlpha },
                     )
                 }
             }
@@ -245,7 +263,9 @@ internal fun HomeLoaded(
                 chosen = chosen,
                 onToggle = onToggle,
                 entry = session.servicesEntry,
+                refreshEntry = refreshEntry,
                 below = playRequester,
+                before = if (hero == null) FocusRequester.Default else moreInfoRequester,
                 refreshing = session.reloading,
                 onRefresh = session::refresh,
             )
