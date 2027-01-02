@@ -284,6 +284,9 @@
     <string name="settings_twitch_account">Compte Twitch</string>
     <string name="settings_twitch_link">Connecter Twitch</string>
     <string name="settings_twitch_link_summary">Affiche un code à confirmer sur twitch.tv/activate depuis votre téléphone</string>
+    <string name="settings_twitch_relink">Reconnecter Twitch</string>
+    <string name="settings_twitch_relink_summary">Twitch a déconnecté ce compte. Reconnectez-le pour retrouver vos directs.</string>
+    <string name="live_twitch_refused">Twitch a déconnecté votre compte. Reconnectez-le dans Réglages, Twitch.</string>
     <string name="settings_twitch_unlink">Déconnecter Twitch</string>
     <string name="settings_twitch_unlink_summary">TypeType oublie son accès à votre compte Twitch</string>
     <string name="settings_certificate">Certificat</string>

@@ -2,8 +2,10 @@ package video.typetype.tv.ui.live
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -61,7 +63,10 @@ fun LiveScreen(repository: ContentRepository, session: LiveSession, onOpen: (Vid
     var failure by remember { mutableStateOf<UiMessage?>(null) }
     var attempt by remember { mutableStateOf(0) }
     LaunchedEffect(repository, attempt) {
-        if (session.content == null) session.content = tryLoad({ failure = it }) { repository.liveTab() }
+        // A refused link is asked about again: it may have been renewed in the settings since.
+        if (session.content?.linkRefused != false) {
+            session.content = tryLoad({ failure = it }) { repository.liveTab() } ?: session.content
+        }
     }
     val content = session.content
     Box(Modifier.fillMaxSize()) {
@@ -125,7 +130,22 @@ private fun LiveRows(content: LiveContent, session: LiveSession, repository: Con
         contentPadding = PaddingValues(top = Dimens.TabContentTop, bottom = 56.dp),
         verticalArrangement = Arrangement.spacedBy(Dimens.RowGap),
     ) {
-        itemsIndexed(content.shelves, key = { _, shelf -> shelf.id }) { index, shelf -> row(index, shelf) }
+        itemsIndexed(content.shelves, key = { _, shelf -> shelf.id }) { index, shelf ->
+            if (index == 0 && content.linkRefused) {
+                // Inside the first row, so the rows keep the numbers the screen comes back to.
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.RowGap)) {
+                    TextLabel(
+                        text = stringResource(R.string.live_twitch_refused),
+                        style = Type.Body,
+                        maxLines = 2,
+                        modifier = Modifier.padding(start = Dimens.SafeStart, end = Dimens.SafeEnd),
+                    )
+                    row(index, shelf)
+                }
+            } else {
+                row(index, shelf)
+            }
+        }
         itemsIndexed(later, key = { _, id -> id }) { index, id ->
             when (val state = session.later.state(id)) {
                 is LaterRow.Ready -> row(content.shelves.size + index, state.shelf)

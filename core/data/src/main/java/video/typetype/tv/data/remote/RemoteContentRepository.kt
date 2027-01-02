@@ -124,7 +124,7 @@ class RemoteContentRepository(
 
     override val twitchAccount: TwitchAccountLink? = twitchContent?.let { RemoteTwitchAccountLink(api.twitch) }
     private val twitchShelves = twitch?.takeIf { it.enabled }?.let { repository ->
-        TwitchShelves(repository, linked = { twitchAccount?.linked() == true }, filter = filter, texts = texts)
+        TwitchShelves(repository, link = { twitchAccount?.status() }, filter = filter, texts = texts)
     }
 
     override val searchSources: List<ContentSource>
