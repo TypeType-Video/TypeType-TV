@@ -1,5 +1,6 @@
 package video.typetype.tv.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,14 +36,15 @@ import video.typetype.tv.theme.Palette
 import video.typetype.tv.theme.Shapes
 import video.typetype.tv.theme.Type
 
-// A service the home shows or leaves out. A shown one carries its brand mark and a check; a left-out one is greyed,
-// so the choice reads from the sofa without opening anything.
+// A service the home or the Live tab shows or leaves out. A shown one carries its brand mark and a check; a left-out one
+// is greyed, so the choice reads from the sofa without opening anything.
 @Composable
 fun ServiceToggle(
     source: VideoService,
     on: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes descriptionRes: Int = R.string.home_service_toggle,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -65,7 +67,7 @@ fun ServiceToggle(
         label = "service-text",
     )
     val name = source.displayName()
-    val description = stringResource(R.string.home_service_toggle, name)
+    val description = stringResource(descriptionRes, name)
     val state = stringResource(if (on) R.string.home_service_shown else R.string.home_service_hidden)
     FocusSurface(
         onClick = onToggle,

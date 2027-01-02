@@ -9,7 +9,7 @@
     <string name="source_bilibili">Bilibili</string>
     <string name="source_niconico">NicoNico</string>
     <string name="source_twitch">Twitch</string>
-    <string name="live_tab_empty">Twitch n\'a rien à montrer pour le moment.</string>
+    <string name="live_tab_empty">Aucun direct pour le moment.</string>
     <string name="live_chat_title">Chat en direct</string>
     <string name="live_chat_connecting">Connexion au chat en direct</string>
     <string name="live_chat_unavailable">Le chat en direct n\'est pas disponible pour ce stream</string>

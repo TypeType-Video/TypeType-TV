@@ -116,6 +116,7 @@ internal fun SignedInApp(
             performance = performance,
             updates = container.updates,
             homeServices = container.homeServices,
+            liveServices = container.liveServices,
             remoteRoutes = remoteRoutes,
         ) }
     }
