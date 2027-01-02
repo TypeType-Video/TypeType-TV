@@ -80,7 +80,8 @@ class RemoteSettings(
         if (isGuest || !instance.twitch.enabled) return null
         val status = runCatching { api.twitch.account() }.getOrNull() ?: return null
         val items = if (status.linked) {
-            listOf(
+            listOfNotNull(
+                SettingItem.Action(SettingActions.TWITCH_LINK, R.string.settings_twitch_relink, R.string.settings_twitch_relink_summary).takeIf { status.needsReconnect },
                 SettingItem.Info("twitch-account", R.string.settings_twitch_account, status.displayName ?: status.login.orEmpty()),
                 SettingItem.Action(SettingActions.TWITCH_UNLINK, R.string.settings_twitch_unlink, R.string.settings_twitch_unlink_summary),
             )

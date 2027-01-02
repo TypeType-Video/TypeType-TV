@@ -310,6 +310,9 @@
     <string name="settings_twitch_account">Twitch account</string>
     <string name="settings_twitch_link">Connect Twitch</string>
     <string name="settings_twitch_link_summary">Shows a code to confirm on twitch.tv/activate from your phone</string>
+    <string name="settings_twitch_relink">Connect Twitch again</string>
+    <string name="settings_twitch_relink_summary">Twitch disconnected this account. Connect it again to get your lives back.</string>
+    <string name="live_twitch_refused">Twitch disconnected your account. Connect it again in Settings, Twitch.</string>
     <string name="settings_twitch_unlink">Disconnect Twitch</string>
     <string name="settings_twitch_unlink_summary">TypeType forgets its access to your Twitch account</string>
     <string name="twitch_link_title">Connect your Twitch account</string>

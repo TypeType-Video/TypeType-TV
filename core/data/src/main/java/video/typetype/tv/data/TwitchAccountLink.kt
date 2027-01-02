@@ -16,6 +16,8 @@ sealed interface TwitchLinkPoll {
     data class Linked(val name: String) : TwitchLinkPoll
 }
 
+enum class TwitchLinkStatus { None, Linked, Refused }
+
 // Twitch device code login: the TV shows a code, the viewer confirms it on twitch.tv/activate from a phone.
 interface TwitchAccountLink {
     suspend fun start(): TwitchLinkCode
@@ -24,7 +26,9 @@ interface TwitchAccountLink {
 
     suspend fun unlink()
 
-    suspend fun linked(): Boolean
+    suspend fun status(): TwitchLinkStatus
+
+    suspend fun linked(): Boolean = status() == TwitchLinkStatus.Linked
 
     suspend fun isFollowing(login: String): Boolean
 

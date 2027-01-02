@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import video.typetype.tv.data.TwitchLinkPoll
+import video.typetype.tv.data.TwitchLinkStatus
 import video.typetype.tv.data.api.TwitchApi
 import video.typetype.tv.data.net.ApiClient
 
@@ -47,6 +48,14 @@ class RemoteTwitchAccountLinkTest {
         assertEquals(TwitchLinkPoll.SlowDown, link.poll("d1"))
         assertEquals(TwitchLinkPoll.Linked("Space"), link.poll("d1"))
         assertEquals("""{"deviceCode":"d1"}""", server.takeRequest().body.readUtf8())
+    }
+
+    @Test
+    fun aRefusedLinkIsNotALinkedAccount() = runBlocking {
+        server.enqueue(json("""{"linked":true,"needsReconnect":true,"login":"me"}"""))
+        assertEquals(TwitchLinkStatus.Refused, link.status())
+        server.enqueue(json("""{"linked":true,"needsReconnect":true,"login":"me"}"""))
+        assertEquals(false, link.linked())
     }
 
     @Test

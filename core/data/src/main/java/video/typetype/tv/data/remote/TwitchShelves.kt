@@ -4,6 +4,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import video.typetype.tv.data.LiveContent
 import video.typetype.tv.data.Shelf
+import video.typetype.tv.data.TwitchLinkStatus
 import video.typetype.tv.data.TwitchRepository
 import video.typetype.tv.data.Video
 import video.typetype.tv.resources.R
@@ -14,18 +15,18 @@ import java.util.concurrent.ConcurrentHashMap
 // only when the tab scrolls near it. A row that fails is left out instead of failing the tab.
 internal class TwitchShelves(
     private val twitch: TwitchRepository,
-    private val linked: suspend () -> Boolean,
+    private val link: suspend () -> TwitchLinkStatus?,
     private val filter: ContentFilter,
     private val texts: TextProvider,
 ) {
     private val categoryNames = ConcurrentHashMap<String, String>()
 
     suspend fun load(): LiveContent = coroutineScope {
-        val following = async { optional { linked() } == true }
+        val link = async { optional { link() } }
         val categories = async { optional { twitch.categories().items.take(CATEGORY_ROWS) }.orEmpty() }
         val popular = async { row("twitch-popular", texts.text(R.string.shelf_twitch_live)) { twitch.popular().items } }
         val followed = async {
-            if (!following.await()) return@async emptyList()
+            if (link.await() != TwitchLinkStatus.Linked) return@async emptyList()
             listOfNotNull(
                 row("twitch-followed", texts.text(R.string.shelf_twitch_followed)) { twitch.followedLives().items },
                 row("twitch-replays", texts.text(R.string.shelf_twitch_replays)) { twitch.followedVideos().items },
@@ -39,7 +40,7 @@ internal class TwitchShelves(
             categoryNames[category.slug] = category.name
             CATEGORY_PREFIX + category.slug
         }
-        LiveContent(shelves, later)
+        LiveContent(shelves, later, link.await() == TwitchLinkStatus.Refused)
     }
 
     suspend fun categoryRow(id: String): Shelf? {

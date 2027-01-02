@@ -16,6 +16,7 @@ import video.typetype.tv.data.Chapter
 import video.typetype.tv.data.TwitchCategory
 import video.typetype.tv.data.TwitchChannelPage
 import video.typetype.tv.data.TwitchClipPlayback
+import video.typetype.tv.data.TwitchLinkStatus
 import video.typetype.tv.data.TwitchPage
 import video.typetype.tv.data.TwitchPlayback
 import video.typetype.tv.data.TwitchRepository
@@ -27,7 +28,7 @@ import video.typetype.tv.data.net.RetryPolicy
 class TwitchShelvesTest {
     private lateinit var server: MockWebServer
     private val asked = mutableListOf<String>()
-    private var linked = true
+    private var link = TwitchLinkStatus.Linked
 
     private fun stream(login: String) = Video(
         id = "https://www.twitch.tv/$login",
@@ -84,7 +85,7 @@ class TwitchShelvesTest {
         val api = TypeTypeApi(ApiClient(server.url("/api/"), OkHttpClient(), retry = RetryPolicy.NONE))
         return TwitchShelves(
             twitch = FakeTwitch(),
-            linked = { linked },
+            link = { link },
             filter = ContentFilter(api, RemoteUserSettings(api)),
             texts = object : TextProvider {
                 override fun text(id: Int): String = "t$id"
@@ -102,8 +103,18 @@ class TwitchShelvesTest {
 
     @Test
     fun withoutALinkedAccountOnlyThePopularLivesShow() = runBlocking {
-        linked = false
-        assertEquals(listOf("twitch-popular"), shelves().load().shelves.map { it.id })
+        link = TwitchLinkStatus.None
+        val content = shelves().load()
+        assertEquals(listOf("twitch-popular"), content.shelves.map { it.id })
+        assertEquals(false, content.linkRefused)
+    }
+
+    @Test
+    fun aLinkTwitchRefusesIsToldWithoutAskingForItsLives() = runBlocking {
+        link = TwitchLinkStatus.Refused
+        val content = shelves().load()
+        assertEquals(listOf("twitch-popular"), content.shelves.map { it.id })
+        assertEquals(true, content.linkRefused)
     }
 
     @Test

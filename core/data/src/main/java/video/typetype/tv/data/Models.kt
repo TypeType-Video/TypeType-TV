@@ -64,6 +64,7 @@ data class HomeContent(
 data class LiveContent(
     val shelves: List<Shelf>,
     val later: List<String> = emptyList(),
+    val linkRefused: Boolean = false,
 )
 
 sealed interface LibrarySection {

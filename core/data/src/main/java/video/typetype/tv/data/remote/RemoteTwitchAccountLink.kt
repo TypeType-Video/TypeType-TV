@@ -3,6 +3,7 @@ package video.typetype.tv.data.remote
 import video.typetype.tv.data.TwitchAccountLink
 import video.typetype.tv.data.TwitchLinkCode
 import video.typetype.tv.data.TwitchLinkPoll
+import video.typetype.tv.data.TwitchLinkStatus
 import video.typetype.tv.data.api.TwitchApi
 import java.io.IOException
 
@@ -31,7 +32,14 @@ internal class RemoteTwitchAccountLink(private val api: TwitchApi) : TwitchAccou
 
     override suspend fun unlink() = api.unlink()
 
-    override suspend fun linked(): Boolean = api.account().linked
+    override suspend fun status(): TwitchLinkStatus {
+        val account = api.account()
+        return when {
+            !account.linked -> TwitchLinkStatus.None
+            account.needsReconnect -> TwitchLinkStatus.Refused
+            else -> TwitchLinkStatus.Linked
+        }
+    }
 
     override suspend fun isFollowing(login: String): Boolean = api.followState(login).following
 
