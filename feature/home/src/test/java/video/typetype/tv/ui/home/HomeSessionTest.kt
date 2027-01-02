@@ -46,4 +46,23 @@ class HomeSessionTest {
         assertEquals(0, session.content?.recommendedSlot)
         assertSame(recommended, session.recommendedFor(checkNotNull(session.content)))
     }
+
+    @Test
+    fun theFeaturedVideosGoAroundTheEnds() {
+        show(continueCount = 1)
+        session.stepHero(-1)
+        assertEquals(videos.lastIndex, session.heroIndex)
+        session.stepHero(1)
+        assertEquals(0, session.heroIndex)
+    }
+
+    @Test
+    fun aHiddenVideoKeepsTheFeaturedOneAndANewHomeStartsAtTheFirst() {
+        show(continueCount = 1)
+        session.stepHero(1)
+        session.remove(HiddenPlace.Continue, videos[0])
+        assertEquals(1, session.heroIndex)
+        show(continueCount = 1)
+        assertEquals(0, session.heroIndex)
+    }
 }

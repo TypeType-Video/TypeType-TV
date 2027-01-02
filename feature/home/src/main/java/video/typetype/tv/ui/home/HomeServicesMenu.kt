@@ -74,7 +74,9 @@ fun HomeServicesMenu(
     chosen: Set<VideoService>,
     onToggle: (VideoService) -> Boolean,
     entry: FocusRequester,
+    refreshEntry: FocusRequester,
     below: FocusRequester,
+    before: FocusRequester,
     refreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
@@ -108,7 +110,10 @@ fun HomeServicesMenu(
             HomeRefreshButton(
                 refreshing = refreshing,
                 onRefresh = onRefresh,
-                modifier = Modifier.focusProperties { down = below },
+                modifier = Modifier.focusRequester(refreshEntry).focusProperties {
+                    down = below
+                    left = before
+                },
             )
             ServicesButton(
                 available = available,

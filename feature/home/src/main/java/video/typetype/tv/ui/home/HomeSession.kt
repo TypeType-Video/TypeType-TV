@@ -19,6 +19,10 @@ class HomeSession {
         private set
     var anchor by mutableStateOf<HomeAnchor?>(null)
 
+    // Kept with the session so coming back from a featured video shows that video again.
+    var heroIndex by mutableIntStateOf(0)
+        private set
+
     // The services `content` was loaded for; another choice reloads the home while the current one stays on screen.
     var services by mutableStateOf<Set<VideoService>?>(null)
         private set
@@ -33,6 +37,12 @@ class HomeSession {
         refreshes++
     }
 
+    // Moves to another featured video, around the ends.
+    fun stepHero(step: Int) {
+        val count = content?.featured?.size ?: return
+        if (count > 0) heroIndex = (heroIndex + step).mod(count)
+    }
+
     fun isCurrent(chosen: Set<VideoService>): Boolean = content != null && services == chosen && shownRefresh == refreshes
 
     // Kept with the session so paged and retried rows survive opening a video and coming back.
@@ -41,6 +51,7 @@ class HomeSession {
     fun show(loaded: HomeContent, chosen: Set<VideoService>, refresh: Int) {
         if ((services != null && services != chosen) || refresh != shownRefresh) anchor = null
         content = loaded
+        heroIndex = 0
         services = chosen
         shownRefresh = refresh
         later.clear()
