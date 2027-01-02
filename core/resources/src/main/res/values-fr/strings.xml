@@ -385,6 +385,7 @@
     <string name="shelf_recommended_bilibili">Recommandé sur Bilibili</string>
     <string name="shelf_recommended_niconico">Recommandé sur NicoNico</string>
     <string name="shelf_twitch_live">En direct sur Twitch</string>
+    <string name="shelf_live_service">En direct sur %1$s</string>
     <string name="shelf_twitch_followed">Suivis sur Twitch</string>
     <string name="shelf_twitch_replays">Rediffusions des chaînes suivies</string>
     <string name="shelf_shorts">Shorts</string>

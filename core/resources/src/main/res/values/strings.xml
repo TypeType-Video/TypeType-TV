@@ -345,6 +345,7 @@
     <string name="shelf_twitch_replays">Past broadcasts of followed channels</string>
     <string name="nav_live">Live</string>
     <string name="live_tab_empty">Twitch has nothing to show right now.</string>
+    <string name="shelf_live_service">Live on %1$s</string>
     <string name="channel_follow">Follow</string>
     <string name="channel_following">Following</string>
     <string name="player_comments">Danmaku</string>

@@ -14,6 +14,7 @@ data class PluginService(
     val iconUrl: String? = null,
 ) : VideoService {
     val trendingShelfId: String get() = "trending-plugin-$serviceId"
+    val liveShelfId: String get() = "$LIVE_SHELF_PREFIX$serviceId"
 
     fun owns(videoUrl: String): Boolean {
         if (urlHosts.isEmpty()) return false
@@ -27,6 +28,8 @@ data class PluginService(
     companion object {
         // The server numbers plugin services from here, after every service it knows.
         const val FIRST_ID = 1000
+
+        const val LIVE_SHELF_PREFIX = "live-plugin-"
     }
 }
 
